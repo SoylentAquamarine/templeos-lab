@@ -82,7 +82,7 @@ Checked after booting the rebuilt kernel:
 
 - `sys_compile_time` shows the new build time.
 - `Fib(30)` gives 832040, and `Sqrt(2.0)` gives 1.4142135624.
-- A file could be written, read back and deleted.
+- A file could be written and read back.
 
 ## A documented compiler bug, reproduced
 
