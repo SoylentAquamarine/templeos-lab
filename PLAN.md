@@ -18,3 +18,22 @@ README, docs/ANALYSIS.md, docs/RUNNING.md and docs/stats.json record 526 HolyC/h
 ## Handoff and acceptance
 
 Each task should state source paths, hypothesis, experiment, expected versus actual results, and limitations. Keep a short dated log; never mark a VM test passed without execution. Review the compiler milestone before starting a new avenue. No new schedules, hardware spending, host changes or public deployment changes are part of this proposal. The cloud reviewer cannot directly access the existing Arch VM; local execution is a separate task.
+
+
+## Owner-directed modernization tracks (supersedes ordering above)
+
+First establish a pristine 5.03 snapshot and verify rollback. Inventory downloaded third-party programs with origin, version, expected behavior and baseline pass/fail. Rebuild unchanged source and repeat the suite. Make one change per commit/snapshot, rerun baseline tests, record regressions and roll back failures. Keep stock TempleOS as reference; use forks as research, not replacements.
+
+### Side quest 1 — Networking (first)
+Compare Shrine (https://github.com/minexew/Shrine) and ZealOS (https://github.com/Zeal-Operating-System/ZealOS). Shrine is a historical TCP/IP lead; ZealOS documents network drivers and a stack. Inventory driver dependencies and licensing, identify the smallest compatible VirtualBox NIC implementation, then test Ethernet, ARP, IPv4, ICMP, UDP and TCP incrementally. Start with an isolated host-only/internal network, no public exposure; TempleOS lacks process isolation. First acceptance: ping a controlled peer, then a TCP echo exchange, with baseline tests passing. Do not assume a fork's code is drop-in compatible.
+
+### Side quest 2 — Graphics
+TinkerOS (https://github.com/tinkeros/TinkerOS) documents VBE linear framebuffer, expanded indexed palette and legacy 16-color compatibility. ZealOS documents variable-resolution 32-bit VBE. Compare approaches; first preserve 640x480 and original palette indices while introducing optional expanded colors. Test legacy sprites, DolDoc, games and direct VGA access separately; TinkerOS explicitly warns some direct-VGA apps break.
+
+### Side quest 3 — Audio
+Stock TempleOS has PC speaker sound. TinkerOS documents extended sample sound (https://tinkeros.github.io/WbGit/Doc/Charter.html). Inspect implementation and virtual hardware support; compare emulated AC97 or HDA as candidate drivers, not verified ports. First acceptance: play a known PCM tone while preserving legacy sound API and timing.
+
+### Side quest 4 — UI
+Study ZealOS's documented 60 FPS and variable-resolution graphics, and TinkerOS's compatibility-oriented interface. Map stock window manager, mouse events and DolDoc. Prototype one change at a time: cursor responsiveness, redraw/flicker, window dragging, then optional theme and font changes. Measure responsiveness and preserve keyboard workflows and existing apps. No wholesale desktop replacement.
+
+Research status: initial upstream documentation reviewed, not source-level port validation or VM testing. Next deliverable per track: upstream revision, relevant files, license, dependencies, minimal patch design and test cases. Networking takes implementation priority; other tracks remain research-only until baseline and networking milestones are reviewed.
