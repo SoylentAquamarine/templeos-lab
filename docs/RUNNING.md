@@ -57,3 +57,40 @@ The last line shows the machine code the compiler produced.
 
 - `VBoxManage controlvm TempleOS keyboardputstring " "` failed when sent through PowerShell and SSH, because the quoted space was lost. Sending the key code works: `keyboardputscancode 39 b9`.
 - If VirtualBox warns that `vboxdrv` is not loaded, run `sudo modprobe vboxdrv`. The script does this for you.
+
+## Rebuilding the kernel and compiler
+
+Done on 24 December 2026 with unmodified source, inside TempleOS. Take a snapshot first:
+
+```bash
+VBoxManage snapshot TempleOS take clean-install
+```
+
+At the TempleOS prompt, type `BootHDIns('C');` and answer:
+
+| Question | Answer |
+|---|---|
+| Boot drive | Enter |
+| Drive letter | `B`, then Enter, then `0x20000`, Enter (RAM disk) |
+| Drive letter | `C`, then Enter, `p` to probe, `1`, Enter (hard drive) |
+| Drive letter | `T`, `p` to probe, `2`, Enter (CD drive) |
+| Drive letter, disk cache, options | Enter at each |
+
+Use the device numbers your own probe shows. Both builds reported `Errs:0 Warns:0`, and the new kernel file was the same size as the original (0x2E570 bytes). Then power off and start again.
+
+Checked after booting the rebuilt kernel:
+
+- `sys_compile_time` shows the new build time.
+- `Fib(30)` gives 832040, and `Sqrt(2.0)` gives 1.4142135624.
+- A file could be written, read back and deleted.
+
+## A documented compiler bug, reproduced
+
+`Doc/Quirks.DD` says an OR into a 16-bit value can be compiled as a 32-bit access. It still happens:
+
+```c
+U0 W16(U16 *_w){*_w|=0x8000;}
+Uf("W16");
+```
+
+The listing contains `BTS U32 [RSI],I8 0F`, a 32-bit read and write of a 16-bit location. Not fixed yet.
