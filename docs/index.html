@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TempleOS Lab</title>
+<meta name="description" content="Reading the TempleOS source code and running it in VirtualBox.">
+<style>
+:root{--ink:#0000a8;--red:#a80000;--green:#007800;--paper:#fff;--rule:#0000a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:#111;font:18px/1.6 Georgia,serif}
+header{background:var(--ink);color:#fff;padding:3rem 1.2rem}
+header>div,main,footer{max-width:46rem;margin:auto}
+h1,h2,th,code,pre,.n{font-family:"Courier New",monospace}
+h1{font-size:clamp(2rem,8vw,3.6rem);line-height:1;margin:0 0 1rem;color:#ffff54}
+header p{margin:0;max-width:36rem}
+main{padding:1rem 1.2rem 3rem}
+h2{color:var(--red);font-size:1.5rem;margin:3rem 0 .6rem}
+a{color:var(--ink)}
+img{width:100%;height:auto;border:4px double var(--rule);image-rendering:pixelated;display:block}
+figure{margin:1.5rem 0}figcaption{font-size:.9rem;margin-top:.4rem}
+.bar{display:grid;grid-template-columns:6.5rem 1fr 4.5rem;gap:.6rem;align-items:center;margin:.35rem 0}
+.bar i{display:block;height:1.1rem;background:var(--ink)}
+.bar b{text-align:right;font-weight:normal}
+pre{background:#f2f2f2;padding:1rem;overflow-x:auto;font-size:.85rem;color:var(--green)}
+li{margin:.4rem 0}
+footer{padding:1.5rem 1.2rem 3rem;border-top:4px double var(--rule);font-size:.95rem}
+@media(max-width:30rem){.bar{grid-template-columns:5rem 1fr 4rem}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>TempleOS Lab</h1>
+<p>Terry A. Davis wrote an entire operating system, including the language it is written in. We are reading the code and running it.</p>
+</div></header>
+<main>
+
+<h2>What it is</h2>
+<p>TempleOS is a 64-bit operating system for ordinary PCs. Davis believed God had told him to build it as a temple, and he gave it to the public domain. It has its own programming language, called HolyC, along with its own compiler, file system, editor, graphics and games.</p>
+<figure><img src="img/live-cd.png" width="640" height="480" alt="TempleOS desktop with two text windows, asking whether to install onto the hard drive"><figcaption>TempleOS 5.03 starting from its disc in our virtual machine.</figcaption></figure>
+
+<h2>How big is it?</h2>
+<p>We counted 121,021 lines of source. The core of the system, meaning Adam, Kernel and Compiler, is 81,700 of them.</p>
+<div aria-label="Lines of source by area">
+<div class="bar"><span class="n">Adam</span><i style="width:100%"></i><b>38,618</b></div>
+<div class="bar"><span class="n">Demo</span><i style="width:66%"></i><b>25,528</b></div>
+<div class="bar"><span class="n">Kernel</span><i style="width:63%"></i><b>24,448</b></div>
+<div class="bar"><span class="n">Compiler</span><i style="width:48%"></i><b>18,634</b></div>
+<div class="bar"><span class="n">Apps</span><i style="width:29%"></i><b>11,271</b></div>
+<div class="bar"><span class="n">Other</span><i style="width:7%"></i><b>2,522</b></div>
+</div>
+<p>Davis set a permanent limit of 100,000 lines for the core, so that one person could learn all of it.</p>
+
+<h2>What makes it unusual</h2>
+<ul>
+<li><strong>It builds itself as it starts.</strong> The kernel and compiler are ready-made. The windows, graphics and editor are compiled from source code every time it boots.</li>
+<li><strong>The command line is the compiler.</strong> There is no separate command language. You type HolyC, and it runs.</li>
+<li><strong>Nothing is locked.</strong> Every program can reach all of memory and all of the hardware. That makes it simple and fast, and it means one bad program can crash everything.</li>
+<li><strong>Programs take turns politely.</strong> Each one runs until it chooses to let the next one go.</li>
+<li><strong>It has no network.</strong> That was a rule, along with a 640 by 480 screen and 16 colors.</li>
+</ul>
+
+<h2>Our first program</h2>
+<p>We typed in a short function that works out Fibonacci numbers. TempleOS compiled it on the spot and found the 30th in about five thousandths of a second.</p>
+<pre>I64 Fib(I64 n){if(n&lt;2)return n;return Fib(n-1)+Fib(n-2);}
+"Fib(30)=%d\n",Fib(30);</pre>
+<figure><img src="img/disassembly.png" width="640" height="480" loading="lazy" alt="TempleOS showing the machine code it generated for the Fib function"><figcaption>One more command shows the machine code it made.</figcaption></figure>
+
+<h2>Go deeper</h2>
+<ul>
+<li><a href="https://github.com/SoylentAquamarine/templeos-lab/blob/main/docs/ANALYSIS.md">Source code analysis</a>, with file names</li>
+<li><a href="https://github.com/SoylentAquamarine/templeos-lab/blob/main/docs/RUNNING.md">How to run it in VirtualBox</a></li>
+<li><a href="https://github.com/SoylentAquamarine/templeos-lab">Everything in this project</a></li>
+</ul>
+</main>
+<footer>
+<p>Sources: <a href="https://templeos.org/">templeos.org</a> and the <a href="https://github.com/cia-foundation/TempleOS">cia-foundation source archive</a>. This is an independent study project.</p>
+</footer>
+</body>
+</html>

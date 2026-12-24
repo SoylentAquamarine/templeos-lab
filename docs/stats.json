@@ -1,0 +1,3258 @@
+{
+ "total": {
+  "files": 686,
+  "source_files": 526,
+  "lines": 121021,
+  "bytes": 39880580,
+  "functions": 2966,
+  "classes": 371
+ },
+ "areas": {
+  "Adam": {
+   "files": 136,
+   "source_files": 132,
+   "lines": 38618,
+   "bytes": 28419577,
+   "functions": 976,
+   "classes": 84
+  },
+  "Demo": {
+   "files": 224,
+   "source_files": 203,
+   "lines": 25528,
+   "bytes": 3928538,
+   "functions": 696,
+   "classes": 88
+  },
+  "Kernel": {
+   "files": 78,
+   "source_files": 76,
+   "lines": 24448,
+   "bytes": 821225,
+   "functions": 619,
+   "classes": 157
+  },
+  "Compiler": {
+   "files": 37,
+   "source_files": 33,
+   "lines": 18634,
+   "bytes": 815919,
+   "functions": 271,
+   "classes": 7
+  },
+  "Apps": {
+   "files": 73,
+   "source_files": 71,
+   "lines": 11271,
+   "bytes": 456750,
+   "functions": 274,
+   "classes": 34
+  },
+  "Misc": {
+   "files": 18,
+   "source_files": 3,
+   "lines": 1991,
+   "bytes": 4777857,
+   "functions": 110,
+   "classes": 0
+  },
+  "(root)": {
+   "files": 10,
+   "source_files": 7,
+   "lines": 399,
+   "bytes": 73107,
+   "functions": 11,
+   "classes": 0
+  },
+  "Doc": {
+   "files": 97,
+   "source_files": 1,
+   "lines": 132,
+   "bytes": 288635,
+   "functions": 9,
+   "classes": 1
+  },
+  "Linux": {
+   "files": 7,
+   "source_files": 0,
+   "lines": 0,
+   "bytes": 50654,
+   "functions": 0,
+   "classes": 0
+  },
+  "Downloads": {
+   "files": 5,
+   "source_files": 0,
+   "lines": 0,
+   "bytes": 58558,
+   "functions": 0,
+   "classes": 0
+  },
+  "0000Boot": {
+   "files": 1,
+   "source_files": 0,
+   "lines": 0,
+   "bytes": 189760,
+   "functions": 0,
+   "classes": 0
+  }
+ },
+ "files": [
+  {
+   "path": "Kernel/KernelA.HH",
+   "lines": 3907,
+   "functions": 0,
+   "classes": 153
+  },
+  {
+   "path": "Adam/Gr/GrBitMap.HC",
+   "lines": 2054,
+   "functions": 17,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrPrimatives.HC",
+   "lines": 1822,
+   "functions": 37,
+   "classes": 1
+  },
+  {
+   "path": "Misc/OSTestSuite.HC",
+   "lines": 1723,
+   "functions": 101,
+   "classes": 0
+  },
+  {
+   "path": "Apps/X-Caliber/X-Caliber.HC",
+   "lines": 1516,
+   "functions": 27,
+   "classes": 5
+  },
+  {
+   "path": "Adam/Gr/SpriteMesh.HC",
+   "lines": 1508,
+   "functions": 44,
+   "classes": 3
+  },
+  {
+   "path": "Adam/DolDoc/DocRecalc.HC",
+   "lines": 1324,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/OptPass012.HC",
+   "lines": 1288,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/SpriteMain.HC",
+   "lines": 1238,
+   "functions": 21,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Talons.HC",
+   "lines": 1233,
+   "functions": 23,
+   "classes": 4
+  },
+  {
+   "path": "Compiler/PrsStmt.HC",
+   "lines": 1222,
+   "functions": 13,
+   "classes": 2
+  },
+  {
+   "path": "Compiler/Lex.HC",
+   "lines": 1195,
+   "functions": 14,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/PrsExp.HC",
+   "lines": 1178,
+   "functions": 13,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/SpriteEd.HC",
+   "lines": 1178,
+   "functions": 23,
+   "classes": 1
+  },
+  {
+   "path": "Adam/DolDoc/DocWidgetWiz.HC",
+   "lines": 1163,
+   "functions": 24,
+   "classes": 27
+  },
+  {
+   "path": "Compiler/OptPass789A.HC",
+   "lines": 1152,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/Asm.HC",
+   "lines": 1114,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/FileSysFAT.HC",
+   "lines": 959,
+   "functions": 21,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Titanium/Titanium.HC",
+   "lines": 955,
+   "functions": 13,
+   "classes": 4
+  },
+  {
+   "path": "Kernel/StrPrint.HC",
+   "lines": 920,
+   "functions": 13,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/FlatTops.HC",
+   "lines": 886,
+   "functions": 13,
+   "classes": 3
+  },
+  {
+   "path": "Adam/WinMgr.HC",
+   "lines": 863,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrMath.HC",
+   "lines": 805,
+   "functions": 27,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/PsalmodyMain.HC",
+   "lines": 798,
+   "functions": 13,
+   "classes": 1
+  },
+  {
+   "path": "Adam/ABlkDev/FileMgr.HC",
+   "lines": 791,
+   "functions": 20,
+   "classes": 1
+  },
+  {
+   "path": "Compiler/BackC.HC",
+   "lines": 771,
+   "functions": 16,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KernelC.HH",
+   "lines": 768,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocPutKey.HC",
+   "lines": 729,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/PrsVar.HC",
+   "lines": 721,
+   "functions": 8,
+   "classes": 1
+  },
+  {
+   "path": "Compiler/BackB.HC",
+   "lines": 719,
+   "functions": 18,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/BackLib.HC",
+   "lines": 708,
+   "functions": 21,
+   "classes": 0
+  },
+  {
+   "path": "Apps/KeepAway/KeepAway.HC",
+   "lines": 707,
+   "functions": 7,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Games/Varoom.HC",
+   "lines": 703,
+   "functions": 13,
+   "classes": 3
+  },
+  {
+   "path": "Compiler/CMain.HC",
+   "lines": 702,
+   "functions": 16,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSHolySpirit.HC",
+   "lines": 701,
+   "functions": 13,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/OptPass4.HC",
+   "lines": 689,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AMathODE.HC",
+   "lines": 688,
+   "functions": 28,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/StrA.HC",
+   "lines": 686,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/UAsm.HC",
+   "lines": 682,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/SpriteBitMap.HC",
+   "lines": 670,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/BackA.HC",
+   "lines": 658,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocCodeTools.HC",
+   "lines": 658,
+   "functions": 15,
+   "classes": 2
+  },
+  {
+   "path": "Kernel/KDbg.HC",
+   "lines": 652,
+   "functions": 31,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocChar.HC",
+   "lines": 652,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/LightTable.HC",
+   "lines": 649,
+   "functions": 15,
+   "classes": 1
+  },
+  {
+   "path": "Kernel/KMathA.HC",
+   "lines": 648,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/FileSysRedSea.HC",
+   "lines": 635,
+   "functions": 15,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Strut/Strut.HC",
+   "lines": 634,
+   "functions": 13,
+   "classes": 2
+  },
+  {
+   "path": "Compiler/BackFB.HC",
+   "lines": 631,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/OptPass3.HC",
+   "lines": 622,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskATA.HC",
+   "lines": 611,
+   "functions": 26,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocPlain.HC",
+   "lines": 611,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/BackFA.HC",
+   "lines": 607,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/SpriteCode.HC",
+   "lines": 603,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/CastleFrankenstein.HC",
+   "lines": 596,
+   "functions": 12,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Games/Wenceslas.HC",
+   "lines": 592,
+   "functions": 9,
+   "classes": 3
+  },
+  {
+   "path": "Demo/Games/RawHide.HC",
+   "lines": 591,
+   "functions": 16,
+   "classes": 2
+  },
+  {
+   "path": "Apps/Logic/Logic.HC",
+   "lines": 590,
+   "functions": 17,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocFind.HC",
+   "lines": 584,
+   "functions": 11,
+   "classes": 1
+  },
+  {
+   "path": "Compiler/OptLib.HC",
+   "lines": 565,
+   "functions": 22,
+   "classes": 1
+  },
+  {
+   "path": "Kernel/KTask.HC",
+   "lines": 545,
+   "functions": 21,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Win.HC",
+   "lines": 542,
+   "functions": 22,
+   "classes": 0
+  },
+  {
+   "path": "Demo/WebLogDemo/WebLogRep.HC",
+   "lines": 528,
+   "functions": 20,
+   "classes": 3
+  },
+  {
+   "path": "Compiler/Templates.HC",
+   "lines": 512,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/DskISO9660.HC",
+   "lines": 506,
+   "functions": 4,
+   "classes": 1
+  },
+  {
+   "path": "Kernel/Job.HC",
+   "lines": 502,
+   "functions": 27,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSToHtml.HC",
+   "lines": 497,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/SerialDev/Keyboard.HC",
+   "lines": 492,
+   "functions": 17,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrSpritePlot.HC",
+   "lines": 475,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KUtils.HC",
+   "lines": 471,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Span/SpanMain.HC",
+   "lines": 468,
+   "functions": 13,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/Mem/MAllocFree.HC",
+   "lines": 464,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/DunGen.HC",
+   "lines": 445,
+   "functions": 8,
+   "classes": 1
+  },
+  {
+   "path": "Adam/ABlkDev/ChkDsk.HC",
+   "lines": 444,
+   "functions": 13,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ABlkDev/DskChk.HC",
+   "lines": 444,
+   "functions": 13,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrDC.HC",
+   "lines": 434,
+   "functions": 26,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AHash.HC",
+   "lines": 431,
+   "functions": 11,
+   "classes": 1
+  },
+  {
+   "path": "Apps/Psalmody/PsalmodyFile.HC",
+   "lines": 427,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrScrn.HC",
+   "lines": 423,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/TTFInit.HC",
+   "lines": 414,
+   "functions": 15,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrAsm.HC",
+   "lines": 410,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/PsalmodyDraw.HC",
+   "lines": 409,
+   "functions": 19,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ASnd.HC",
+   "lines": 409,
+   "functions": 22,
+   "classes": 2
+  },
+  {
+   "path": "Compiler/CompilerA.HH",
+   "lines": 406,
+   "functions": 0,
+   "classes": 2
+  },
+  {
+   "path": "Demo/Games/BlackDiamond.HC",
+   "lines": 399,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Demo/ToHtmlToTXTDemo/ToHtml.HC",
+   "lines": 389,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/MultiProc.HC",
+   "lines": 389,
+   "functions": 15,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Ctrls/CtrlsA.HC",
+   "lines": 388,
+   "functions": 16,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSDistro.HC",
+   "lines": 387,
+   "functions": 20,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/FileBMP.HC",
+   "lines": 386,
+   "functions": 10,
+   "classes": 1
+  },
+  {
+   "path": "Adam/DolDoc/DocNew.HC",
+   "lines": 385,
+   "functions": 16,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Squirt.HC",
+   "lines": 382,
+   "functions": 10,
+   "classes": 2
+  },
+  {
+   "path": "Demo/Games/BattleLines.HC",
+   "lines": 380,
+   "functions": 8,
+   "classes": 1
+  },
+  {
+   "path": "Demo/MagicPairs.HC",
+   "lines": 375,
+   "functions": 6,
+   "classes": 3
+  },
+  {
+   "path": "Kernel/SerialDev/Mouse.HC",
+   "lines": 367,
+   "functions": 16,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskDrv.HC",
+   "lines": 366,
+   "functions": 24,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrTextBase.HC",
+   "lines": 363,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/FunSeg.HC",
+   "lines": 360,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/BomberGolf.HC",
+   "lines": 358,
+   "functions": 7,
+   "classes": 3
+  },
+  {
+   "path": "Adam/DolDoc/DocLink.HC",
+   "lines": 358,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/TreeCheckers.HC",
+   "lines": 357,
+   "functions": 11,
+   "classes": 1
+  },
+  {
+   "path": "Adam/DolDoc/DocFile.HC",
+   "lines": 357,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/EdLite.HC",
+   "lines": 355,
+   "functions": 6,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Opt/Utils/Diff.HC",
+   "lines": 353,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Adam/God/GodBible.HC",
+   "lines": 348,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocForm.HC",
+   "lines": 344,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrComposites.HC",
+   "lines": 344,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskStrA.HC",
+   "lines": 343,
+   "functions": 16,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/StrScan.HC",
+   "lines": 339,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocPutS.HC",
+   "lines": 336,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/CInit.HC",
+   "lines": 330,
+   "functions": 2,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Graphics/Pick3D.HC",
+   "lines": 326,
+   "functions": 4,
+   "classes": 6
+  },
+  {
+   "path": "Kernel/KMisc.HC",
+   "lines": 326,
+   "functions": 33,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/Sched.HC",
+   "lines": 325,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/PrsLib.HC",
+   "lines": 323,
+   "functions": 20,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KDataTypes.HC",
+   "lines": 323,
+   "functions": 26,
+   "classes": 0
+  },
+  {
+   "path": "Apps/GrModels/ManGen.HC",
+   "lines": 320,
+   "functions": 7,
+   "classes": 2
+  },
+  {
+   "path": "Demo/Games/ZoneOut.HC",
+   "lines": 318,
+   "functions": 9,
+   "classes": 1
+  },
+  {
+   "path": "Adam/DolDoc/DocPopUp.HC",
+   "lines": 317,
+   "functions": 25,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/BigGuns.HC",
+   "lines": 315,
+   "functions": 9,
+   "classes": 1
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSExt.HC",
+   "lines": 310,
+   "functions": 1,
+   "classes": 20
+  },
+  {
+   "path": "Kernel/Compress.HC",
+   "lines": 308,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/RocketScience.HC",
+   "lines": 295,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KernelB.HH",
+   "lines": 294,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskATAId.HC",
+   "lines": 293,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/HomeKeyPlugIns.HC",
+   "lines": 289,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/PCIBIOS.HC",
+   "lines": 289,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AutoComplete/ACTask.HC",
+   "lines": 283,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/TTFFire.HC",
+   "lines": 278,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/LexLib.HC",
+   "lines": 275,
+   "functions": 15,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/FlapBat.HC",
+   "lines": 272,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ADbg.HC",
+   "lines": 270,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Lattice.HC",
+   "lines": 266,
+   "functions": 8,
+   "classes": 1
+  },
+  {
+   "path": "Kernel/KHashA.HC",
+   "lines": 265,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskCFile.HC",
+   "lines": 265,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocEd.HC",
+   "lines": 265,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AutoComplete/ACDictGen.HC",
+   "lines": 261,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/Find.HC",
+   "lines": 257,
+   "functions": 5,
+   "classes": 1
+  },
+  {
+   "path": "Compiler/CExcept.HC",
+   "lines": 253,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ABlkDev/ADskA.HC",
+   "lines": 252,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KHashB.HC",
+   "lines": 250,
+   "functions": 15,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KLoad.HC",
+   "lines": 250,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Snd/SndMath.HC",
+   "lines": 248,
+   "functions": 13,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/SerialDev/Message.HC",
+   "lines": 244,
+   "functions": 10,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskCDDVD.HC",
+   "lines": 243,
+   "functions": 4,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Menu.HC",
+   "lines": 243,
+   "functions": 13,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocGet.HC",
+   "lines": 243,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocTree.HC",
+   "lines": 243,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskAddDev.HC",
+   "lines": 240,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KMain.HC",
+   "lines": 238,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KEnd.HC",
+   "lines": 237,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/MiniCompiler.HC",
+   "lines": 236,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/FileSysISO.HC",
+   "lines": 232,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/MemRep.HC",
+   "lines": 231,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/BgtMain.HC",
+   "lines": 230,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSIns.HC",
+   "lines": 226,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AutoComplete/ACFill.HC",
+   "lines": 226,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Snd/SndMusic.HC",
+   "lines": 224,
+   "functions": 8,
+   "classes": 1
+  },
+  {
+   "path": "Apps/ToTheFront/TTFVis.HC",
+   "lines": 223,
+   "functions": 6,
+   "classes": 2
+  },
+  {
+   "path": "Demo/Graphics/Transform.HC",
+   "lines": 222,
+   "functions": 9,
+   "classes": 2
+  },
+  {
+   "path": "Adam/DevInfo.HC",
+   "lines": 220,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Misc/OSInstall.HC",
+   "lines": 219,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KeyDev.HC",
+   "lines": 219,
+   "functions": 21,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KDefine.HC",
+   "lines": 218,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/AsmResolve.HC",
+   "lines": 217,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KInts.HC",
+   "lines": 215,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/ToTheFront.HC",
+   "lines": 214,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Ctrls/CtrlsSlider.HC",
+   "lines": 214,
+   "functions": 7,
+   "classes": 3
+  },
+  {
+   "path": "Adam/DolDoc/DocTerm.HC",
+   "lines": 213,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocRecalcLib.HC",
+   "lines": 213,
+   "functions": 14,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/TTFDraw.HC",
+   "lines": 212,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskDirA.HC",
+   "lines": 211,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocMacro.HC",
+   "lines": 211,
+   "functions": 8,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Opt/Utils/HeapLog.HC",
+   "lines": 211,
+   "functions": 5,
+   "classes": 2
+  },
+  {
+   "path": "Compiler/AsmInit.HC",
+   "lines": 209,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrInitB.HC",
+   "lines": 209,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KStart16.HC",
+   "lines": 206,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/StrUtils.HC",
+   "lines": 206,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Zing.HC",
+   "lines": 205,
+   "functions": 5,
+   "classes": 1
+  },
+  {
+   "path": "Kernel/Mem/PageTables.HC",
+   "lines": 205,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Rocket.HC",
+   "lines": 204,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ARegistry.HC",
+   "lines": 203,
+   "functions": 16,
+   "classes": 0
+  },
+  {
+   "path": "HomeKeyPlugIns.HC",
+   "lines": 202,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSTheme.HC",
+   "lines": 202,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Elephant.HC",
+   "lines": 202,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/JukeBox.HC",
+   "lines": 200,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KDate.HC",
+   "lines": 196,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskDirB.HC",
+   "lines": 194,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Adam/God/GodDoodle.HC",
+   "lines": 192,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/CharDemo.HC",
+   "lines": 191,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ABlkDev/ADskB.HC",
+   "lines": 191,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/RainDrops.HC",
+   "lines": 189,
+   "functions": 7,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Gr/SpriteNew.HC",
+   "lines": 189,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/DskISORedSea.HC",
+   "lines": 188,
+   "functions": 6,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Opt/Boot/BootDVD.HC",
+   "lines": 188,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/TheDead.HC",
+   "lines": 187,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/StrB.HC",
+   "lines": 187,
+   "functions": 10,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskBlkDev.HC",
+   "lines": 187,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/OptPass6.HC",
+   "lines": 185,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Asm/BuzzFizz.HC",
+   "lines": 184,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Training.HC",
+   "lines": 184,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/BgtTemplate.HC",
+   "lines": 182,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSNIST.HC",
+   "lines": 181,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/Mem/MemPhysical.HC",
+   "lines": 181,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/Gr.HH",
+   "lines": 180,
+   "functions": 0,
+   "classes": 20
+  },
+  {
+   "path": "Adam/AMem.HC",
+   "lines": 179,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Shading.HC",
+   "lines": 177,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Snd/MorseCode.HC",
+   "lines": 176,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/AsmLib.HC",
+   "lines": 175,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Whap.HC",
+   "lines": 173,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/PoleZeros.HC",
+   "lines": 173,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/FixedPointAdvanced.HC",
+   "lines": 173,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KCfg.HC",
+   "lines": 173,
+   "functions": 4,
+   "classes": 1
+  },
+  {
+   "path": "Adam/God/GodSong.HC",
+   "lines": 171,
+   "functions": 3,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Games/MassSpring.HC",
+   "lines": 169,
+   "functions": 7,
+   "classes": 2
+  },
+  {
+   "path": "Compiler/CMisc.HC",
+   "lines": 169,
+   "functions": 10,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AutoComplete/ACInit.HC",
+   "lines": 169,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSBlog.HC",
+   "lines": 168,
+   "functions": 12,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/Mem/MemPag.HC",
+   "lines": 167,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ABlkDev/DskPrt.HC",
+   "lines": 167,
+   "functions": 1,
+   "classes": 1
+  },
+  {
+   "path": "Adam/ABlkDev/PrtDsk.HC",
+   "lines": 167,
+   "functions": 1,
+   "classes": 1
+  },
+  {
+   "path": "Apps/ToTheFront/AIs/Human.HC",
+   "lines": 166,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Adam/WallPaper.HC",
+   "lines": 165,
+   "functions": 5,
+   "classes": 2
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSMisc.HC",
+   "lines": 163,
+   "functions": 10,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocGr.HC",
+   "lines": 163,
+   "functions": 6,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Games/Halogen.HC",
+   "lines": 162,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocHighlight.HC",
+   "lines": 160,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ABlkDev/Mount.HC",
+   "lines": 159,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Adam/God/HolySpirit.HC",
+   "lines": 159,
+   "functions": 11,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KMathB.HC",
+   "lines": 157,
+   "functions": 17,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/DocUtils.HC",
+   "lines": 156,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Snd/WaterFowl.HC",
+   "lines": 155,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Collision.HC",
+   "lines": 154,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Hanoi.HC",
+   "lines": 154,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Apps/X-Caliber/XCCtrls.HC",
+   "lines": 154,
+   "functions": 5,
+   "classes": 1
+  },
+  {
+   "path": "Demo/WordSearch.HC",
+   "lines": 153,
+   "functions": 10,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/FontEd.HC",
+   "lines": 152,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/BootMHDIns.HC",
+   "lines": 152,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskFind.HC",
+   "lines": 151,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskCluster.HC",
+   "lines": 151,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Apps/TimeClock/TimeClk.HC",
+   "lines": 151,
+   "functions": 6,
+   "classes": 1
+  },
+  {
+   "path": "Kernel/KExcept.HC",
+   "lines": 149,
+   "functions": 7,
+   "classes": 1
+  },
+  {
+   "path": "Kernel/BlkDev/DskCache.HC",
+   "lines": 145,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskClus.HC",
+   "lines": 145,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MultiCore/MPRadix.HC",
+   "lines": 142,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocBin.HC",
+   "lines": 142,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/CHash.HC",
+   "lines": 141,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/BgtFile.HC",
+   "lines": 140,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Adam/InFile.HC",
+   "lines": 140,
+   "functions": 9,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Snd/SndFile.HC",
+   "lines": 137,
+   "functions": 1,
+   "classes": 1
+  },
+  {
+   "path": "Adam/AMath.HC",
+   "lines": 135,
+   "functions": 8,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Stadium/Stadium.HC",
+   "lines": 134,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/MiniGrLib.HC",
+   "lines": 132,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/FontCyrillic.HC",
+   "lines": 132,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/FontStd.HC",
+   "lines": 132,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/BgtStrs.HC",
+   "lines": 132,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Doc/Comm.HC",
+   "lines": 132,
+   "functions": 9,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Opt/Utils/ToTXT.HC",
+   "lines": 132,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/TTFMove.HC",
+   "lines": 129,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/CircleTrace.HC",
+   "lines": 128,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Apps/GrModels/BallGen.HC",
+   "lines": 128,
+   "functions": 6,
+   "classes": 2
+  },
+  {
+   "path": "Apps/Span/SpanNew.HC",
+   "lines": 126,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/TicTacToe.HC",
+   "lines": 125,
+   "functions": 7,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocClipBoard.HC",
+   "lines": 125,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/BootMHD2.HC",
+   "lines": 123,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/Display.HC",
+   "lines": 121,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/TTFLib.HC",
+   "lines": 121,
+   "functions": 8,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Graphics/CommonAncestor.HC",
+   "lines": 120,
+   "functions": 6,
+   "classes": 1
+  },
+  {
+   "path": "Adam/TaskSettings.HC",
+   "lines": 120,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskFile.HC",
+   "lines": 118,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/3DPoly.HC",
+   "lines": 117,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KStart32.HC",
+   "lines": 117,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/WallPaperFish.HC",
+   "lines": 115,
+   "functions": 2,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Games/Maze.HC",
+   "lines": 112,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocInit.HC",
+   "lines": 112,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Slider.HC",
+   "lines": 110,
+   "functions": 6,
+   "classes": 1
+  },
+  {
+   "path": "Adam/DolDoc/DocDblBuf.HC",
+   "lines": 110,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KExts.HC",
+   "lines": 109,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskBlk.HC",
+   "lines": 109,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/LineRep.HC",
+   "lines": 109,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/WallPaperCtrl.HC",
+   "lines": 108,
+   "functions": 5,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Lectures/Optimization.HC",
+   "lines": 108,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/TTFGlbls.HC",
+   "lines": 108,
+   "functions": 1,
+   "classes": 3
+  },
+  {
+   "path": "Adam/Opt/Boot/BootMHD.HC",
+   "lines": 107,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/MathAudioDemo.HC",
+   "lines": 106,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/QSort.HC",
+   "lines": 104,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskCopy.HC",
+   "lines": 103,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocRun.HC",
+   "lines": 103,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Shadow.HC",
+   "lines": 102,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/Profiler.HC",
+   "lines": 102,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KStart64.HC",
+   "lines": 100,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Life.HC",
+   "lines": 98,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MultiCore/Palindrome.HC",
+   "lines": 96,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/FixedPoint.HC",
+   "lines": 96,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/ScrnCast.HC",
+   "lines": 96,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/JukePuppet.HC",
+   "lines": 95,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AExts.HC",
+   "lines": 95,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/SpriteSideBar.HC",
+   "lines": 95,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/BootHD.HC",
+   "lines": 93,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrPalette.HC",
+   "lines": 93,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Demo/SuggestSpelling.HC",
+   "lines": 92,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/EdSprite.HC",
+   "lines": 92,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskFmt.HC",
+   "lines": 92,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Ctrls/CtrlsBttn.HC",
+   "lines": 91,
+   "functions": 4,
+   "classes": 1
+  },
+  {
+   "path": "Demo/AcctExample/LightTable.HC",
+   "lines": 90,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Templates/Game1.HC",
+   "lines": 90,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/OptPass5.HC",
+   "lines": 90,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/PullDownMenu.HC",
+   "lines": 89,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/DskStrB.HC",
+   "lines": 89,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/PsalmodyCtrls.HC",
+   "lines": 89,
+   "functions": 5,
+   "classes": 1
+  },
+  {
+   "path": "Kernel/BlkDev/DskDirContext.HC",
+   "lines": 87,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/ElephantWalk.HC",
+   "lines": 86,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Pick.HC",
+   "lines": 86,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MultiCore/MPAdd.HC",
+   "lines": 85,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Asm/AsmAndC2.HC",
+   "lines": 85,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/InterruptDemo.HC",
+   "lines": 85,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/LowPassFilter.HC",
+   "lines": 83,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/BgtEntry.HC",
+   "lines": 83,
+   "functions": 5,
+   "classes": 1
+  },
+  {
+   "path": "Apps/Budget/BgtAccts.HC",
+   "lines": 83,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/Registry.HC",
+   "lines": 82,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/UnusedDefine.HC",
+   "lines": 82,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/PredatorPrey.HC",
+   "lines": 81,
+   "functions": 3,
+   "classes": 1
+  },
+  {
+   "path": "Apps/Psalmody/Examples/night.HC",
+   "lines": 81,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Progress.HC",
+   "lines": 80,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/ClassMeta.HC",
+   "lines": 80,
+   "functions": 2,
+   "classes": 2
+  },
+  {
+   "path": "Demo/DolDoc/FileRead.HC",
+   "lines": 80,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Digits.HC",
+   "lines": 80,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Span/SpanBridge.HC",
+   "lines": 80,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Snd/SndEffects.HC",
+   "lines": 80,
+   "functions": 4,
+   "classes": 1
+  },
+  {
+   "path": "Compiler/CompilerB.HH",
+   "lines": 79,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/AIs/SimpleAI.HC",
+   "lines": 79,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/LinkChk.HC",
+   "lines": 79,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/Budget.HC",
+   "lines": 77,
+   "functions": 1,
+   "classes": 2
+  },
+  {
+   "path": "Adam/Opt/Utils/Merge.HC",
+   "lines": 77,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/GlblVars.HC",
+   "lines": 76,
+   "functions": 2,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Opt/Utils/TOS.HC",
+   "lines": 76,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/MenuBttn.HC",
+   "lines": 75,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MultiCore/Primes.HC",
+   "lines": 75,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Asm/AsmAndC1.HC",
+   "lines": 75,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/Ring3.HC",
+   "lines": 75,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/PCIInterrupts.HC",
+   "lines": 73,
+   "functions": 5,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/Mem/BlkPool.HC",
+   "lines": 73,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/SortFileDemo/F64FileSort.HC",
+   "lines": 72,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Adam/CPURep.HC",
+   "lines": 72,
+   "functions": 2,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Host.HC",
+   "lines": 70,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/ScrollBars.HC",
+   "lines": 69,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/WebLogDemo/WebLogScramble.HC",
+   "lines": 69,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Asm/MulByHand.HC",
+   "lines": 69,
+   "functions": 1,
+   "classes": 1
+  },
+  {
+   "path": "Adam/DolDoc/MakeDoc.HC",
+   "lines": 69,
+   "functions": 0,
+   "classes": 1
+  },
+  {
+   "path": "Demo/MemDemo.HC",
+   "lines": 64,
+   "functions": 1,
+   "classes": 3
+  },
+  {
+   "path": "Demo/RandDemo.HC",
+   "lines": 64,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/CallBack.HC",
+   "lines": 64,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Dsk/DataBase.HC",
+   "lines": 64,
+   "functions": 4,
+   "classes": 1
+  },
+  {
+   "path": "Adam/InsReg.HC",
+   "lines": 64,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/PhoneNumWords.HC",
+   "lines": 63,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/Data.HC",
+   "lines": 63,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/Psalmody.HC",
+   "lines": 63,
+   "functions": 0,
+   "classes": 2
+  },
+  {
+   "path": "Demo/RadixSort.HC",
+   "lines": 62,
+   "functions": 5,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Spy.HC",
+   "lines": 62,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Symmetry.HC",
+   "lines": 62,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/TOSCfg.HC",
+   "lines": 61,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/SpritePlot.HC",
+   "lines": 61,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/RotateTank.HC",
+   "lines": 60,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/BootRAM.HC",
+   "lines": 60,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/BootHDIns.HC",
+   "lines": 60,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrMV.HC",
+   "lines": 58,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Vocabulary/VocabQuiz.HC",
+   "lines": 57,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/NegDisp.HC",
+   "lines": 56,
+   "functions": 2,
+   "classes": 2
+  },
+  {
+   "path": "Apps/Psalmody/Examples/prosper.HC",
+   "lines": 56,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Once.HC",
+   "lines": 55,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrGlbls.HC",
+   "lines": 55,
+   "functions": 0,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Templates/Util2.HC",
+   "lines": 54,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/StkGrow.HC",
+   "lines": 53,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/SpritePlot3D.HC",
+   "lines": 53,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MultiCore/Lock.HC",
+   "lines": 52,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/Form.HC",
+   "lines": 51,
+   "functions": 1,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Graphics/Box.HC",
+   "lines": 50,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Speedline.HC",
+   "lines": 50,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/SpriteText.HC",
+   "lines": 50,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Asm/AsmHelloWorld.HC",
+   "lines": 50,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Dsk/FPrintF.HC",
+   "lines": 49,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Snd/ASCIIOrgan.HC",
+   "lines": 49,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Asm/PutDec.HC",
+   "lines": 49,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/ScrnMemory.HC",
+   "lines": 49,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Misc/DoDistro.HC",
+   "lines": 49,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Span/Span.HH",
+   "lines": 49,
+   "functions": 0,
+   "classes": 3
+  },
+  {
+   "path": "Demo/Graphics/Cartesian.HC",
+   "lines": 48,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MultiCore/LoadTest.HC",
+   "lines": 48,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Exceptions.HC",
+   "lines": 47,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/HomeSys.HC",
+   "lines": 47,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/ClickCallBack.HC",
+   "lines": 47,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Bounce.HC",
+   "lines": 47,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Doodle.HC",
+   "lines": 47,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Span/SpanDerive.HC",
+   "lines": 47,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "StartOS.HC",
+   "lines": 46,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Compiler/CExts.HC",
+   "lines": 46,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Carry.HC",
+   "lines": 45,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Extents.HC",
+   "lines": 45,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/AndNotMod.HC",
+   "lines": 44,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/SunMoon.HC",
+   "lines": 43,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Templates/ODE1.HC",
+   "lines": 43,
+   "functions": 3,
+   "classes": 2
+  },
+  {
+   "path": "Demo/Graphics/Collision.HC",
+   "lines": 42,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Blot.HC",
+   "lines": 41,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Dsk/DskRaw.HC",
+   "lines": 41,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Snd/OhGreat.HC",
+   "lines": 41,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/KeyBitMap.HC",
+   "lines": 40,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/Once.HC",
+   "lines": 39,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/TreeDemo.HC",
+   "lines": 39,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/SpritePut.HC",
+   "lines": 39,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "HomeSys.HC",
+   "lines": 38,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/CursorMove.HC",
+   "lines": 38,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Balloon.HC",
+   "lines": 38,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/SpriteRaw.HC",
+   "lines": 38,
+   "functions": 1,
+   "classes": 1
+  },
+  {
+   "path": "Adam/ADefine.HC",
+   "lines": 38,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/CompileDemo.HC",
+   "lines": 37,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Define.HC",
+   "lines": 36,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/ExtChars.HC",
+   "lines": 35,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/TimeIns.HC",
+   "lines": 35,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/HomeWrappers.HC",
+   "lines": 35,
+   "functions": 6,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/BSpline.HC",
+   "lines": 35,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/PanText.HC",
+   "lines": 35,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Dsk/SerializeTree.HC",
+   "lines": 35,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/KGlbls.HC",
+   "lines": 35,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Lectures/GraphicsCPULoad.HC",
+   "lines": 34,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/LastClass.HC",
+   "lines": 33,
+   "functions": 1,
+   "classes": 2
+  },
+  {
+   "path": "Demo/Print.HC",
+   "lines": 33,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/MenuSprite.HC",
+   "lines": 33,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Games/Stadium/StadiumGen.HC",
+   "lines": 33,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/Mem/HeapCtrl.HC",
+   "lines": 33,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/MakeGr.HC",
+   "lines": 33,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/MakeAdam.HC",
+   "lines": 32,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/BootDVDIns.HC",
+   "lines": 32,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Grid.HC",
+   "lines": 30,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/CharAnimation.HC",
+   "lines": 30,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/TaskRep.HC",
+   "lines": 30,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/SubIntAccess.HC",
+   "lines": 29,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/NumBible.HC",
+   "lines": 29,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Templates/MultiCore1.HC",
+   "lines": 29,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrEnd.HC",
+   "lines": 29,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/ScrnCodes.HC",
+   "lines": 27,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/RegistryDemo.HC",
+   "lines": 27,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Palette.HC",
+   "lines": 27,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "HomeWrappers.HC",
+   "lines": 26,
+   "functions": 4,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DbgDemo.HC",
+   "lines": 26,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/SortFileDemo/F64FileGen.HC",
+   "lines": 26,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/SpritePutExt.HC",
+   "lines": 26,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/Lines.HC",
+   "lines": 26,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/God/GodExt.HC",
+   "lines": 26,
+   "functions": 0,
+   "classes": 1
+  },
+  {
+   "path": "Demo/Prompt.HC",
+   "lines": 25,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Apps/GrModels/Models.HC",
+   "lines": 25,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/Examples/childish.HC",
+   "lines": 24,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MsgLoop.HC",
+   "lines": 23,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/WinZBuf.HC",
+   "lines": 23,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MultiCore/Interrupts.HC",
+   "lines": 23,
+   "functions": 3,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Asm/AsmAndC3.HC",
+   "lines": 23,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/BlkDev/MakeBlkDev.HC",
+   "lines": 23,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/DefineStr.HC",
+   "lines": 22,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DolDoc/TextDemo.HC",
+   "lines": 22,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/RevFileDemo/Rev.HC",
+   "lines": 22,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Asm/DivByHand.HC",
+   "lines": 22,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/SubSwitch.HC",
+   "lines": 21,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/HomeLocalize.HC",
+   "lines": 21,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Snd/MakeSnd.HC",
+   "lines": 21,
+   "functions": 1,
+   "classes": 1
+  },
+  {
+   "path": "Adam/Gr/GrInitA.HC",
+   "lines": 21,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/ToHtmlToTXTDemo/HtmlGen.HC",
+   "lines": 20,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AMouse.HC",
+   "lines": 20,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "HomeLocalize.HC",
+   "lines": 19,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/NullCase.HC",
+   "lines": 19,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/ToDolDoc.HC",
+   "lines": 19,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/ParenWarn.HC",
+   "lines": 17,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/MultiCore/MPPrint.HC",
+   "lines": 17,
+   "functions": 2,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/MakeHome.HC",
+   "lines": 16,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/NetOfDots.HC",
+   "lines": 16,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Templates/Lex1.HC",
+   "lines": 16,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/ScrnCapture.HC",
+   "lines": 15,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Utils/MakeUtils.HC",
+   "lines": 15,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Templates/Util1.HC",
+   "lines": 14,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Adam/DolDoc/DocExt.HC",
+   "lines": 14,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "MakeHome.HC",
+   "lines": 13,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Directives.HC",
+   "lines": 13,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Dsk/BlkDevRep.HC",
+   "lines": 13,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/InFile/InSetIP.HC",
+   "lines": 13,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/Load.HC",
+   "lines": 13,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/OnceDemo.HC",
+   "lines": 12,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Dsk/UnusedSpaceRep.HC",
+   "lines": 12,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/InFile/InPopUp.HC",
+   "lines": 12,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/Load.HC",
+   "lines": 12,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/Load.HC",
+   "lines": 12,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/DateTime.HC",
+   "lines": 11,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Graphics/MouseDemo.HC",
+   "lines": 11,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Demo/Templates/Registry1.HC",
+   "lines": 10,
+   "functions": 1,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Span/Load.HC",
+   "lines": 10,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/God/MakeGod.HC",
+   "lines": 9,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/ToHtmlToTXTDemo/TXTGen.HC",
+   "lines": 8,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Demo/AcctExample/TOS/MakeTOS.HC",
+   "lines": 8,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/Mem/MakeMem.HC",
+   "lines": 8,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/TimeClock/Install.HC",
+   "lines": 8,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/GrModels/Load.HC",
+   "lines": 8,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/ABlkDev/MakeABlkDev.HC",
+   "lines": 8,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Ctrls/MakeCtrls.HC",
+   "lines": 8,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Gr/GrExt.HC",
+   "lines": 8,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/X-Caliber/Load.HC",
+   "lines": 7,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/TimeClock/Load.HC",
+   "lines": 7,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Logic/Load.HC",
+   "lines": 6,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Vocabulary/Load.HC",
+   "lines": 6,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Strut/Load.HC",
+   "lines": 6,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/KeepAway/Load.HC",
+   "lines": 6,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Titanium/Load.HC",
+   "lines": 6,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/Opt/Boot/MakeBoot.HC",
+   "lines": 6,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Adam/AutoComplete/MakeAC.HC",
+   "lines": 6,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Kernel/SerialDev/MakeSerialDev.HC",
+   "lines": 5,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/Install.HC",
+   "lines": 5,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Budget/Run.HC",
+   "lines": 4,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Span/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Logic/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/X-Caliber/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Vocabulary/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Strut/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/KeepAway/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/GrModels/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Titanium/Run.HC",
+   "lines": 3,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Psalmody/Install.HC",
+   "lines": 2,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/ToTheFront/Install.HC",
+   "lines": 2,
+   "functions": 0,
+   "classes": 0
+  },
+  {
+   "path": "Apps/Span/Install.HC",
+   "lines": 1,
+   "functions": 0,
+   "classes": 0
+  }
+ ]
+}
