@@ -2,6 +2,8 @@
 //Use: Adam("#include \"C:/Home/Drivers/MakeDrivers\";");
 //Load it once. To look for devices again: SoundStop;HwScan;SoundStart;
 Cd(__DIR__);;
+#include "../Settings/MakeSettings"
+Cd(__DIR__);;
 #include "HwBus"
 #include "Sound"
 #include "SB16"

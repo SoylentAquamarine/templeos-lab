@@ -4,7 +4,7 @@
 # network, no internet. Runs on the Arch laptop. Copy drivers/ to ~/drivers-src first.
 cd ~/Projects/templeos || exit 1
 V=TempleDrivers
-rm -rf drvdisc; mkdir drvdisc; cp -r ~/drivers-src drvdisc/Drivers; python3 redsea_iso.py build drivers.iso drvdisc >/dev/null || exit 1
+rm -rf drvdisc; mkdir drvdisc; cp -r ~/drivers-src drvdisc/Drivers; cp -r ~/settings-src drvdisc/Settings; python3 redsea_iso.py build drivers.iso drvdisc >/dev/null || exit 1
 systemctl --user stop temple-drivers-gui 2>/dev/null
 VBoxManage controlvm $V poweroff >/dev/null 2>&1; sleep 3
 VBoxManage modifyvm $V --nic1 intnet --intnet1 temple-test --nic-type1 82540EM --cable-connected1 on --audio-driver pulse --audio-controller ac97

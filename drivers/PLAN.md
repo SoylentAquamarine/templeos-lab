@@ -68,7 +68,7 @@ Before each merge: rerun the 18 programs in `docs/COMPATIBILITY.md`.
 | Branch | Files |
 |---|---|
 | `experiment/classic-desktop` (ChatGPT) | `desktop/`, `tools/build_reader.py`, `tools/classic-boot.*` |
-| `drivers/foundation` (Claude) | `drivers/`, `tools/drivers-test.sh`, `tools/sound-test.sh`, `tools/drivers-view.py`, `tools/drivers-vnc/` |
+| `drivers/foundation` (Claude) | `drivers/`, `settings/`, `network/`, `ROADMAP.md`, `tools/net*`, `tools/drivers-test.sh`, `tools/sound-test.sh`, `tools/drivers-view.py`, `tools/drivers-vnc/` |
 
 Shared, so agree first: `README.md`, `tools/redsea_iso.py`, and the VM's start-up file `C:/Home/Once.HC`. That file is where the two will meet: the desktop starts from it, and the drivers will need one line in it. Add that line when merging, not before.
 
