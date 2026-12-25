@@ -70,3 +70,7 @@ Steve said on 25 December 2026 that this has to be done once there is networking
 ## Main OS goal
 
 The long-term goal is to install TempleOS on a laptop and use it as the owner's primary operating system. Design new graphics, sound, networking, storage, USB, and application work with that deployment target in mind. Prioritize boot reliability, usable keyboard and pointer input, supported laptop hardware, recoverability, and everyday tools. Keep the classic HolyC environment available while the desktop grows. Claude Code and Codex inside standalone TempleOS are later application goals that depend on networking, TLS, authentication, and a suitable runtime.
+
+## Integrity checks
+
+Work toward a file integrity checker as system update and driver changes provide an opening. Store expected hashes in a versioned manifest, identify the hash algorithm and file version, and report mismatches without silently replacing files. Start with project build artifacts and generated boot or driver files, then extend to installed system files. Keep the manifest itself reviewable and version controlled.

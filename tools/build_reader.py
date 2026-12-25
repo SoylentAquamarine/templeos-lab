@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ p.add_argument("font", type=Path)
 p.add_argument("welcome", type=Path)
 p.add_argument("output", type=Path)
 p.add_argument("--bold", type=Path)
+p.add_argument("--main-source", type=Path, help="include drivers, Settings, Net, Help and startup files")
 args = p.parse_args()
 data = []
 widths = []
@@ -64,7 +66,22 @@ header += array("U8 *", "cdLines", [json.dumps(s) for s in lines])
 header += f"#define CD_LINES {len(lines)}\n"
 with tempfile.TemporaryDirectory() as folder:
     code = (root/"desktop/Classic.HC").read_text()
-    (Path(folder)/"Classic.HC").write_text(header + code, encoding="ascii", newline="\n")
+    compiled_code = header + code
+    (Path(folder)/"Classic.HC").write_text(compiled_code, encoding="ascii", newline="\n")
+    if args.main_source:
+        source = args.main_source.resolve()
+        dirs = {"drivers": "Drivers", "settings": "Settings", "network": "Net", "help": "Help"}
+        for name, target_name in dirs.items():
+            target = Path(folder) / target_name
+            for file in (source / name).rglob("*"):
+                if file.is_file() and file.suffix.lower() in (".hc", ".dd"):
+                    dest = target / file.relative_to(source / name)
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(file, dest)
+        home = Path(folder) / "Home"
+        home.mkdir()
+        (home / "Classic.HC").write_text(compiled_code, encoding="ascii", newline="\n")
+        shutil.copy2(source / "desktop/Once.HC", home / "Once.HC")
     subprocess.run([sys.executable, str(root/"tools/redsea_iso.py"), "build",
                     str(args.output), folder], check=True)
 
