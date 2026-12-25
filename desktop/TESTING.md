@@ -43,3 +43,5 @@ A second VM reset also reached the desktop through the boot watcher with the dat
 From Start > Menu > Essentials > Original menu, Enter opened TempleOS's native PersonalMenu.DD content. This confirms the shortcut can reach the original document renderer. Escape dismissed a nested document view but left the native Personal Menu open; closing/back behavior from this nested native flow is not yet confirmed.
 
 Explore, Games and Code tabs can be selected with Tab. The test pass verified the Games tab renders its six entries. I did not launch individual game executables because the available items include long-running games and some apps may alter persistent VM state.
+
+The original Personal Menu behaved as a persistent native document; repeated Escape and Ctrl+M did not dismiss it in this scripted headless check. Resetting the test VM restored the classic desktop. Treat the redesigned Original menu entry as a viewer for the native menu rather than a fully modal replacement until its close behavior is reviewed interactively.
