@@ -1,0 +1,7 @@
+[Unit]
+Description=TempleOS display for Roku hub
+[Service]
+ExecStart=/usr/bin/python %h/Projects/templeos/roku_view.py
+Restart=on-failure
+[Install]
+WantedBy=default.target
