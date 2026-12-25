@@ -66,3 +66,7 @@ Steve said on 25 December 2026 that this has to be done once there is networking
 - [ ] A test that runs each part for hours and checks that memory use doesn't grow
 - [ ] Our parts use fixed memory where strangers can reach them. Keep it that way
 - [ ] Run Terry's own programs again after every large change
+
+## Main OS goal
+
+The long-term goal is to install TempleOS on a laptop and use it as the owner's primary operating system. Design new graphics, sound, networking, storage, USB, and application work with that deployment target in mind. Prioritize boot reliability, usable keyboard and pointer input, supported laptop hardware, recoverability, and everyday tools. Keep the classic HolyC environment available while the desktop grows. Claude Code and Codex inside standalone TempleOS are later application goals that depend on networking, TLS, authentication, and a suitable runtime.
