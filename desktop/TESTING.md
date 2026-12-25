@@ -23,3 +23,9 @@ Environment: TempleClassic VM on TempleOS 5.03, viewed through the Roku hub. Res
 5. Decide whether testing requires wrapping more native apps or styling the traditional PersonalMenu.DD content dynamically.
 
 This is a broader smoke pass, not compatibility testing of every app. No changes were made to upstream TempleOS source during these checks.
+
+## Additional verification
+
+Follow-up checks verified that the System panel opens and Escape returns to the desktop, and that Files opens and Escape returns. Terminal opens the command line. Starting a second desktop instance from that prompt fails with an undefined identifier because ClassicDesk is scoped to the running startup script. Reloading it this way is not supported.
+
+Music selection highlights the entry, but the automated Enter key did not open Psalmody, so that shortcut remains unresolved. Pointer-based launch and close actions remain unverified. No upstream files were modified.
