@@ -114,7 +114,11 @@ I64 NetPktARP(CPktRd *rd,CNetPkt *p)
   //The sender is named twice. A difference is a common sign of forgery.
   if (p->arp_src_mac!=p->eth_src)
     return NETR_ARP;
-  if (!NetIPOne(p->arp_src_ip) || !NetIPOne(p->arp_dst_ip))
+  //A machine without an address asks with sender 0, to check if an address is free (RFC 5227).
+  //The answer to that goes to address 0.
+  if (!NetIPOne(p->arp_src_ip) && (p->arp_src_ip || p->arp_op!=1))
+    return NETR_ARP;
+  if (!NetIPOne(p->arp_dst_ip) && (p->arp_dst_ip || p->arp_op!=2))
     return NETR_ARP;
   return NETR_OK;
 }
@@ -241,7 +245,9 @@ I64 NetPktIP(CPktRd *rd,CNetPkt *p)
     return NETR_IP_SUM;
   if (frag&0xBFFF)			//Anything except "don't split me"
     return NETR_IP_FRAG;
-  if (!NetIPOne(p->ip_src) || p->ip_src==p->ip_dst)
+  //Sender 0 is a machine asking DHCP for an address, which goes to everyone by UDP.
+  if (p->ip_src==p->ip_dst || (!NetIPOne(p->ip_src) &&
+	!(!p->ip_src && p->ip_dst==NET_IP_ALL && p->ip_proto==NET_UDP)))
     return NETR_IP_ADDR;
   if (!NetIPOne(p->ip_dst) &&		//"To everyone" is only for UDP: DHCP needs it
 	!(p->ip_dst==NET_IP_ALL && p->ip_proto==NET_UDP))

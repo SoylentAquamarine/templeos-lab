@@ -12,6 +12,8 @@
 //Test 3, NetTestBuild: packets we build ourselves. NetPktParse must accept each one and read back
 //  exactly what went in. A packet that is too big must be refused, with nothing written outside.
 //
+//Test 4, NetTestMsgs and NetTestMsgFuzz: the same as tests 1 and 2, for DHCP and DNS messages.
+//
 //LIMIT: a read past the end that has no effect on the answer is not noticed.
 
 #define NT_PAD	2048	//Bytes watched on each side of the packet
@@ -254,6 +256,81 @@ U0 NetTestBuild(I64 cnt)
   NtPrint("BUILD packets=%d too-small=%d wrong=%d\n",cnt,small,bad);
 }
 
+I64 NtMsg(I64 kind,U8 *msg,I64 len,Bool *_ok)
+{//Read one DHCP (1) or DNS (2) message twice, as NtOne() does for packets.
+  I64 pass,i,h[2],v[11],ip,ttl;
+  U8 *buf=nt_area+NT_PAD;
+  CDHCPMsg m;
+  *_ok=TRUE;
+  for (pass=0;pass<2;pass++) {
+    MemSet(nt_area,pass*0xFF,NT_AREA);
+    MemCpy(buf,msg,len);
+    MemCpy(nt_copy,nt_area,NT_AREA);
+    MemSet(v,0,11*8);
+    if (kind==1) {
+      v[0]=DHCPParse(&m,buf,len);
+      v[1]=m.type;	v[2]=m.xid;	v[3]=m.mac;	v[4]=m.ip;	v[5]=m.server;
+      v[6]=m.mask;	v[7]=m.gate;	v[8]=m.dns1;	v[9]=m.dns2;	v[10]=m.lease;
+    } else {
+      v[0]=DNSParse(buf,len,0x1234,"WWW.test.temple",&ip,&ttl);
+      v[1]=ip;
+      v[2]=ttl;
+    }
+    if (MemCmp(nt_copy,nt_area,NT_AREA))
+      *_ok=FALSE;
+    h[pass]=0x1234567;
+    for (i=0;i<11;i++)
+      h[pass]=(h[pass]^v[i])*0x100000001B3;
+  }
+  if (h[0]!=h[1])
+    *_ok=FALSE;
+  return h[0];
+}
+
+U0 NetTestMsgs(U8 *vecs,I64 size)
+{
+  I64 pos=0,n=0,bad=0,len,kind,h;
+  Bool ok;
+  while (pos<size) {
+    len=*(vecs+pos)(U16 *);
+    kind=*(vecs+pos+2)(U16 *);
+    h=NtMsg(kind,vecs+pos+12,len,&ok);
+    if (!ok || h!=*(vecs+pos+4)(I64 *)) {
+      if (bad<5)
+	NtPrint("  message %d, kind %d, size %d: wrong\n",n,kind,len);
+      bad++;
+    }
+    n++;
+    pos+=12+len;
+  }
+  NtPrint("MESSAGES count=%d wrong=%d\n",n,bad);
+}
+
+U0 NetTestMsgFuzz(U8 *vecs,I64 size,I64 cnt)
+{//Damage messages at random. Walks through the prepared ones again and again.
+  I64 i,j,pos=0,len,kind,bad=0;
+  U8 msg[PKT_MAX];
+  Bool ok;
+  for (i=0;i<cnt;i++) {
+    if (pos>=size)
+      pos=0;
+    len=*(vecs+pos)(U16 *);
+    kind=*(vecs+pos+2)(U16 *);
+    MemCpy(msg,vecs+pos+12,len);
+    pos+=12+len;
+    if (len) {
+      for (j=NtRnd(4);j>=0;j--)
+	msg[NtRnd(len)]=NtRnd(256);
+      if (!NtRnd(4))
+	len=NtRnd(len+1);
+    }
+    NtMsg(kind,msg,len,&ok);
+    if (!ok)
+      bad++;
+  }
+  NtPrint("MSGFUZZ count=%d broken=%d\n",cnt,bad);
+}
+
 U0 NetTestAll(I64 cnt=1000000)
 {
   I64 size,t0;
@@ -261,6 +338,12 @@ U0 NetTestAll(I64 cnt=1000000)
   NtSerInit;
   NetTestVecs(vecs,size);
   NetTestBuild(cnt/20);
+  Free(vecs);
+  vecs=FileRead("T:/Vectors2.BIN",&size);
+  NetTestMsgs(vecs,size);
+  NetTestMsgFuzz(vecs,size,cnt);
+  Free(vecs);
+  vecs=FileRead("T:/Vectors.BIN",&size);
   t0=cnts.jiffies;
   NetTestFuzz(vecs,size,cnt);
   NtPrint("SECONDS %d\n",(cnts.jiffies-t0)/JIFFY_FREQ);

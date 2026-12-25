@@ -7,5 +7,7 @@ Cd(__DIR__);;
 #include "SB16"
 #include "AC97"
 #include "E1000"
+#include "HwWin"
+#include "SoundWin"
 HwScan;
 SoundStart;

@@ -33,6 +33,9 @@ public class CHwDriver
   //Sound cards also set these two after HwDriverAdd().
   Bool	(*snd_start)(CHwDev *hw);
   U0	(*snd_stop)(CHwDev *hw);
+  //For the Hardware window, see HwWin.HC. Both may be left out.
+  U0	(*status)(CHwDev *hw,U8 *st);
+  U0	(*setup)(CHwDev *hw);
   //Network cards set these four.
   Bool	(*net_start)(CHwDev *hw);
   U0	(*net_stop)(CHwDev *hw);

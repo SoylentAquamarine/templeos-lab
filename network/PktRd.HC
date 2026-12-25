@@ -117,6 +117,20 @@ public U0 PktSub(CPktRd *rd,CPktRd *inner,I64 n)
   }
 }
 
+public U0 PktSeek(CPktRd *rd,I64 pos)
+{//Go to another place in the same part. Only DNS names need this.
+  if (pos<0 || pos>rd->size)
+    rd->bad=TRUE;
+  else
+    rd->pos=pos;
+}
+
+public U0 PktInit2(CPktRd *rd2,CPktRd *rd,I64 pos)
+{//A second reader for the same part, at another place.
+  PktRdInit(rd2,rd->buf,rd->size);
+  PktSeek(rd2,pos);
+}
+
 public I64 PktSum(CPktRd *rd,I64 sum0=0)
 {//Internet checksum (RFC 1071) of all bytes not read yet. Doesn't move the reader.
 //A part that includes its own correct checksum gives 0xFFFF.
