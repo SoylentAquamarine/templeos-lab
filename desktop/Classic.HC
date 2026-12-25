@@ -1,5 +1,6 @@
 // Classic desktop for TempleOS 5.03. Run in a fresh terminal.
 I64 cdPick=0;
+Bool cdFramed=FALSE,cdPressed=FALSE;
 Bool cdMenu=FALSE,cdShow=TRUE;
 U8 *cdNames[6]={"Terminal","Files","Games","Music","Manual","System"};
 U8 *cdInfo[6]={"HolyC command prompt","Browse local drives","Browse game sources","Open Psalmody","Read the welcome guide","View system resources"};
@@ -102,7 +103,7 @@ U0 CDRound(CDC *d,I64 x,I64 y,I64 w,I64 h,I64 c)
   CDBox(d,x,y+4,w,h-8,c);
 }
 
-U0 CDDraw(CTask *,CDC *d)
+U0 CDDraw(CTask *task,CDC *d)
 {
   I64 i,y;
   CDBox(d,0,0,640,480,CYAN);
@@ -113,7 +114,28 @@ U0 CDDraw(CTask *,CDC *d)
     CDLabel(d,59-6*StrLen(cdNames[i]),y+40,cdNames[i],BLACK);
     CDLabel(d,58-6*StrLen(cdNames[i]),y+39,cdNames[i],WHITE);
   }
-  if (cdShow) {
+  if (cdFramed) {
+    CDRound(d,124,42,504,367,BLACK);
+    CDRound(d,120,38,504,367,WHITE);
+    CDRound(d,122,40,502,365,DKGRAY);
+    CDRound(d,122,40,500,363,LTGRAY);
+    CDRound(d,125,43,494,27,BLUE);
+    CDLabel(d,136,49,cdNames[cdPick],WHITE);
+    CDPanel(d,591,46,23,21,cdPressed);
+    CDLabel(d,597,49,"X",BLACK);
+    CDPanel(d,130,74,484,308,TRUE);
+    CDBox(d,132,76,480,304,WHITE);
+    d->color=BLACK;
+    GrPrint(d,136,389,"TempleOS  /  %s",cdInfo[cdPick]);
+    GrPrint(d,520,389,"Esc: close");
+    if (ms.lb)
+      cdPressed=591<=ms.pos.x<614 && 46<=ms.pos.y<67;
+    else if (cdPressed) {
+      cdPressed=FALSE;
+      if (591<=ms.pos.x<614 && 46<=ms.pos.y<67 && TaskValidate(task->popup_task))
+        TaskMsg(task->popup_task,0,MSG_KEY_DOWN,CH_ESC,0,0);
+    }
+  } else if (cdShow) {
     CDRound(d,168,85,418,262,BLACK);
     CDRound(d,164,81,418,262,DKGRAY);
     CDRound(d,164,81,416,260,WHITE);
@@ -157,16 +179,27 @@ U0 CDDraw(CTask *,CDC *d)
   }
 }
 
+U0 CDOpen(U8 *cmd)
+{
+  cdFramed=TRUE;
+  cdPressed=FALSE;
+  try {
+    PopUpPrint("WinBorder;WinHorz(17,75);WinVert(10,46);%s",cmd);
+  } catch
+    PutExcept;
+  cdFramed=FALSE;
+}
+
 U0 CDLaunch()
 {
   cdMenu=FALSE;
   switch (cdPick) {
     case 0: User; break;
-    case 1: PopUp("FileMgr;"); break;
-    case 2: PopUp("Cd(\"::/Demo/Games\");FileMgr;"); break;
+    case 1: CDOpen("FileMgr;"); break;
+    case 2: CDOpen("Cd(\"::/Demo/Games\");FileMgr;"); break;
     case 3: PopUp("#include \"::/Apps/Psalmody/Load\";Psalmody;"); break;
-    case 4: PopUp("Type(\"::/Doc/Welcome.DD\");View;"); break;
-    case 5: PopUp("CPURep;DrvRep;PressAKey;"); break;
+    case 4: CDOpen("Type(\"::/Doc/Welcome.DD\");DocTop;View;"); break;
+    case 5: CDOpen("CPURep;DrvRep;PressAKey;"); break;
   }
 }
 
