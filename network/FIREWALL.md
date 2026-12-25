@@ -51,7 +51,7 @@ The card driver knows only one function to hand a packet to, and it belongs to t
 3. Is it really from our own address?
 4. Then write it in the memory table, so the answer can come back.
 
-**Two special cases.** ARP is allowed only for finding the gateway and machines we are calling, and an answer counts only if we asked. DHCP needs a broadcast before we have an address, so it has its own narrow rule that closes once an address is held.
+**Two special cases.** ARP is allowed only for finding the gateway and machines we are calling, and an answer counts only if we asked. We also answer when someone on the same network asks who has our address, because otherwise nobody could send us a reply. DHCP needs a broadcast before we have an address, so it has its own narrow rule that closes once an address is held.
 
 Pings are not answered. ICMP error messages count only when they quote a conversation we have open, and they can't redirect us.
 

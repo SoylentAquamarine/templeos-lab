@@ -12,7 +12,7 @@ import random, struct, sys
 R = random.Random(20261225)          # fixed, so every run makes the same packets
 OK, SIZE, ETH, KIND, ARP, IPHDR, IPLEN, IPSUM, FRAG, ADDR, PROTO, L4LEN, L4SUM, PORT, FLAGS, OPT = range(16)
 FIELDS = ('reason eth_dst eth_src eth_type arp_op arp_src_mac arp_src_ip arp_dst_ip ip_src ip_dst ip_proto src_port dst_port '
-          'seq ack flags win mss no_sum icmp_type icmp_code data_len data_off').split()
+          'seq ack flags win mss no_sum icmp_type icmp_code data_len data_off icmp_rest').split()
 
 
 def csum(b):
@@ -50,7 +50,7 @@ def check(f):
     if proto == 1:
         if len(s) < 8: return L4LEN, {}
         if csum(s): return L4SUM, {}
-        d |= dict(icmp_type=s[0], icmp_code=s[1]); h = 8
+        d |= dict(icmp_type=s[0], icmp_code=s[1], icmp_rest=int.from_bytes(s[4:8], 'big')); h = 8
     elif proto == 17:
         if len(s) < 8 or s[4] << 8 | s[5] != len(s): return L4LEN, {}
         sp, dp, _, c = struct.unpack('!4H', s[:8])

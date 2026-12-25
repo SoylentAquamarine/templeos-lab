@@ -101,7 +101,7 @@ Each step ends with a test, and the next one waits for it.
 7. **Senior Claude review of everything**, before it goes beyond the test network.
 8. First use of the internet: fetch one plain web page.
 
-TCP/IP comes first because the firewall needs the packet reader and the packet formats. That is safe because no card is connected until both walls are up.
+TCP/IP comes first because the firewall needs the packet reader and the packet formats. No card is connected to a real network until both walls are up. (Changed on 25 December 2026: the card is already used on the private test network, behind a temporary fence. See decision 10 in README.md.)
 
 ## Earlier work
 

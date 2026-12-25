@@ -9,6 +9,9 @@
 //  - Neither the packet nor the bytes around it may change.
 //  - The data part of an accepted packet must lie inside the packet.
 //
+//Test 3, NetTestBuild: packets we build ourselves. NetPktParse must accept each one and read back
+//  exactly what went in. A packet that is too big must be refused, with nothing written outside.
+//
 //LIMIT: a read past the end that has no effect on the answer is not noticed.
 
 #define NT_PAD	2048	//Bytes watched on each side of the packet
@@ -61,7 +64,8 @@ I64 NtHash(CNetPkt *p,U8 *buf)
   v[22]=0;
   if (p->data)
     v[22]=p->data-buf;
-  for (i=0;i<23;i++)
+  v[23]=p->icmp_rest;
+  for (i=0;i<24;i++)
     h=(h^v[i])*0x100000001B3;
   return h;
 }
@@ -190,12 +194,73 @@ U0 NetTestFuzz(U8 *vecs,I64 size,I64 cnt)
   Free(idx);
 }
 
+U0 NetTestBuild(I64 cnt)
+{//Build cnt random packets and read them back.
+  I64 i,j,kind,bad=0,small=0,size,len,max,sm,dm,si,di,a,b;
+  U8 *buf=nt_area+NT_PAD,data[1500];
+  CNetPkt p;
+  Bool ok;
+  for (i=0;i<cnt;i++) {
+    MemSet(nt_area,0xA5,NT_AREA);
+    kind=NtRnd(3);
+    max=PKT_MAX;
+    if (!NtRnd(4))
+      max=NtRnd(PKT_MAX+1);		//Sometimes the buffer is too small
+    sm=0x080027000000+NtRnd(0x1000000);
+    dm=0x080027000000+NtRnd(0x1000000);
+    si=0x0A4D0000+NtRnd(100);
+    di=0x0A4D0000+100+NtRnd(100);
+    a=NtRnd(65535)+1;
+    b=NtRnd(65535)+1;
+    len=NtRnd(1473);
+    for (j=0;j<len;j++)
+      data[j]=NtRnd(256);
+    switch (kind) {
+      case 0:
+	len=0;
+	size=NetBuildARP(buf,max,1+NtRnd(2),sm,si,dm,di);
+	break;
+      case 1:
+	size=NetBuildPing(buf,max,sm,dm,si,di,a,b,data,len);
+	break;
+      default:
+	size=NetBuildUDP(buf,max,sm,dm,si,di,a,b,data,len);
+    }
+    ok=TRUE;
+    if (size) {
+      if (size>max || size<60 || NetPktParse(&p,buf,size)!=NETR_OK || p.eth_src!=sm)
+	ok=FALSE;
+      else if (!kind)
+	ok=p.arp_src_ip==si && p.arp_dst_ip==di && p.arp_src_mac==sm;
+      else {
+	ok=p.ip_src==si && p.ip_dst==di && p.eth_dst==dm && p.data_len==len &&
+	      !MemCmp(p.data,data,len);
+	if (kind==1)
+	  ok=ok && p.icmp_type==8 && p.icmp_rest==((a<<16)|b);
+	else
+	  ok=ok && p.src_port==a && p.dst_port==b && !p.udp_no_sum;
+      }
+    } else {
+      small++;
+      if (max>=42+len && max>=60)	//It would have fitted
+	ok=FALSE;
+    }
+    for (j=0;j<NT_PAD;j++)
+      if (nt_area[j]!=0xA5 || buf[max+j]!=0xA5)
+	ok=FALSE;
+    if (!ok)
+      bad++;
+  }
+  NtPrint("BUILD packets=%d too-small=%d wrong=%d\n",cnt,small,bad);
+}
+
 U0 NetTestAll(I64 cnt=1000000)
 {
   I64 size,t0;
   U8 *vecs=FileRead("T:/Vectors.BIN",&size);
   NtSerInit;
   NetTestVecs(vecs,size);
+  NetTestBuild(cnt/20);
   t0=cnts.jiffies;
   NetTestFuzz(vecs,size,cnt);
   NtPrint("SECONDS %d\n",(cnts.jiffies-t0)/JIFFY_FREQ);

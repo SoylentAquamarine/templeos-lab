@@ -3,7 +3,7 @@
 #   net-test.sh [random packets, default 1000000]
 # Runs on the Arch laptop. Copy network/ to ~/network-src and net_vectors.py next to this script first.
 #
-# After the real code, three copies with a deliberate mistake are tested. Those MUST fail:
+# After the real code, four copies with a deliberate mistake are tested. Those MUST fail:
 # a test that can't notice a mistake proves nothing.
 cd ~/Projects/templeos || exit 1
 V=TempleDrivers; N=${1:-1000000}; LOG=$PWD/net-test.log
@@ -13,6 +13,7 @@ bad(){ mkdir "netdisc/$1"; cp netdisc/Net/*.HC "netdisc/$1"; sed -i "$3" "netdis
 bad Bad1 PktRd.HC  's/ || n>rd->size-rd->pos//'          # the reader never sees the end
 bad Bad2 NetPkt.HC 's/total<20 || total>left/total<20/'  # believes the length inside the packet
 bad Bad3 NetPkt.HC 's/rd->bad || len!=size/rd->bad/'      # ignores a wrong UDP length
+bad Bad4 PktWr.HC  's/ || n>w->max-w->pos//'            # the writer never sees the end
 python3 redsea_iso.py build net.iso netdisc >/dev/null || exit 1
 
 systemctl --user stop temple-drivers-gui 2>/dev/null
@@ -29,7 +30,7 @@ run(){ # folder, packets
   for _ in $(seq 90); do [ "$(grep -c DONE "$LOG")" -gt "${before:-0}" ] && return; sleep 1; done; echo "$1: no answer after 90 seconds"
 }
 run Net "$N"; VBoxManage controlvm $V screenshotpng net-test.png; cat "$LOG"
-for b in Bad1 Bad2 Bad3; do echo "== $b, must show errors"; s=$(wc -l < "$LOG"); run $b 20000; tail -n +$((s + 1)) "$LOG" | grep -E 'VECTORS|FUZZ'; done
+for b in Bad1 Bad2 Bad3 Bad4; do echo "== $b, must show errors"; s=$(wc -l < "$LOG"); run $b 20000; tail -n +$((s + 1)) "$LOG" | grep -E 'VECTORS|BUILD|FUZZ'; done
 VBoxManage controlvm $V screenshotpng net-test-bad.png
 VBoxManage controlvm $V poweroff >/dev/null 2>&1; sleep 3
 VBoxManage modifyvm $V --uart1 off

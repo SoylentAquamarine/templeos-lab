@@ -18,6 +18,7 @@ public class CHwDev
 	bar[6],			//PCI only. Raw values.
 	io,irq,dma8,dma16;	//0 or -1 when unknown
   CHwDriver *driver;		//NULL if nothing claimed it
+  I64	mac;			//Network cards: the card's own address
   U8	note[64];
 };
 
@@ -32,6 +33,11 @@ public class CHwDriver
   //Sound cards also set these two after HwDriverAdd().
   Bool	(*snd_start)(CHwDev *hw);
   U0	(*snd_stop)(CHwDev *hw);
+  //Network cards set these four.
+  Bool	(*net_start)(CHwDev *hw);
+  U0	(*net_stop)(CHwDev *hw);
+  Bool	(*net_send)(CHwDev *hw,U8 *buf,I64 size);
+  I64	(*net_recv)(CHwDev *hw,U8 *dst,I64 max);	//Size, 0 for none, -1 for thrown away
 };
 
 CHwDev hw_dev_head;

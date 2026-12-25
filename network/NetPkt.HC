@@ -59,6 +59,7 @@ public class CNetPkt
 	tcp_mss,			//0 if the packet didn't give one
 	udp_no_sum,			//TRUE if the sender left the UDP checksum out
 	icmp_type,icmp_code,
+	icmp_rest,			//Bytes 4 to 7. For pings: id, then number.
 	data_len;
   U8	*data;				//Points into the packet buffer. Not a copy!
 };
@@ -203,7 +204,8 @@ I64 NetPktICMP(CPktRd *rd,CNetPkt *p)
   I64 sum_all=PktSum(rd);
   p->icmp_type=PktU8(rd);
   p->icmp_code=PktU8(rd);
-  PktSkip(rd,6);
+  PktSkip(rd,2);			//Checksum, already in sum_all
+  p->icmp_rest=PktU32(rd);
   if (rd->bad)
     return NETR_L4_LEN;
   if (sum_all!=0xFFFF)
