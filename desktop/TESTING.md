@@ -31,3 +31,9 @@ Follow-up checks verified that the System panel opens and Escape returns to the 
 Music selection highlights the entry, but the automated Enter key did not open Psalmody, so that shortcut remains unresolved. Pointer-based launch and close actions remain unverified. No upstream files were modified.
 
 The Music check above was inconclusive because the running VM still had the previously installed C:/Home/Classic.HC. I rebuilt, copied the current file from T: to C:/Home, and rebooted. Music remained selected after the automated Enter sequence, but Psalmody still did not become visible. This needs a direct command-line launch check before changing the launcher again.
+
+## Games and boot follow-up
+
+The desktop Games entry opens the Games folder in the themed frame. Escape returns to the desktop. It currently serves as a source browser, not a catalog of runnable games.
+
+A second VM reset also reached the desktop through the boot watcher with the data drive detached. The host session has no DISPLAY or Wayland session, so VirtualBox cannot be moved to an interactive window for real pointer testing from this session. Pointer behavior remains unverified.
