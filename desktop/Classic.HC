@@ -288,17 +288,18 @@ U0 CDDraw(CTask *task,CDC *d)
     d->color=BLACK;
     GrPrint(d,180,320,"Enter: open    Space: Start    Esc: leave");
   }
+  // All three controls share a 32px face centered in the 52px bar.
   CDPanel(d,0,428,640,52);
-  CDPanel(d,4,434,100,32,cdMenu);
-  for (i=0;i<3;i++) CDBox(d,12+i*6,448,4,9,BLUE);
-  CDBox(d,10,444,20,3,BLUE);
-  CDBox(d,10,458,20,2,BLUE);
-  CDLabel(d,36,443,"Start",BLACK);
-  CDPanel(d,112,434,176,32,cdShow);
-  CDLabel(d,124,443,"Temple Tools",BLACK);
-  CDPanel(d,550,436,84,28,TRUE);
+  CDPanel(d,4,438,100,32,cdMenu);
+  for (i=0;i<3;i++) CDBox(d,12+i*6,452,4,9,BLUE);
+  CDBox(d,10,448,20,3,BLUE);
+  CDBox(d,10,462,20,2,BLUE);
+  CDLabel(d,36,447,"Start",BLACK);
+  CDPanel(d,112,438,176,32,cdShow);
+  CDLabel(d,124,447,"Temple Tools",BLACK);
+  CDPanel(d,550,438,84,32,TRUE);
   d->color=BLACK;
-  GrPrint(d,560,446,"%T",Now);
+  GrPrint(d,560,450,"%T",Now);
   if (cdMenu) {
     CDPanel(d,3,180,194,248);
     CDBox(d,7,184,186,27,BLUE);
