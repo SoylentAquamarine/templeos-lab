@@ -1,0 +1,26 @@
+$WW,1$$FG,5$$TX+CX,"Sound"$$FG$
+
+Up to 8 sounds can play at once, on a Sound Blaster 16 or an AC97 card. Set the volume in $MA-X+PU,"Settings",LM="Settings;\n"$.
+
+Older programs still beep through the PC speaker, as Terry wrote them. You can turn those beeps off in the same place.
+
+$FG,5$In your own programs$FG$
+
+$FG,2$I64 v=SoundTone(440.0);$FG$
+Start a tone of 440 Hz. $FG,2$v$FG$ is its number, or -1 if 8 sounds are already playing.
+
+$FG,2$SoundTone(440.0,SND_SQUARE,40);$FG$
+A harder, square tone. The last number is the loudness, 0 to 256.
+
+$FG,2$SoundOff(v);$FG$
+Stop that sound. $FG,2$SoundOff;$FG$ stops them all.
+
+$FG,2$SoundPlay(samples,frames);$FG$
+Play a recording: 16-bit, stereo, 44100 frames a second. Keep the samples in memory until it ends.
+
+$FG,2$SoundPlay(samples,frames,TRUE);$FG$
+The same, over and over.
+
+$FG,5$When you hear nothing$FG$
+
+Open $MA-X+PU,"Hardware",LM="Hardware;\n"$. Is there a sound card, and does it say "works"? Then check the volume in Settings.

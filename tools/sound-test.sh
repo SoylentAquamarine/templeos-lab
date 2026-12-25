@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Play tones in the TempleDrivers VM, record what the emulated sound card puts out, and measure it.
 #   sound-test.sh [ac97|sb16]
-# Runs on the Arch laptop. Copy drivers/ to ~/drivers-src first. Needs PipeWire, and NumPy in ~/.ai-jobs/site-python.
+# Runs on the Arch laptop. Copy drivers/ to ~/drivers-src and settings/ to ~/settings-src first. Needs PipeWire, and NumPy in ~/.ai-jobs/site-python.
 cd ~/Projects/templeos || exit 1
 V=TempleDrivers; CARD=${1:-ac97}; OUT=sound-test; mkdir -p $OUT; rm -f $OUT/*
-if [ -d ~/drivers-src ]; then rm -rf drvdisc; mkdir drvdisc; mv ~/drivers-src drvdisc/Drivers; python3 redsea_iso.py build drivers.iso drvdisc; fi
+if [ -d ~/drivers-src ]; then rm -rf drvdisc; mkdir drvdisc; cp -r ~/drivers-src drvdisc/Drivers; cp -r ~/settings-src drvdisc/Settings; cp -r ~/help-src drvdisc/Help; python3 redsea_iso.py build drivers.iso drvdisc; fi
 systemctl --user stop temple-drivers-gui 2>/dev/null
 VBoxManage controlvm $V poweroff >/dev/null 2>&1; sleep 3
 VBoxManage storageattach $V --storagectl IDE --port 1 --device 0 --type dvddrive --medium $PWD/drivers.iso

@@ -1,0 +1,26 @@
+$WW,1$$FG,5$$TX+CX,"Settings"$$FG$
+
+Type $FG,2$Settings;$FG$ or $MA-X+PU,"open it now",LM="Settings;\n"$.
+
+Double-click an icon. Or use the arrows and $FG,2$<ENTER>$FG$. $FG,2$<ESC>$FG$ closes the window.
+
+$FG,2$Mouse$FG$          Pointer speed, and how fast a double-click must be
+$FG,2$Keyboard$FG$       How fast a key repeats when you hold it
+$FG,2$Date and time$FG$  Sets the computer's own clock
+$FG,2$Hardware$FG$       Opens a window with a picture of each device
+$FG,2$Sound$FG$          Volume, and the beeps of older programs
+$FG,2$Network$FG$        On, off, address, test
+$FG,2$Help$FG$           These pages
+$FG,2$About$FG$          Version, memory and processors
+
+$FG,5$In a menu$FG$
+
+Click a line, or go to it with the arrows and press $FG,2$<SPACE>$FG$.
+
+$FG,5$In the Hardware window$FG$
+
+Double-click a device for its settings. Press $FG,2$A$FG$ to see every chip, also the ones without settings.
+
+$FG,5$Where settings are kept$FG$
+
+In C:/Home/Settings.TXT, and for the network in C:/Home/NetCfg.TXT. Both are plain text. To go back to normal, delete the file and restart.

@@ -24,6 +24,7 @@ public class CSoundVoice
 CSoundVoice sound_voices[SND_VOICES];
 I16 sound_sine[1024];
 CHwDev *sound_dev=NULL;
+public I64 sound_volume=100;	//0-100, for everything together. Set in SoundWin.HC.
 public I64 sound_blks=0; //Blocks sent to the card so far
 
 U0 SoundFill(I16 *dst,I64 frames)
@@ -55,8 +56,8 @@ U0 SoundFill(I16 *dst,I64 frames)
 	v->phase=(v->phase+v->step)&0xFFFFFFFF;
       }
     }
-    *dst++=ClampI64(l,-32768,32767);
-    *dst++=ClampI64(r,-32768,32767);
+    *dst++=ClampI64((l*sound_volume)/100,-32768,32767);
+    *dst++=ClampI64((r*sound_volume)/100,-32768,32767);
   }
   sound_blks++;
 }
@@ -111,7 +112,7 @@ public U0 SoundOff(I64 voice=-1)
 }
 
 public U0 SoundStop()
-{
+{//Stop all sounds and the sound card.
   SoundOff;
   if (sound_dev) {
     (*sound_dev->driver->snd_stop)(sound_dev);

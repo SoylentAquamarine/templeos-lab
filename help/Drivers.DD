@@ -1,0 +1,45 @@
+$WW,1$$FG,5$$TX+CX,"Drivers"$$FG$
+
+For programmers. This is how to support a new device.
+
+$FG,5$What happens at start-up$FG$
+
+Every driver first adds itself to a list. Then $FG,2$HwScan;$FG$ finds each device in the computer and offers it to the drivers that say they know it. The first driver that accepts it gets it. $FG,2$HwRep;$FG$ shows the result.
+
+$FG,5$The smallest driver$FG$
+
+$FG,2$Bool MyProbe(CHwDev *hw)
+{//Look at the device. TRUE means: this one is mine.
+  StrCpy(hw->note,"found it");
+  return TRUE;
+}
+HwDriverAdd("MyCard",HW_BUS_PCI,&MyProbe,0x1234,0x5678);
+HwScan;$FG$
+
+The two numbers are the maker and the model. Press $FG,2$A$FG$ in the Hardware window and double-click a device to see its numbers.
+
+$FG,5$More that a driver can do$FG$
+
+Fill these in on the CHwDriver that HwDriverAdd() returns. All are optional.
+
+$FG,2$status$FG$
+  Text below the picture in the Hardware window
+$FG,2$setup$FG$
+  What a double-click does
+$FG,2$snd_start, snd_stop$FG$
+  For a sound card
+$FG,2$net_start, net_stop, net_send, net_recv$FG$
+  For a network card
+
+$FG,5$Every function we added$FG$
+
+Terry's index lists them with a short explanation. Click one to see its source. Try $FG,2$Who("+p",,"Network");$FG$ or "Settings", "Devices" or "Sound" in place of "Network".
+
+$FG,5$Rules we learned$FG$
+
+Interrupt code may only use whole numbers, never F64.
+A device that writes to memory by itself may only get addresses that you set aside for it.
+Copy what a device hands you before you check it. It could change its own copy afterwards.
+In HolyC, << and >> come before *. Use brackets.
+
+E1000.HC, AC97.HC and SB16.HC in the Drivers folder are good examples.

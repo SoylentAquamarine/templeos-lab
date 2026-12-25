@@ -1,0 +1,43 @@
+$WW,1$$FG,5$$TX+CX,"Network"$$FG$
+
+$FG,4$This is early work. It only talks to a private test network, and it has no encryption. Never use it for passwords or private files.$FG$
+
+$FG,5$Turn it on$FG$
+
+Type $FG,2$NetUp;$FG$ It takes 5 to 20 seconds. Or open Network in $MA-X+PU,"Settings",LM="Settings;\n"$.
+
+The network is always off after a restart, until you turn it on.
+
+$FG,5$Commands$FG$
+
+$FG,2$NetUp; NetDown;$FG$          On and off
+$FG,2$NetRep;$FG$                  Show the address and settings in use
+$FG,2$NetSetup;$FG$                Change the settings
+$FG,2$NetRenew;$FG$                Ask for an address again
+$FG,2$NetRelease;$FG$              Give the address back
+$FG,2$NetPing("test.temple");$FG$  Is that machine there?
+$FG,2$NetName("test.temple");$FG$  Look up its address
+$FG,2$NetARPRep;$FG$               Machines found on this network
+$FG,2$DNSRep; DNSFlush;$FG$        Show or forget looked-up names
+$FG,2$NetStats;$FG$                Count what was sent, received and refused
+
+$FG,5$Settings$FG$
+
+Normally the address comes from the network by itself. If nobody hands one out, TempleOS picks a private one that begins with 169.254. Then it can only reach machines on the same network.
+
+To choose your own address, clear the first box in NetSetup and fill in address and mask. The usual mask is 255.255.255.0.
+
+$FG,5$When something is wrong$FG$
+
+$FG,2$No network card with a driver$FG$
+  Only Intel PRO/1000 cards work so far.
+$FG,2$The network card didn't start$FG$
+  The cable is not connected.
+$FG,2$The address begins with 169.254$FG$
+  No machine hands out addresses. Check the cable, then try $FG,2$NetRenew;$FG$
+$FG,2$Another machine already uses this address$FG$
+  Choose a different one.
+$FG,2$The name server doesn't answer$FG$
+  Try $FG,2$NetPing$FG$ with the number of the name server from $FG,2$NetRep;$FG$
+$FG,2$Outside the test network$FG$
+  This stays blocked until the firewall is built.
