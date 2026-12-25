@@ -7,8 +7,7 @@ An item is ticked only when it works and is tested. Each one gets a design first
 ## Rules for every part
 
 - The code is heavily commented: what it does, why, and what can go wrong.
-- It comes with a help page inside TempleOS (F1) and a guide in this project. A part without them isn't finished.
-- Network, sound and Settings were built before the help rule. They still need their help pages.
+- It comes with a help page inside TempleOS (`Guide;` or the Help icon in Settings) and a guide in this project. A part without them isn't finished.
 
 ## Done
 
@@ -16,6 +15,7 @@ An item is ticked only when it works and is tested. Each one gets a design first
 - [x] Sound: Sound Blaster 16 and AC97
 - [x] Network: Intel card, automatic addresses, name lookups, ping
 - [x] Settings folder with icons
+- [x] Help pages for Settings, network, sound and drivers
 
 ## Next, in this order
 
@@ -40,7 +40,7 @@ An item is ticked only when it works and is tested. Each one gets a design first
 
 ## Tools and help
 
-- [ ] **Help.** TempleOS already has a help system: F1, a searchable index, and documents with links. Ours should appear in it. The `#help_index` lines in our files already put our functions there.
+- [ ] Reach our help pages from F1. That page is Terry's file, so an installer would have to add a link to it
 - [ ] A short guide for each part, for people who use it rather than program it
 - [ ] Look at which everyday tools are missing. TempleOS already has an editor, file manager, assembler, disassembler, debugger, drawing tool, file compression and CD image maker
 - [ ] CD burning. TempleOS makes CD images but doesn't burn discs, as far as we know. Low priority

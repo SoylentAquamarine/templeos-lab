@@ -102,7 +102,7 @@ public U0 DNSFlush()
 }
 
 public U0 DNSRep()
-{
+{//Show the names we remember, with their addresses.
   I64 i;
   U8 st[16];
   for (i=0;i<DNS_CACHE_NUM;i++)

@@ -12,6 +12,7 @@ Type `Settings;`. Double-click an icon, or use the arrows and ENTER. ESC closes.
 | Hardware | Opens a second window with a picture of each device |
 | Sound | Volume, beeps from old programs, test tone |
 | Network | On and off, address, name servers, test. See [../network/README.md](../network/README.md) |
+| Help | Opens the help pages. See [../help/README.md](../help/README.md) |
 | About | Version, memory, processors |
 
 An icon is there only if the thing behind it exists. Firewall and encryption get theirs when they are built.
@@ -26,7 +27,7 @@ An icon is there only if the thing behind it exists. Firewall and encryption get
 | `../drivers/HwWin.HC`, `SoundWin.HC` | Hardware and Sound |
 | `../network/NetWin.HC` | Network |
 
-`drivers/MakeDrivers.HC` loads these first. On the disk, the folders `Settings`, `Drivers` and `Net` must be next to each other.
+`drivers/MakeDrivers.HC` loads these first. On the disk, the folders `Settings`, `Drivers`, `Help` and `Net` must be next to each other.
 
 ## Adding an icon
 

@@ -32,7 +32,7 @@ public Bool PktRoom(CPktWr *w,I64 n)
 }
 
 public U0 PktPut8(CPktWr *w,I64 val)
-{
+{//Write 1 byte.
   if (PktRoom(w,1)) {
     w->buf[w->pos]=val;
     w->pos+=1;
@@ -48,7 +48,7 @@ public U0 PktPut16(CPktWr *w,I64 val)
 }
 
 public U0 PktPut32(CPktWr *w,I64 val)
-{
+{//Write 4 bytes, biggest first.
   if (PktRoom(w,4)) {
     PktPut16(w,val>>16);
     PktPut16(w,val);
@@ -56,7 +56,7 @@ public U0 PktPut32(CPktWr *w,I64 val)
 }
 
 public U0 PktPutMAC(CPktWr *w,I64 val)
-{
+{//Write a 6-byte network card address.
   if (PktRoom(w,6)) {
     PktPut16(w,val>>32);
     PktPut32(w,val);
@@ -64,7 +64,7 @@ public U0 PktPutMAC(CPktWr *w,I64 val)
 }
 
 public U0 PktPutBytes(CPktWr *w,U8 *src,I64 n)
-{
+{//Copy n bytes into the packet.
   if (PktRoom(w,n)) {
     MemCpy(w->buf+w->pos,src,n);
     w->pos+=n;

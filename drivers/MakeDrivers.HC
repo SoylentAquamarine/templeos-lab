@@ -11,5 +11,7 @@ Cd(__DIR__);;
 #include "E1000"
 #include "HwWin"
 #include "SoundWin"
+#include "../Help/MakeHelp"
+Cd(__DIR__);;
 HwScan;
 SoundStart;

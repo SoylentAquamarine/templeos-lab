@@ -1,5 +1,5 @@
 cd ~/Projects/templeos; V=TempleDrivers
-rm -rf drvdisc; mkdir drvdisc; cp -r ~/drivers-src drvdisc/Drivers; cp -r ~/settings-src drvdisc/Settings
+rm -rf drvdisc; mkdir drvdisc; cp -r ~/drivers-src drvdisc/Drivers; cp -r ~/settings-src drvdisc/Settings; cp -r ~/help-src drvdisc/Help
 python3 redsea_iso.py build drivers.iso drvdisc
 if ! VBoxManage showvminfo $V >/dev/null 2>&1; then
   VBoxManage clonevm TempleOS --snapshot rebuilt-stock --mode machine --name $V --register --basefolder ~/Projects/templeos/vm 2>&1 | tail -1

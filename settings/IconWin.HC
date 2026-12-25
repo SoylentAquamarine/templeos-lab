@@ -30,7 +30,7 @@ public class CIconWin
 };
 
 public U0 IcwBox(CDC *dc,I64 x,I64 y,I64 w,I64 h,I64 color)
-{
+{//Draw a filled box.
   dc->color=color;
   GrRect(dc,x,y,w,h);
 }

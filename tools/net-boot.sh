@@ -4,7 +4,7 @@
 # After this, net-do.sh types commands.
 cd ~/Projects/templeos || exit 1
 V=TempleDrivers
-rm -rf livedisc; mkdir livedisc; cp -r ~/drivers-src livedisc/Drivers; cp -r ~/network-src livedisc/Net; cp -r ~/settings-src livedisc/Settings; rm -f livedisc/*/*.md livedisc/*/*.png
+rm -rf livedisc; mkdir livedisc; cp -r ~/drivers-src livedisc/Drivers; cp -r ~/network-src livedisc/Net; cp -r ~/settings-src livedisc/Settings; cp -r ~/help-src livedisc/Help; rm -f livedisc/*/*.md livedisc/*/*.png
 systemctl --user stop temple-drivers-gui 2>/dev/null
 VBoxManage controlvm $V poweroff >/dev/null 2>&1; sleep 3
 python3 redsea_iso.py build live.iso livedisc >/dev/null || exit 1

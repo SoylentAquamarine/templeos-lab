@@ -269,7 +269,7 @@ public I64 NetUDPOpen(I64 from_ip,I64 from_port,I64 my_port=0)
 }
 
 public U0 NetUDPClose(I64 slot)
-{
+{//End a conversation. Others can use the slot again.
   if (0<=slot<NET_UDP_NUM)
     net_udp[slot].open=net_udp[slot].got=FALSE;
 }

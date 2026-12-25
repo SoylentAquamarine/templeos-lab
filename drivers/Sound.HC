@@ -112,7 +112,7 @@ public U0 SoundOff(I64 voice=-1)
 }
 
 public U0 SoundStop()
-{
+{//Stop all sounds and the sound card.
   SoundOff;
   if (sound_dev) {
     (*sound_dev->driver->snd_stop)(sound_dev);

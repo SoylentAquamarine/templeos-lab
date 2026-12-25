@@ -88,7 +88,7 @@ public U8 *NetCfgCheck(CNetCfg *c)
 }
 
 public U0 NetCfgDefault(CNetCfg *c)
-{
+{//Fill in the normal settings: everything automatic.
   MemSet(c,0,sizeof(CNetCfg));
   c->auto_ip=TRUE;
   c->auto_private=TRUE;
@@ -149,7 +149,7 @@ U8 *NetYes(Bool b)
 }
 
 public U0 NetCfgSave()
-{
+{//Write the settings to NetCfg.TXT.
   U8 *st=MStrPrint("automatic=%s\nprivate=%s\naddress=%s\nmask=%s\ngateway=%s\n"
 	"dns1=%s\ndns2=%s\nname=%s\n",NetYes(net_cfg.auto_ip),NetYes(net_cfg.auto_private),
 	net_cfg.ip,net_cfg.mask,net_cfg.gate,net_cfg.dns1,net_cfg.dns2,net_cfg.host);

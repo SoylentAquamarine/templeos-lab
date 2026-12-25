@@ -1,0 +1,21 @@
+$WW,1$$FG,5$$TX+CX,"What is new"$$FG$
+
+This TempleOS has parts that Terry's original doesn't. His own files are not changed, and everything he wrote still works the same way.
+
+$MA-X+PU,"Settings",LM="Guide(\"Settings\");\n"$  Mouse, keyboard, clock, sound and more
+$MA-X+PU,"Network",LM="Guide(\"Network\");\n"$   Turn it on, get an address, solve problems
+$MA-X+PU,"Sound",LM="Guide(\"Sound\");\n"$     Volume, and sound in your own programs
+$MA-X+PU,"Drivers",LM="Guide(\"Drivers\");\n"$   For programmers: support a new device
+
+Click a name to open the page. $FG,2$<ESC>$FG$ closes a page.
+
+$FG,5$Commands to remember$FG$
+
+$FG,2$Settings;$FG$  Everything you can change, with icons
+$FG,2$Hardware;$FG$  A picture of each device
+$FG,2$Guide;$FG$     These pages
+$FG,2$<F1>$FG$       Terry's own help
+
+$FG,5$Good to know$FG$
+
+In a TempleOS menu, $FG,2$<ESC>$FG$ chooses the line that is marked. That is why Close is always the first line in our menus.
