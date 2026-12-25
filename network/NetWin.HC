@@ -13,7 +13,8 @@ U0 NetCardStatus(CHwDev *hw,U8 *st)
 }
 
 U0 NetCardSetup(CHwDev *hw)
-{//The card's own menu. Stays until ESC.
+{//The card's own menu. In TempleOS, ESC in a menu CHOOSES the marked line. So "Close" comes first
+//and is marked at the start: ESC then does what people expect.
   I64 choice;
   Bool on;
   U8 st[16];
@@ -36,13 +37,13 @@ U0 NetCardSetup(CHwDev *hw)
 	DocPrint(doc,"Address  none\n");
       if (*net_cfg_msg)
 	DocPrint(doc,"$$RED$$%s$$FG$$\n",net_cfg_msg);
-      DocPrint(doc,"\n$$MU,\"Turn off\",LE=1$$\n");
+      DocPrint(doc,"\n$$MU,\"Close\",LE=6$$\n$$MU,\"Turn off\",LE=1$$\n");
     } else
-      DocPrint(doc,"State    off\n\n$$MU,\"Turn on\",LE=2$$\n");
+      DocPrint(doc,"State    off\n\n$$MU,\"Close\",LE=6$$\n$$MU,\"Turn on\",LE=2$$\n");
     DocPrint(doc,"$$MU,\"Address settings\",LE=3$$\n");
     if (on)
       DocPrint(doc,"$$MU,\"Get a new address\",LE=4$$\n$$MU,\"Test the connection\",LE=5$$\n");
-    DocPrint(doc,"$$MU,\"Close\",LE=6$$\n");
+    DocPrint(doc,"\nClick, or arrows and SPACE.\n");
     choice=PopUpMenu(doc);
     DocDel(doc);
     switch (choice) {
