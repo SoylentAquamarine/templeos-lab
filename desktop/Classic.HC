@@ -5,15 +5,8 @@ Bool cdMenu=FALSE,cdShow=TRUE;
 U8 *cdNames[6]={"Terminal","Files","Games","Music","Manual","System"};
 U8 *cdInfo[6]={"HolyC command prompt","Browse local drives","Browse game sources","Open Psalmody","Read the welcome guide","View system resources"};
 
-// Compact 5x7 capitals, one byte per column, low bit at the top.
-U8 cdType[130]={
-126,9,9,9,126,127,73,73,73,54,62,65,65,65,34,127,65,65,34,28,
-127,73,73,73,65,127,9,9,9,1,62,65,73,73,122,127,8,8,8,127,
-65,65,127,65,65,32,64,65,63,1,127,8,20,34,65,127,64,64,64,64,
-127,2,12,2,127,127,4,8,16,127,62,65,65,65,62,127,9,9,9,6,
-62,65,81,33,94,127,9,25,41,70,38,73,73,73,50,1,1,127,1,1,
-63,64,64,64,63,31,32,64,32,31,127,32,24,32,127,99,20,8,20,99,
-3,4,120,4,3,97,81,73,69,67};
+Bool cdRead=FALSE;
+I64 cdLine=0;
 
 U0 CDBox(CDC *d,I64 x,I64 y,I64 w,I64 h,I64 c)
 {
@@ -21,17 +14,29 @@ U0 CDBox(CDC *d,I64 x,I64 y,I64 w,I64 h,I64 c)
   GrRect(d,x,y,w,h);
 }
 
-U0 CDLabel(CDC *d,I64 x,I64 y,U8 *s,I64 c)
+I64 CDWidth(U8 *s)
 {
-  I64 i,j,k;
+  I64 w=0;
+  while (*s) w+=cdAdvance[*s++-32+95];
+  return w;
+}
+
+U0 CDLabel(CDC *d,I64 x,I64 y,U8 *s,I64 c,Bool bold=TRUE)
+{
+  I64 i,j,k,b;
+  d->color=c;
   while (*s) {
-    k=ToUpper(*s++)-'A';
-    if (0<=k<26)
-      for (i=0;i<5;i++)
-        for (j=0;j<7;j++)
-          if (cdType[5*k+i] & (1<<j))
-            CDBox(d,x+i*2,y+j*2,2,2,c);
-    x+=12;
+    k=*s++-32+95*bold;
+    for (j=0;j<20;j++) {
+      b=cdRows[k*20+j];
+      i=0;
+      while (b) {
+        if (b&1) GrPlot(d,x+i-1,y+j-2);
+        b=b>>1;
+        i++;
+      }
+    }
+    x+=cdAdvance[k];
   }
 }
 
@@ -111,10 +116,10 @@ U0 CDDraw(CTask *task,CDC *d)
     y=12+69*i;
     CDIcon(d,40,y,i);
     if (i==cdPick) CDBox(d,4,y+36,108,20,BLUE);
-    CDLabel(d,59-6*StrLen(cdNames[i]),y+40,cdNames[i],BLACK);
-    CDLabel(d,58-6*StrLen(cdNames[i]),y+39,cdNames[i],WHITE);
+    CDLabel(d,59-CDWidth(cdNames[i])/2,y+40,cdNames[i],BLACK);
+    CDLabel(d,58-CDWidth(cdNames[i])/2,y+39,cdNames[i],WHITE);
   }
-  if (cdFramed) {
+  if (cdFramed || cdRead) {
     CDRound(d,124,42,504,367,BLACK);
     CDRound(d,120,38,504,367,WHITE);
     CDRound(d,122,40,502,365,DKGRAY);
@@ -125,10 +130,19 @@ U0 CDDraw(CTask *task,CDC *d)
     CDLabel(d,597,49,"X",BLACK);
     CDPanel(d,130,74,484,308,TRUE);
     CDBox(d,132,76,480,304,WHITE);
+    if (cdRead) {
+      CDLabel(d,145,85,"Welcome to TempleOS",BLUE);
+      CDBox(d,145,106,452,1,LTGRAY);
+      for (i=0;i<12 && i+cdLine<CD_LINES;i++)
+        CDLabel(d,145,113+i*22,cdLines[cdLine+i],BLACK,FALSE);
+      d->color=BLACK;
+      GrPrint(d,136,389,"Arrows: scroll   Enter: original   Esc: close");
+    } else {
     d->color=BLACK;
     GrPrint(d,136,389,"TempleOS  /  %s",cdInfo[cdPick]);
     GrPrint(d,520,389,"Esc: close");
-    if (ms.lb)
+    }
+    if (!cdRead && ms.lb)
       cdPressed=591<=ms.pos.x<614 && 46<=ms.pos.y<67;
     else if (cdPressed) {
       cdPressed=FALSE;
@@ -151,7 +165,7 @@ U0 CDDraw(CTask *task,CDC *d)
       if (i==cdPick) CDBox(d,177,y,392,29,BLUE);
       CDLabel(d,186,y+7,cdNames[i],(i==cdPick)*WHITE);
       d->color=(i==cdPick)*WHITE;
-      GrPrint(d,312,y+11,"%s",cdInfo[i]);
+      CDLabel(d,304,y+7,cdInfo[i],(i==cdPick)*WHITE,FALSE);
     }
     d->color=BLACK;
     GrPrint(d,180,320,"Enter: open    Space: Start    Esc: leave");
@@ -198,7 +212,7 @@ U0 CDLaunch()
     case 1: CDOpen("FileMgr;"); break;
     case 2: CDOpen("Cd(\"::/Demo/Games\");FileMgr;"); break;
     case 3: PopUp("#include \"::/Apps/Psalmody/Load\";Psalmody;"); break;
-    case 4: CDOpen("Type(\"::/Doc/Welcome.DD\");DocTop;View;"); break;
+    case 4: cdLine=0; cdRead=TRUE; break;
     case 5: CDOpen("CPURep;DrvRep;PressAKey;"); break;
   }
 }
@@ -219,7 +233,18 @@ U0 ClassicDesk()
   try {
     while (TRUE) {
       msg=GetMsg(&x,&y,1<<MSG_KEY_DOWN+1<<MSG_MS_L_UP);
-      if (msg==MSG_KEY_DOWN) {
+      if (cdRead) {
+        if (msg==MSG_KEY_DOWN) {
+          if (x==CH_ESC || x==CH_SHIFT_ESC) cdRead=FALSE;
+          if (y.u8[0]==SC_CURSOR_DOWN && cdLine+12<CD_LINES) cdLine++;
+          if (y.u8[0]==SC_CURSOR_UP && cdLine>0) cdLine--;
+          if (x=='\n' || x==13) {
+            cdRead=FALSE;
+            CDOpen("Type(\"::/Doc/Welcome.DD\");DocTop;View;");
+            cdRead=TRUE;
+          }
+        } else if (591<=x<614 && 46<=y<67) cdRead=FALSE;
+      } else if (msg==MSG_KEY_DOWN) {
         if (x==CH_ESC || x==CH_SHIFT_ESC) {
           if (cdMenu) cdMenu=FALSE;
           else break;

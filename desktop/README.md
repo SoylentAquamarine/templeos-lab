@@ -1,13 +1,20 @@
-# Classic desktop prototype
+# Classic desktop and reading view
 
-![Launcher](desktop.png)
+![Desktop](desktop.png)
 
-Build a data CD from the repository root with `python3 tools/redsea_iso.py build classic.iso desktop`. Attach it to a separate TempleOS 5.03 test VM. In a fresh terminal, run `Dir("T:/");` and then `#include "T:/Classic.HC";`. The launcher clears this terminal and runs until Escape. Boot files stay unchanged.
+Use Python 3.10+ with Pillow. Supply local regular and bold font files and the stock TempleOS 5.03 Doc/Welcome.DD. The preview uses Nimbus Sans at 16 pixels. Fonts and generated disc images stay local.
 
-Space toggles Start. Up and Down select tools, Enter opens one, Escape dismisses the menu or exits. The Tools button hides or restores the launcher panel. Its clock uses guest time. The bar does not yet enumerate tasks.
+    python tools/build_reader.py regular.otf path/to/Welcome.DD classic.iso --bold bold.otf
 
-Verified in VirtualBox with keyboard input: Start, navigation, Files, Manual and Escape. The manual opens at the top. Mouse controls and remaining launchers need testing. The rounded frame surrounds selected tools only. Original document rendering and the system font remain in place.
+The builder prepends glyph tables and a reflowed text copy to Classic.HC. Mount the generated RedSea disc on a test VM and enter these commands in a fresh terminal.
 
-![Start](start.png)
-![Files](files.png)
+    Dir("T:/");
+    #include "T:/Classic.HC";
+
+Space toggles Start. Use arrows and Enter to open tools. Escape dismisses the menu or exits the launcher. Tools hides or restores the launcher panel. The clock uses guest time. Task switching is not implemented.
+
 ![Manual](manual.png)
+
+Manual opens a reading copy. Up and Down scroll by line. Enter opens the interactive original with its stock font, links and macros. Escape returns. The builder handles the English Welcome document only. Font metrics and appearance should be checked when changing faces.
+
+Verified desktop and manual rendering in VirtualBox. Earlier tests covered keyboard navigation, Start, Files and Escape. Mouse input, other tools and full compatibility testing remain outstanding.
