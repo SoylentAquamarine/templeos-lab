@@ -1,6 +1,6 @@
 # Networking for TempleOS: design
 
-Status: design only, 25 December 2026. No code exists yet. Steve approves it before any is written.
+Status, 25 December 2026: Steve approved the start of step 2. What exists so far is in [README.md](README.md).
 
 ## The short version
 
