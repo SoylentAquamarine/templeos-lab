@@ -54,10 +54,12 @@ Before each merge: rerun the 18 programs in `docs/COMPATIBILITY.md`.
 | Branch | Files |
 |---|---|
 | `experiment/classic-desktop` (ChatGPT) | `desktop/`, `tools/build_reader.py`, `tools/classic-boot.*` |
-| `drivers/foundation` (Claude) | `drivers/`, `tools/drivers-test.sh` |
+| `drivers/foundation` (Claude) | `drivers/`, `tools/drivers-test.sh`, `tools/drivers-view.py` |
 
 Shared, so agree first: `README.md`, `tools/redsea_iso.py`, and the VM's start-up file `C:/Home/Once.HC`. That file is where the two will meet: the desktop starts from it, and the drivers will need one line in it. Add that line when merging, not before.
 
 ## Testing
 
 `tools/drivers-test.sh` runs on the Arch laptop. It uses its own VM, `TempleDrivers`, cloned from the unmodified `rebuilt-stock` snapshot, and never touches TempleOS or TempleClassic. Copy `drivers/` to `~/drivers-src` first. It tests each sound card and saves screenshots.
+
+`tools/drivers-view.py` shows that VM's screen to the Roku hub on the same laptop, on port 18096. It is view only, and only that laptop can reach it.
