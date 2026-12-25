@@ -1,0 +1,7 @@
+[Unit]
+Description=Select the TempleClassic guest system drive at its known boot menu
+[Service]
+ExecStart=/usr/bin/bash %h/Projects/templeos/classic-boot.sh
+Restart=on-failure
+[Install]
+WantedBy=default.target
