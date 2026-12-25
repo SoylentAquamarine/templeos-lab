@@ -1,0 +1,20 @@
+{
+ "HelloWorld": {"source": "barrettotte/TempleOS-and-HolyC@727ac72", "steps": ["Cd(\"T:/Hello\");", "#include \"HelloWorld\";", "#include \"HelloWorld2\";", "#include \"HolyASM\";", 2]},
+ "Minesweeper": {"source": "Rion96/Minesweeper@036c4fd", "steps": ["Cd(\"T:/Mines\");", "#include \"Mine.HC.Z\";", 5]},
+ "TicTacToe": {"source": "Rion96/TicTacToe@aa21f58", "steps": ["Cd(\"T:/TicTac\");", "#include \"Start.HC.Z\";", 5]},
+ "TicTacToeAI": {"source": "und3f/templeos-apps@33ebd47", "steps": ["Cd(\"T:/Und3f/TicTacToe\");", "#include \"Run\";", 5]},
+ "HexView": {"source": "und3f/templeos-apps@33ebd47", "steps": ["Cd(\"T:/Und3f/HexView\");", "#include \"Run\";", 5]},
+ "HolyShoot": {"source": "c6dy/holy-shoot@783e3a4", "steps": ["Cd(\"T:/HolyShoot\");", "#include \"holyshoot\";", 4, "shot:start", "key:SPACE", 1, "key:LEFT", 2]},
+ "TempleCraft": {"source": "Wircea/TempleCraft@9fd2c30", "steps": ["Cd(\"T:/TempleCraft\");", "#include \"TempleCraft\";", 6, "shot:start", "key:SPACE", 1, "key:ENTER", 4]},
+ "TempleRun": {"source": "dzumq/TempleRun-in-TempleOS@6ea37eb", "steps": ["Cd(\"T:/TempleRun\");", "#include \"TempleRun\";", 3]},
+ "MegaMan": {"source": "MindIsTheArchitect/megaman@0f697f0", "steps": ["Cd(\"T:/MegaMan\");", "#include \"MEGAMAN\";", 4, "MegaMan;", 5, "shot:start", "key:ENTER", 4]},
+ "Cherub": {"source": "adolfoeliazat/cherub@277320c", "steps": ["Cd(\"T:/Cherub\");", "#include \"Run\";", 4, "shot:start", "key:SPACE", 12]},
+ "TOOM": {"source": "Church-of-Templeos/TOOM@9d24014", "steps": ["CopyTree(\"T:/TOOM\",\"C:/Home/TOOM\");", 20, "Cd(\"C:/Home/TOOM\");", "DocClear;", "#include \"SinglePlayer.HC\";", 30, "shot:start", "key:ESC", 25, "shot:menu", "key:ENTER", 10]},
+ "Julia": {"source": "pcorey/julia-templeos@1726ad0", "steps": ["Cd(\"T:/Julia\");", "#include \"julia.CPP\";", 6]},
+ "Mandelbrot": {"source": "ProfJski/TempleOS@bc4a3c3", "steps": ["Cd(\"T:/Mandel\");", "#include \"Mandelbrot\";", 10]},
+ "Viewer3D": {"source": "JeffIrwin/temple-viewer@c25f28c", "steps": ["Cd(\"T:/Viewer\");", "#include \"Run\";", 8]},
+ "MalLisp": {"source": "bagnalla/holyc_mal@0a5bf35", "steps": ["CopyTree(\"T:/Mal\",\"C:/Home/Mal\");", 3, "Cd(\"C:/Home/Mal\");", "DocClear;", "#include \"Interp.HC\";", 5, "mal;", 4, "(+ 2 (* 5 8))", 2]},
+ "TempleShell": {"source": "shawnanastasio/TempleShell@7468018", "steps": ["Cd(\"T:/Shell\");", "#include \"TempleShell\";", 3, "help", 1, "ls", 2]},
+ "TempleTiler": {"source": "bbielsa/TempleTiler@17c6cb9", "steps": ["CopyTree(\"T:/Tiler\",\"C:/Home/TempleTiler\");", 1, "Adam(\"#include \\\"C:/Home/TempleTiler/TempleTiler.HC\\\"\");", 4]},
+ "Screenfetch": {"source": "cia-foundation/TempleOS-Screenfetch@2d95f9e", "steps": ["CopyTree(\"T:/Screenfetch\",\"C:/Apps/Screenfetch\");", 1, "Cd(\"C:/Apps/Screenfetch\");", "#include \"Screenfetch\";", 1, "Screenfetch;", 3]}
+}

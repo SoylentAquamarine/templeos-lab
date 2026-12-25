@@ -12,6 +12,8 @@ TempleOS is a 64-bit operating system written by Terry A. Davis, including its o
 |---|---|
 | [docs/ANALYSIS.md](docs/ANALYSIS.md) | How the system fits together, with pointers to the source files |
 | [docs/RUNNING.md](docs/RUNNING.md) | How it was installed in VirtualBox, step by step |
+| [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Test results for 18 programs written by other people |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How changes are made, tested and undone |
 | [docs/stats.json](docs/stats.json) | Line, function and class counts for every source file |
 | [tools/analyze.py](tools/analyze.py) | Script that produced the counts |
 | [tools/templeos-vm.sh](tools/templeos-vm.sh) | Creates, starts, stops and screenshots the VM on Linux |
