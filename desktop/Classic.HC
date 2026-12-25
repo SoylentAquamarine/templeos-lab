@@ -2,8 +2,8 @@
 I64 cdPick=0;
 Bool cdFramed=FALSE,cdPressed=FALSE;
 Bool cdMenu=FALSE,cdShow=TRUE;
-U8 *cdNames[6]={"Terminal","Files","Games","Music","Manual","System"};
-U8 *cdInfo[6]={"HolyC command prompt","Browse local drives","Browse game sources","Open Psalmody","Read the welcome guide","View system resources"};
+U8 *cdNames[7]={"Terminal","Files","Games","Music","Manual","System","Menu"};
+U8 *cdInfo[7]={"HolyC command prompt","Browse local drives","Browse game sources","Open Psalmody","Read the welcome guide","View system resources","Personal Menu"};
 
 Bool cdRead=FALSE;
 I64 cdLine=0;
@@ -95,6 +95,14 @@ U0 CDIcon(CDC *d,I64 x,I64 y,I64 n)
       CDBox(d,x+6,y+1,4,30,BLUE);
       for (i=0;i<4;i++) CDBox(d,x+13,y+6+i*5,13,2,DKGRAY);
       break;
+    case 6:
+      CDPanel(d,x,y,36,32);
+      CDBox(d,x+3,y+3,30,6,BLUE);
+      for (i=0;i<3;i++) {
+        CDBox(d,x+5,y+12+i*6,4,4,CYAN);
+        CDBox(d,x+12,y+13+i*6,18,2,BLACK);
+      }
+      break;
     case 5:
       CDPanel(d,x,y,36,32);
       for (i=0;i<3;i++) {
@@ -114,29 +122,132 @@ U0 CDRound(CDC *d,I64 x,I64 y,I64 w,I64 h,I64 c)
   CDBox(d,x,y+4,w,h-8,c);
 }
 
+Bool pmOpen=FALSE;
+I64 pmTab=0,pmItem=0;
+U8 *pmTabs[4]={"Essentials","Explore","Games","Code"};
+U8 *pmTitle[24]={
+  "Welcome","Help index","Demo index","Applications","Home files","Original menu",
+  "Graphics","Sound","Documents","Lectures","Games folder","Examples",
+  "Titanium","Black Diamond","Flap Bat","Varoom","Flat Tops","Bomber Golf",
+  "Kernel","Compiler","Adam","Assembly","Multicore","Startup file"};
+U8 *pmSub[24]={
+  "Read the guide","Look up commands","Browse examples","Installed programs","Your workspace","Classic Ctrl+M view",
+  "Drawing & animation","Music & effects","DolDoc samples","Programming lessons","All game sources","Browse all demos",
+  "Take flight","Mountain slopes","Dodge obstacles","Motor racing","Naval strategy","Aerial challenge",
+  "System internals","HolyC toolchain","Desktop services","Low-level demos","Parallel examples","View StartOS.HC"};
+U8 *pmPath[24]={
+  "Welcome","HelpIndex","DemoIndex","::/Apps","~","",
+  "::/Demo/Graphics","::/Demo/Snd","::/Demo/DolDoc","::/Demo/Lectures","::/Demo/Games","::/Demo",
+  "Apps/Titanium/Run","Demo/Games/BlackDiamond","Demo/Games/FlapBat",
+  "Demo/Games/Varoom","Demo/Games/FlatTops","Demo/Games/BomberGolf",
+  "::/Kernel","::/Compiler","::/Adam","::/Demo/Asm","::/Demo/MultiCore","::/StartOS.HC"};
+U8 pmIcon[24]={4,4,4,1,1,6,1,3,4,4,2,1,2,2,2,2,2,2,1,1,1,0,0,4};
+
+U0 PMDraw(CDC *d)
+{
+  I64 i,x,y,k,c;
+  for (i=0;i<4;i++) {
+    x=140+116*i;
+    if (pmTab==i) {
+      CDRound(d,x,84,112,30,BLUE);
+      c=WHITE;
+    } else c=BLACK;
+    CDLabel(d,x+56-CDWidth(pmTabs[i])/2,91,pmTabs[i],c);
+  }
+  CDBox(d,142,121,460,1,LTGRAY);
+  for (i=0;i<6;i++) {
+    k=pmTab*6+i;
+    x=141+i%2*234;
+    y=132+i/2*81;
+    CDRound(d,x,y,226,73,LTGRAY);
+    CDRound(d,x+1,y+1,224,71,WHITE);
+    CDIcon(d,x+10,y+20,pmIcon[k]);
+    if (pmItem==i) {
+      CDRound(d,x+52,y+9,166,26,BLUE);
+      c=WHITE;
+    } else c=BLACK;
+    CDLabel(d,x+58,y+14,pmTitle[k],c);
+    CDLabel(d,x+58,y+41,pmSub[k],BLACK,FALSE);
+  }
+  CDLabel(d,142,384,"Tab: category     Arrows: select     Enter: open     Esc: back",BLACK,FALSE);
+}
+
+U0 PMRun()
+{
+  I64 k=pmTab*6+pmItem;
+  U8 *p=pmPath[k];
+  CTask *t;
+  if (k==5) {
+    t=User;
+    TaskMsg(t,0,MSG_KEY_DOWN,CH_CTRLM,0x43200000432,0);
+  } else if (pmTab==2)
+    PopUpPrint("#include \"::/%s\";",p);
+  else {
+    cdFramed=TRUE;
+    cdPressed=FALSE;
+    try {
+      if (k<3)
+        PopUpPrint("WinBorder;WinHorz(17,75);WinVert(10,46);Type(\"::/Doc/%s.DD\");DocTop;View;",p);
+      else if (k==23)
+        PopUpPrint("WinBorder;WinHorz(17,75);WinVert(10,46);Type(\"::/StartOS.HC\");DocTop;View;");
+      else
+        PopUpPrint("WinBorder;WinHorz(17,75);WinVert(10,46);Cd(\"%s\");FileMgr;",p);
+    } catch
+      PutExcept;
+    cdFramed=FALSE;
+  }
+}
+
+U0 PMInput(I64 msg,I64 x,I64 y)
+{
+  if (msg==MSG_KEY_DOWN) {
+    if (x==CH_ESC || x==CH_SHIFT_ESC) pmOpen=FALSE;
+    if (x=='\t') {
+      pmTab=(pmTab+1)%4;
+      pmItem=0;
+    }
+    if (y.u8[0]==SC_CURSOR_UP) pmItem=(pmItem+4)%6;
+    if (y.u8[0]==SC_CURSOR_DOWN) pmItem=(pmItem+2)%6;
+    if (y.u8[0]==SC_CURSOR_LEFT) pmItem=(pmItem+5)%6;
+    if (y.u8[0]==SC_CURSOR_RIGHT) pmItem=(pmItem+1)%6;
+    if (x=='\n' || x==13) PMRun;
+  } else if (591<=x<614 && 46<=y<67) pmOpen=FALSE;
+  else if (140<=x<604 && 84<=y<114) {
+    pmTab=(x-140)/116;
+    pmItem=0;
+  } else if (141<=x<601 && 132<=y<367 &&
+             (x-141)%234<226 && (y-132)%81<73) {
+    pmItem=(y-132)/81*2+(x-141)/234;
+    PMRun;
+  }
+}
+
 U0 CDDraw(CTask *task,CDC *d)
 {
   I64 i,y;
   CDBox(d,0,0,640,480,CYAN);
-  for (i=0;i<6;i++) {
-    y=12+69*i;
+  for (i=0;i<7;i++) {
+    y=5+60*i;
     CDIcon(d,40,y,i);
     if (i==cdPick) CDBox(d,4,y+36,108,20,BLUE);
     CDLabel(d,59-CDWidth(cdNames[i])/2,y+40,cdNames[i],BLACK);
     CDLabel(d,58-CDWidth(cdNames[i])/2,y+39,cdNames[i],WHITE);
   }
-  if (cdFramed || cdRead) {
+  if (cdFramed || cdRead || pmOpen) {
     CDRound(d,124,42,504,367,BLACK);
     CDRound(d,120,38,504,367,WHITE);
     CDRound(d,122,40,502,365,DKGRAY);
     CDRound(d,122,40,500,363,LTGRAY);
     CDRound(d,125,43,494,27,BLUE);
-    CDLabel(d,136,49,cdNames[cdPick],WHITE);
+    if (pmOpen && cdFramed) CDLabel(d,136,49,pmTitle[pmTab*6+pmItem],WHITE);
+    else if (pmOpen) CDLabel(d,136,49,"Personal Menu",WHITE);
+    else CDLabel(d,136,49,cdNames[cdPick],WHITE);
     CDPanel(d,591,46,23,21,cdPressed);
     CDLabel(d,597,49,"X",BLACK);
     CDPanel(d,130,74,484,308,TRUE);
     CDBox(d,132,76,480,304,WHITE);
-    if (cdRead) {
+    if (pmOpen && !cdFramed) PMDraw(d);
+    else if (cdRead) {
       CDLabel(d,145,85,"Welcome to TempleOS",BLUE);
       CDBox(d,145,106,452,1,LTGRAY);
       for (i=0;i<12 && i+cdLine<CD_LINES;i++)
@@ -145,10 +256,11 @@ U0 CDDraw(CTask *task,CDC *d)
       GrPrint(d,136,389,"Arrows: scroll   Enter: original   Esc: close");
     } else {
     d->color=BLACK;
-    GrPrint(d,136,389,"TempleOS  /  %s",cdInfo[cdPick]);
+    if (pmOpen) GrPrint(d,136,389,"Personal Menu  /  %s",pmTabs[pmTab]);
+    else GrPrint(d,136,389,"TempleOS  /  %s",cdInfo[cdPick]);
     GrPrint(d,520,389,"Esc: close");
     }
-    if (!cdRead && ms.lb)
+    if (cdFramed && ms.lb)
       cdPressed=591<=ms.pos.x<614 && 46<=ms.pos.y<67;
     else if (cdPressed) {
       cdPressed=FALSE;
@@ -188,11 +300,11 @@ U0 CDDraw(CTask *task,CDC *d)
   d->color=BLACK;
   GrPrint(d,560,446,"%T",Now);
   if (cdMenu) {
-    CDPanel(d,3,210,194,218);
-    CDBox(d,7,214,186,27,BLUE);
-    CDLabel(d,18,221,"TempleOS",WHITE);
-    for (i=0;i<6;i++) {
-      y=243+i*30;
+    CDPanel(d,3,180,194,248);
+    CDBox(d,7,184,186,27,BLUE);
+    CDLabel(d,18,191,"TempleOS",WHITE);
+    for (i=0;i<7;i++) {
+      y=213+i*30;
       if (i==cdPick) CDBox(d,7,y,186,29,BLUE);
       CDLabel(d,20,y+7,cdNames[i],(i==cdPick)*WHITE);
     }
@@ -214,6 +326,7 @@ U0 CDLaunch()
 {
   cdMenu=FALSE;
   switch (cdPick) {
+    case 6: pmOpen=TRUE; break;
     case 0: User; break;
     case 1: CDOpen("FileMgr;"); break;
     case 2: CDOpen("Cd(\"::/Demo/Games\");FileMgr;"); break;
@@ -239,7 +352,8 @@ U0 ClassicDesk()
   try {
     while (TRUE) {
       msg=GetMsg(&x,&y,1<<MSG_KEY_DOWN+1<<MSG_MS_L_UP);
-      if (cdRead) {
+      if (pmOpen) PMInput(msg,x,y);
+      else if (cdRead) {
         if (msg==MSG_KEY_DOWN) {
           if (x==CH_ESC || x==CH_SHIFT_ESC) cdRead=FALSE;
           if (y.u8[0]==SC_CURSOR_DOWN && cdLine+12<CD_LINES) cdLine++;
@@ -255,10 +369,11 @@ U0 ClassicDesk()
           if (cdMenu) cdMenu=FALSE;
           else break;
         }
+        if (x==CH_CTRLM) {cdPick=6; CDLaunch;}
         if (x==CH_SPACE) cdMenu=!cdMenu;
         if (x=='\n' || x==13) CDLaunch;
-        if (y.u8[0]==SC_CURSOR_UP) cdPick=(cdPick+5)%6;
-        if (y.u8[0]==SC_CURSOR_DOWN) cdPick=(cdPick+1)%6;
+        if (y.u8[0]==SC_CURSOR_UP) cdPick=(cdPick+6)%7;
+        if (y.u8[0]==SC_CURSOR_DOWN) cdPick=(cdPick+1)%7;
       } else if (y>=428) {
         if (x<105) cdMenu=!cdMenu;
         else {
@@ -267,8 +382,8 @@ U0 ClassicDesk()
         }
       } else if (cdMenu) {
         cdMenu=FALSE;
-        if (7<=x<193 && 243<=y<423) {
-          cdPick=(y-243)/30;
+        if (7<=x<193 && 213<=y<423) {
+          cdPick=(y-213)/30;
           CDLaunch;
         }
       } else if (cdShow && 551<=x<574 && 87<=y<107)
@@ -276,8 +391,8 @@ U0 ClassicDesk()
       else if (cdShow && 177<=x<569 && 122<=y<302) {
         cdPick=(y-122)/30;
         CDLaunch;
-      } else if (x<112 && 12<=y<426) {
-        n=(y-12)/69;
+      } else if (x<112 && 5<=y<425) {
+        n=(y-5)/60;
         if (cdPick==n && tS-last<0.5) CDLaunch;
         cdPick=n;
         last=tS;
