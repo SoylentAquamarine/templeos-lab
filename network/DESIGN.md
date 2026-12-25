@@ -93,11 +93,11 @@ Hyper-V uses its own method for most devices and needs separate research. Real m
 Each step ends with a test, and the next one waits for it.
 
 1. Load drivers only when the card is present. Test: with each sound card, only its file is compiled.
-2. TCP/IP, with **no network card at all**: packet reader, ARP, IP, UDP, DHCP, DNS and TCP. Test: made-up packets fed in by a test program, including lost, repeated, damaged and random ones.
+2. **Done, 25 December 2026.** TCP/IP, with **no network card at all**: packet reader, ARP, IP, UDP, DHCP, DNS and TCP. Test: made-up packets fed in by a test program, including lost, repeated, damaged and random ones.
 3. Firewall, still with no card. Test: the list in FIREWALL.md.
 4. Outer firewall on the Arch laptop. Test: from the laptop, nothing gets in or out except the allowed list. Steve approves the laptop change first.
 5. Intel card driver, connected only through the firewall. Test: get an address, look up a name and fetch a page from the Arch laptop.
-6. Safe display of received text. Test: a page full of hidden commands shows as plain text.
+6. **Done, 25 December 2026.** Safe display of received text. Test: a page full of hidden commands shows as plain text.
 7. **Senior Claude review of everything**, before it goes beyond the test network.
 8. First use of the internet: fetch one plain web page.
 

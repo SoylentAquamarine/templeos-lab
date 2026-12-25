@@ -21,6 +21,26 @@ $FG,2$NetARPRep;$FG$               Machines found on this network
 $FG,2$DNSRep; DNSFlush;$FG$        Show or forget looked-up names
 $FG,2$NetStats;$FG$                Count what was sent, received and refused
 
+$FG,2$NetFetch("test.temple","/",8080);$FG$
+  Show a page from a web server as plain text
+$FG,2$TCPRep;$FG$
+  Show the open connections
+
+$FG,5$In your own programs$FG$
+
+$FG,2$I64 c=TCPConnect("test.temple",80);$FG$
+Connect. -1 if it fails, and $FG,2$TCPError$FG$ says why.
+
+$FG,2$TCPSend(c,data,length);$FG$
+$FG,2$n=TCPRecv(c,buffer,size);$FG$
+TCPRecv gives the number of bytes, 0 when the other side has finished, or -1 for trouble.
+
+$FG,2$TCPClose(c);$FG$
+Always do this, also after an error. Only 4 connections fit at once.
+
+$FG,2$NetShow(buffer,n);$FG$
+Always show text from the network this way. Printed normally, it could contain buttons that run code.
+
 $FG,5$Settings$FG$
 
 Normally the address comes from the network by itself. If nobody hands one out, TempleOS picks a private one that begins with 169.254. Then it can only reach machines on the same network.

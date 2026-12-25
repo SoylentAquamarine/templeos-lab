@@ -102,6 +102,31 @@ public I64 NetBuildPing(U8 *buf,I64 max,I64 src_mac,I64 dst_mac,I64 src_ip,I64 d
   return NetIPEnd(&w);
 }
 
+public I64 NetBuildTCP(U8 *buf,I64 max,I64 src_mac,I64 dst_mac,I64 src_ip,I64 dst_ip,
+	I64 src_port,I64 dst_port,I64 seq,I64 ack,I64 flags,I64 wnd,I64 mss,U8 *data,I64 data_len)
+{//TCP (RFC 9293): one segment. mss: the largest piece we accept, only for the first one. 0: leave out.
+  CPktWr w;
+  PktWrInit(&w,buf,max);
+  NetIPBegin(&w,src_mac,dst_mac,NET_TCP,src_ip,dst_ip);
+  PktPut16(&w,src_port);
+  PktPut16(&w,dst_port);
+  PktPut32(&w,seq);
+  PktPut32(&w,ack);
+  if (mss)
+    PktPut8(&w,0x60);			//Header of 6 x 4 bytes
+  else
+    PktPut8(&w,0x50);
+  PktPut8(&w,flags);
+  PktPut16(&w,wnd);
+  PktPut32(&w,0);			//Checksum, later. No urgent data.
+  if (mss) {
+    PktPut16(&w,0x0204);
+    PktPut16(&w,mss);
+  }
+  PktPutBytes(&w,data,data_len);
+  return NetIPEnd(&w);
+}
+
 public I64 NetBuildUDP(U8 *buf,I64 max,I64 src_mac,I64 dst_mac,I64 src_ip,I64 dst_ip,
 	I64 src_port,I64 dst_port,U8 *data,I64 data_len)
 {//UDP (RFC 768): one short message.
