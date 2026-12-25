@@ -29,6 +29,9 @@ public class CHwDriver
   //PCI: called for each match. ISA: called once with an empty device to fill in.
   //Return TRUE to claim the device.
   Bool	(*probe)(CHwDev *hw);
+  //Sound cards also set these two after HwDriverAdd().
+  Bool	(*snd_start)(CHwDev *hw);
+  U0	(*snd_stop)(CHwDev *hw);
 };
 
 CHwDev hw_dev_head;
