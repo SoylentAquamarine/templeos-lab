@@ -45,3 +45,7 @@ From Start > Menu > Essentials > Original menu, Enter opened TempleOS's native P
 Explore, Games and Code tabs can be selected with Tab. The test pass verified the Games tab renders its six entries. I did not launch individual game executables because the available items include long-running games and some apps may alter persistent VM state.
 
 The original Personal Menu behaved as a persistent native document; repeated Escape and Ctrl+M did not dismiss it in this scripted headless check. Resetting the test VM restored the classic desktop. Treat the redesigned Original menu entry as a viewer for the native menu rather than a fully modal replacement until its close behavior is reviewed interactively.
+
+## Relaunch decision
+
+Manual relaunch of ClassicDesk from the Terminal is out of scope for this milestone. The command is not defined in a newly spawned TempleOS terminal session. Use a VM reboot to return to the desktop. This behavior is documented and intentionally unchanged.
