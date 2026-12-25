@@ -108,19 +108,6 @@ interrupt U0 IRQSB16()
   OutU8(0x20,0x20);
 }
 
-U0 SB16IRQMask(Bool masked)
-{
-  I64 port=0x21,bit=sb_irq;
-  if (sb_irq>=8) {
-    port=0xA1;
-    bit-=8;
-  }
-  if (masked)
-    OutU8(port,InU8(port)|1<<bit);
-  else
-    OutU8(port,InU8(port)&~(1<<bit));
-}
-
 U0 SB16DMASetup(I64 ch)
 {//16-bit channels 5-7 count in words.
   I64 words=SB_HALF_BYTES,		//two halves, two bytes a word
@@ -141,7 +128,7 @@ U0 SB16DMASetup(I64 ch)
 
 U0 SB16Stop(CHwDev *hw)
 {
-  SB16IRQMask(TRUE);
+  HwIRQMask(hw->irq,TRUE);
   SB16Write(hw->io,0xD5);		//Pause
   SB16Write(hw->io,0xD9);		//Leave repeat mode
   OutU8(0xD4,hw->dma16);
@@ -162,7 +149,7 @@ Bool SB16Start(CHwDev *hw)
   }
   HwSndFill(SB_BUF,SB_HALF_FRAMES*2);
   IntEntrySet(0x20+sb_irq,&IRQSB16);
-  SB16IRQMask(FALSE);
+  HwIRQMask(sb_irq,FALSE);
   SB16DMASetup(hw->dma16);
   SB16Write(sb_io,0xD1);		//Speaker on
   SB16Write(sb_io,0x41);		//Output rate

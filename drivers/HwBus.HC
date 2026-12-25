@@ -55,6 +55,19 @@ public CHwDriver *HwDriverAdd(U8 *name,I64 bus_type,Bool (*probe)(CHwDev *hw),
   return d;
 }
 
+U0 HwIRQMask(I64 irq,Bool masked)
+{//Turn one interrupt line off or on.
+  I64 port=0x21;
+  if (irq>=8) {
+    port=0xA1;
+    irq-=8;
+  }
+  if (masked)
+    OutU8(port,InU8(port)|1<<irq);
+  else
+    OutU8(port,InU8(port)&~(1<<irq));
+}
+
 CHwDev *HwDevNew(I64 bus_type)
 {
   CHwDev *hw=CAlloc(sizeof(CHwDev));

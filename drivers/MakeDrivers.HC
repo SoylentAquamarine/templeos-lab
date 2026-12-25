@@ -5,5 +5,6 @@ Cd(__DIR__);;
 #include "HwBus"
 #include "HwSnd"
 #include "SB16"
+#include "AC97"
 HwScan;
 HwSndStart;

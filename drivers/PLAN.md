@@ -27,25 +27,39 @@ your program  ->  sound functions  ->  driver (SB16, AC97 ...)  ->  hardware
 
 ## Working now
 
-| Test | Result |
-|---|---|
-| Scan finds VirtualBox's PCI devices | Yes: bridges, disk, display, system device |
-| Sound Blaster 16 fitted | Found and claimed: version 4.05, port 220, IRQ 5, DMA 1 and 5 |
-| AC97 fitted instead | Seen as 8086:2415, port D100, IRQ 11. No driver yet. SB16 correctly not found |
+Tested on 25 December 2026 with `tools/sound-test.sh`. It plays tones in TempleOS, records what the emulated card puts out, and measures the recording.
 
-![Report with the Sound Blaster 16 on the left and AC97 on the right](report.png)
+| Test | Sound Blaster 16 | AC97 |
+|---|---|---|
+| Found and matched to its driver | Yes: port 220, IRQ 5, DMA 5 | Yes: 8086:2415, IRQ 11 |
+| 440 Hz tone | 440.0 Hz | 440.0 Hz |
+| Two tones at once, 440 and 660 Hz | Both | Both |
+| 1000 Hz square wave | 999.9 Hz | 999.9 Hz |
+| Tone while the processor is busy, 7 seconds | No gaps | No gaps |
+| Silent before and after | Yes | Yes |
 
-Nothing makes a sound yet.
+![Report with the Sound Blaster 16 on the left and AC97 on the right, before AC97 had a driver](report.png)
+
+Only VirtualBox's emulated cards have been tested, no real ones. The old PC speaker beeps don't use the cards yet.
+
+```c
+Adam("#include \"T:/Drivers/MakeDrivers\";");   //Load the drivers once
+HwRep;                                         //List devices
+I64 v=HwTone(440.0);                           //Start a tone
+HwToneOff(v);                                  //Stop it. HwToneOff; stops all
+HwPlay(samples,frames);                        //Play recorded sound
+```
 
 ## Steps
 
 1. ~~Bus scan, driver list, report~~
 2. ~~Find the Sound Blaster 16~~
-3. Play one recorded tone on the Sound Blaster 16 (reset, volume, DMA buffer below 16 MB, IRQ 5).
-4. Steady playback: a ring buffer that the IRQ keeps filling, and a mixer so two sounds can play at once.
-5. Send the old `Snd` beeps through the card as square waves, so existing games and hymns work unchanged. **This needs a decision and probably a small kernel change**, because the kernel calls `Snd` directly.
-6. AC97, then Intel HD Audio, which most real PCs have used since about 2005. A setting to choose the card.
-7. Video cards: a separate plan. Any change there meets the desktop branch.
+3. ~~Play a tone on the Sound Blaster 16~~
+4. ~~Steady playback, and a mixer for 8 sounds at once~~
+5. ~~AC97~~
+6. Send the old `Snd` beeps through the card as square waves, so existing games and hymns work unchanged. **Steve decides first**: it probably needs a small kernel change, because the kernel calls `Snd` directly.
+7. Intel HD Audio, which most real PCs have used since about 2005. A setting to choose the card when there are two.
+8. Video cards: a separate plan. Any change there meets the desktop branch.
 
 Before each merge: rerun the 18 programs in `docs/COMPATIBILITY.md`.
 
@@ -54,9 +68,15 @@ Before each merge: rerun the 18 programs in `docs/COMPATIBILITY.md`.
 | Branch | Files |
 |---|---|
 | `experiment/classic-desktop` (ChatGPT) | `desktop/`, `tools/build_reader.py`, `tools/classic-boot.*` |
-| `drivers/foundation` (Claude) | `drivers/`, `tools/drivers-test.sh`, `tools/drivers-view.py`, `tools/drivers-vnc/` |
+| `drivers/foundation` (Claude) | `drivers/`, `tools/drivers-test.sh`, `tools/sound-test.sh`, `tools/drivers-view.py`, `tools/drivers-vnc/` |
 
 Shared, so agree first: `README.md`, `tools/redsea_iso.py`, and the VM's start-up file `C:/Home/Once.HC`. That file is where the two will meet: the desktop starts from it, and the drivers will need one line in it. Add that line when merging, not before.
+
+## Learned the hard way
+
+- **HolyC does `>>` and `<<` before `*`.** `a*b>>8` means `a*(b>>8)`. Use brackets.
+- The Sound Blaster can only read memory below 16 MB, and TempleOS hands out memory from higher up. Its buffer is at 0x80000, which was unused after start-up when we looked.
+- Interrupt code must use integer math only.
 
 ## Testing
 
