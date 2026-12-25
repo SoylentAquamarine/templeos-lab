@@ -37,3 +37,9 @@ The Music check above was inconclusive because the running VM still had the prev
 The desktop Games entry opens the Games folder in the themed frame. Escape returns to the desktop. It currently serves as a source browser, not a catalog of runnable games.
 
 A second VM reset also reached the desktop through the boot watcher with the data drive detached. The host session has no DISPLAY or Wayland session, so VirtualBox cannot be moved to an interactive window for real pointer testing from this session. Pointer behavior remains unverified.
+
+## Personal Menu return path
+
+From Start > Menu > Essentials > Original menu, Enter opened TempleOS's native PersonalMenu.DD content. This confirms the shortcut can reach the original document renderer. Escape dismissed a nested document view but left the native Personal Menu open; closing/back behavior from this nested native flow is not yet confirmed.
+
+Explore, Games and Code tabs can be selected with Tab. The test pass verified the Games tab renders its six entries. I did not launch individual game executables because the available items include long-running games and some apps may alter persistent VM state.
