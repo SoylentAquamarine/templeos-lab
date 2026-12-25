@@ -1,0 +1,12 @@
+[Unit]
+Description=TempleDrivers VM window
+After=temple-drivers-xvfb.service
+Requires=temple-drivers-xvfb.service
+[Service]
+Environment=DISPLAY=:11
+ExecStartPre=/bin/sleep 2
+ExecStart=/usr/bin/VirtualBoxVM --startvm TempleDrivers --separate
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=default.target
