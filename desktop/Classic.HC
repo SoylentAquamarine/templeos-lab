@@ -21,9 +21,11 @@ I64 CDWidth(U8 *s)
   return w;
 }
 
+U8 cdShades[4]={15,7,8,0};
 U0 CDLabel(CDC *d,I64 x,I64 y,U8 *s,I64 c,Bool bold=TRUE)
 {
-  I64 i,j,k,b;
+  I64 i,j,k,b,v;
+
   d->color=c;
   while (*s) {
     k=*s++-32+95*bold;
@@ -31,8 +33,12 @@ U0 CDLabel(CDC *d,I64 x,I64 y,U8 *s,I64 c,Bool bold=TRUE)
       b=cdRows[k*20+j];
       i=0;
       while (b) {
-        if (b&1) GrPlot(d,x+i-1,y+j-2);
-        b=b>>1;
+        v=b&3;
+        if (!bold && c==BLACK && v) {
+          d->color=cdShades[v];
+          GrPlot(d,x+i-1,y+j-2);
+        } else if (v>=2) GrPlot(d,x+i-1,y+j-2);
+        b=b>>2;
         i++;
       }
     }

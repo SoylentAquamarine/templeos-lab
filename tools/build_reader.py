@@ -20,12 +20,18 @@ widths = []
 for face in (args.font, args.bold or args.font):
     font = ImageFont.truetype(str(face), 16)
     for ch in map(chr, range(32, 127)):
-        w = round(font.getlength(ch))
+        w = max(4, round(font.getlength(ch)))
         widths.append(w)
         im = Image.new("L", (20, 20))
         ImageDraw.Draw(im).text((1, 15), ch, font=font, anchor="ls", fill=255)
         for y in range(20):
-            data.append(sum(1 << x for x in range(20) if im.getpixel((x,y)) >= 100))
+            # Four coverage levels fit the black/gray/white VGA ramp.
+            row = 0
+            for x in range(20):
+                coverage = im.getpixel((x, y))
+                level = (coverage >= 35) + (coverage >= 108) + (coverage >= 188)
+                row |= level << (2*x)
+            data.append(row)
 
 def markup(m):
     label = re.match(r'(?:LK|TX|MA)[^,]*,"([^"]*)"', m[1])
@@ -53,7 +59,7 @@ def array(kind, name, values):
     rows = [",".join(map(str, values[i:i+12])) for i in range(0,len(values),12)]
     return f"{kind} {name}[{len(values)}]={{\n" + ",\n".join(rows) + "};\n"
 
-header = array("U8", "cdAdvance", widths) + array("U32", "cdRows", data)
+header = array("U8", "cdAdvance", widths) + array("U64", "cdRows", data)
 header += array("U8 *", "cdLines", [json.dumps(s) for s in lines])
 header += f"#define CD_LINES {len(lines)}\n"
 with tempfile.TemporaryDirectory() as folder:
