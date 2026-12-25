@@ -4,6 +4,12 @@ What Steve has asked for, in the order we plan to build it. Updated 25 December 
 
 An item is ticked only when it works and is tested. Each one gets a design first, and a review after.
 
+## Rules for every part
+
+- The code is heavily commented: what it does, why, and what can go wrong.
+- It comes with a help page inside TempleOS (F1) and a guide in this project. A part without them isn't finished.
+- Network, sound and Settings were built before the help rule. They still need their help pages.
+
 ## Done
 
 - [x] Classic desktop
@@ -30,6 +36,7 @@ An item is ticked only when it works and is tested. Each one gets a design first
 - [ ] More network cards: virtio, AMD PCnet, VMware, Realtek
 - [ ] Load a driver only when its hardware is present
 - [ ] Try it on a real computer
+- [ ] Chipset and power (ACPI): proper switch-off and power settings. On hold until we use real hardware
 
 ## Tools and help
 
@@ -51,6 +58,8 @@ A network changes that. But walls everywhere would mean replacing the kernel, an
 3. **Keep relying on the virtual machine** as the only wall.
 
 The first looks like the best fit. It isn't decided.
+
+Steve said on 25 December 2026 that this has to be done once there is networking. So the design must be settled before the browser and email are built.
 
 ## Memory leaks and stability
 
