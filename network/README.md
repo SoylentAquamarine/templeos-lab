@@ -23,6 +23,7 @@ Start here if you are reviewing or changing this. It is early work, and we expec
 | `../tools/net_vectors.py` | Makes test packets with the right answers | Working |
 | `../tools/net-test.sh` | Runs the packet tests in the test VM | Working |
 | `../tools/net-card.sh` | Plugs in the virtual card and checks that the driver finds it | Working |
+| `../tools/net_peer.py` | Builds and runs TempleNet, the Linux VM we talk to | Working |
 
 Still to write: building packets to send, ARP and address handling, DHCP, DNS, TCP connections, the firewall, sending and receiving on the card.
 
@@ -56,6 +57,23 @@ What the tests **don't** prove:
 - The Python checker was written by the same author from the same understanding of the standards. A shared misunderstanding would not show. Packets recorded from real computers should be added.
 - A read past the end that doesn't change the answer goes unnoticed.
 - Nothing is known yet about a real network card.
+
+## The test network
+
+Two virtual machines on a private virtual network, `temple-test`. Nothing else is on it. The laptop, the home network and the internet can't reach it, and it can't reach them.
+
+| Machine | Address | What it does |
+|---|---|---|
+| TempleDrivers | from DHCP, later | TempleOS with a virtual Intel card |
+| TempleNet | 10.77.0.1 | Alpine Linux 3.25.1. Gives out addresses 10.77.0.50 to 99, answers the name `test.temple`, serves one web page, records traffic with `tcpdump` |
+
+```bash
+python3 net_peer.py start
+python3 net_peer.py run 'tcpdump -c 5 -n -i eth0'
+python3 net_peer.py stop
+```
+
+Checked on 25 December 2026: its address, names and web page work from inside it. It can't reach the internet or the laptop, and the laptop can't reach it. Whether TempleOS can talk to it isn't tested yet, because TempleOS can't send.
 
 ## Decisions, and why
 
