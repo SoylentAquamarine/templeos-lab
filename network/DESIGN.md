@@ -5,6 +5,7 @@ Status: design only, 25 December 2026. No code exists yet. Steve approves it bef
 ## The short version
 
 - A small network layer that only makes **outgoing** connections. It never listens, so there is no door to knock on.
+- A firewall is built in, and every packet passes through it. It has its own design: [FIREWALL.md](FIREWALL.md).
 - It is off until you type `NetUp;`, and `NetDown;` turns it off.
 - One path for every packet, one place that checks sizes, and a fixed amount of memory.
 - First card: Intel PRO/1000, which VirtualBox, QEMU and VMware all imitate.
@@ -17,7 +18,7 @@ He was right about his design. Every program in TempleOS has full control of the
 
 1. Keep the code that touches outside data very small.
 2. Test that code with damaged packets before it ever sees a real network.
-3. Run it only in a virtual machine behind VirtualBox's NAT, which outside computers can't reach unless a port is forwarded. It holds nothing valuable.
+3. Run it only in a virtual machine behind VirtualBox's NAT, with a second firewall on the laptop around it. It holds nothing valuable.
 
 This makes it reasonably safe to experiment with. It doesn't make it safe for passwords, banking or private files.
 
@@ -27,7 +28,7 @@ This makes it reasonably safe to experiment with. It doesn't make it safe for pa
 |---|---|---|
 | Card has a packet | Interrupt, then a second stage collects packets in batches | One `Net` task checks the card every millisecond. No interrupt code |
 | Holding a packet | `sk_buff`, a flexible structure passed through every layer | Fixed 2 KB buffers from a fixed pool. Full means the packet is dropped |
-| Layers | Card, then IP, then TCP or UDP, then sockets. Firewall hooks in between | The same order as plain function calls. No hooks |
+| Layers | Card, then IP, then TCP or UDP, then sockets. Firewall checkpoints at several points | The same order as plain function calls. One firewall checkpoint, in and out |
 | What programs use | Sockets, with the kernel guarding the border | A few functions: `TCPConnect`, `TCPSend`, `TCPRecv`, `TCPClose` |
 | Choosing a route | Routing tables, many cards | One card, one gateway |
 | Accepting connections | Yes | No |
@@ -44,6 +45,7 @@ Net.HC       the Net task, buffers, NetUp, NetDown, NetRep
   TCP.HC     reliable connections, outgoing only
   UDP.HC     short messages: DHCP (get an address) and DNS (look up a name)
   IP.HC      IPv4, ARP (find a card on the local network)
+  Fw.HC      the firewall. Everything passes through it, both ways
   PktRd.HC   the only code that reads bytes out of a packet
 Card driver  E1000.HC first. It gets four functions: start, stop, send, receive
 ```
@@ -59,7 +61,7 @@ Forescout's AMNESIA:33 study found 33 weaknesses in four small network stacks li
 1. **One reader.** Only `PktRd.HC` reads packet bytes. It knows where the packet ends and refuses to read past it. Every length inside a packet counts as a lie until it is compared with the real size.
 2. **Check first, use second.** A layer checks its whole header before it acts on any of it. Anything odd is dropped and counted.
 3. **Fixed memory.** Fixed numbers of buffers and connections. A stranger can't make us allocate memory.
-4. **Nothing uninvited.** Incoming connection requests are dropped. UDP is accepted only from the address and port we asked. ARP answers count only if we asked.
+4. **Nothing uninvited.** The firewall drops everything that has no rule and lets in only answers to what we asked. If it isn't running, the network isn't either.
 5. **Hard-to-guess numbers.** TCP and DNS need numbers a stranger can't predict. TempleOS's `Rand` is a simple formula plus a clock, so it isn't good enough. Use the processor's own random generator (`RDRAND`) where there is one, mixed with timing. Without one, `NetUp` warns.
 6. **Received text is only text.** TempleOS documents can hold clickable commands, written with dollar signs. So a web page printed the normal way could plant a button that runs code. All received text goes through one function that makes it harmless. Received data is never compiled, never run and never used as a `Print` format.
 7. **Off by default.** Nothing starts the network at boot.
@@ -91,13 +93,14 @@ Hyper-V uses its own method for most devices and needs separate research. Real m
 Each step ends with a test, and the next one waits for it.
 
 1. Load drivers only when the card is present. Test: with each sound card, only its file is compiled.
-2. Intel card driver. Test: send and receive one packet on a network that holds only our test machines.
-3. Packet reader, ARP and IP. Test: a set of damaged packets, then at least a million random ones, with no crash and no memory changed outside the buffers.
-4. DHCP and DNS. Test: get an address and look up a name.
-5. TCP. Test: fetch a page from the Arch laptop, with packets lost, repeated and out of order.
-6. Safe display of received text. Test: a page full of hidden commands shows as plain text.
-7. **Senior Claude review of everything**, before it goes beyond the test network.
-8. First use of the internet, through NAT: fetch one plain web page.
+2. Packet reader and firewall, with no network card at all. Test: the list in FIREWALL.md, using made-up, damaged and random packets.
+3. Outer firewall on the Arch laptop. Test: from the laptop, nothing gets in or out except the allowed list. Steve approves the laptop change first.
+4. Intel card driver, connected only through the firewall. Test: send and receive one packet on a network that holds only our test machines.
+5. ARP and IP, DHCP and DNS. Test: get an address and look up a name.
+6. TCP. Test: fetch a page from the Arch laptop, with packets lost, repeated and out of order.
+7. Safe display of received text. Test: a page full of hidden commands shows as plain text.
+8. **Senior Claude review of everything**, before it goes beyond the test network.
+9. First use of the internet: fetch one plain web page.
 
 ## Earlier work
 
