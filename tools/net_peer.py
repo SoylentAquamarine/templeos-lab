@@ -54,15 +54,25 @@ class Console:
             self.buf += self.text(d)
         sys.exit(f'Waited {secs} s for {pat!r}. Last output:\n{self.buf[-1500:]}')
 
+    def drain(self):
+        """Read until it has been quiet for a second. Typing while it is still printing loses keys."""
+        got = ''; self.s.settimeout(1)
+        try:
+            while d := self.s.recv(65536): got += d.decode(errors='replace')
+        except TimeoutError: pass
+        self.buf = ''; return self.text(got.encode())
+
     def login(self, secs=90):
-        end = time.time() + secs
-        while time.time() < end:          # press Enter until it answers
-            self.s.settimeout(2)
-            try: self.s.sendall(b'\n'); self.buf += self.text(self.s.recv(65536))
-            except TimeoutError: self.s.sendall(b"echo '@@'UP #\n")   # silent: a shell left open by an interrupted run
-            if re.search(r'login: *$', self.buf): self.s.sendall(b'root\n'); time.sleep(2); self.buf = ''
-            elif re.search(r'(# *|@@UP\n)$', self.buf): self.buf = ''; self.run('stty -echo; PS1=; unset HISTFILE'); return self
-        sys.exit(f'No login prompt. Last output:\n{self.buf[-1500:]}')
+        end = time.time() + secs; key = b'\n'
+        while time.time() < end:
+            self.s.settimeout(5)
+            try: self.s.sendall(key)
+            except TimeoutError: pass
+            t = self.drain(); key = b'\n'
+            if re.search(r'login: *$', t): key = b'root\n'
+            elif re.search(r'(# *|@@UP\n)$', t): self.run('stty -echo; PS1=; unset HISTFILE'); return self
+            elif not t: key = b"echo '@@'UP\n"      # silent: maybe a shell left open by an interrupted run
+        sys.exit(f'No login prompt. Last output:\n{t[-1500:]}')
 
     def run(self, cmd, secs=60):
         """The finish mark is split when sent, so an echo of the command can't be mistaken for it."""
