@@ -1,6 +1,6 @@
 # The firewall: design
 
-Status: design only, 25 December 2026. No code exists yet. It is part of the plan in [DESIGN.md](DESIGN.md) and is built **before** the network layers it protects.
+Status: design only, 25 December 2026. No code exists yet. It is part of the plan in [DESIGN.md](DESIGN.md) and is built after TCP/IP but **before any network card is connected**.
 
 ## The short version
 
@@ -132,6 +132,6 @@ The last two are measured from outside the virtual machine, because a machine sh
 
 ## Sources
 
-- [NIST guidelines on firewalls, summary](https://csrc.nist.gov/files/pubs/shared/itlb/itlbul2009-10.pdf) and [full guide, SP 800-41](https://csrc.nist.gov/pubs/sp/800/41/r1/final)
-- [How a simple Linux firewall is built](https://wiki.archlinux.org/title/Simple_Stateful_Firewall)
+- [NIST guidelines on firewalls, summary](https://csrc.nist.gov/files/pubs/shared/itlb/itlbul2009-10.pdf)
+- [How packets move through Linux](https://wiki.linuxfoundation.org/networking/kernel_flow)
 - [VirtualBox networking and NAT](https://docs.oracle.com/en/virtualization/virtualbox/7.0/user/networkingdetails.html)

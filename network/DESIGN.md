@@ -5,7 +5,7 @@ Status: design only, 25 December 2026. No code exists yet. Steve approves it bef
 ## The short version
 
 - A small network layer that only makes **outgoing** connections. It never listens, so there is no door to knock on.
-- A firewall is built in, and every packet passes through it. It has its own design: [FIREWALL.md](FIREWALL.md).
+- A firewall is built in, and every packet passes through it. It has its own design: [FIREWALL.md](FIREWALL.md). The overall security thinking is in [SECURITY.md](SECURITY.md).
 - It is off until you type `NetUp;`, and `NetDown;` turns it off.
 - One path for every packet, one place that checks sizes, and a fixed amount of memory.
 - First card: Intel PRO/1000, which VirtualBox, QEMU and VMware all imitate.
@@ -93,14 +93,15 @@ Hyper-V uses its own method for most devices and needs separate research. Real m
 Each step ends with a test, and the next one waits for it.
 
 1. Load drivers only when the card is present. Test: with each sound card, only its file is compiled.
-2. Packet reader and firewall, with no network card at all. Test: the list in FIREWALL.md, using made-up, damaged and random packets.
-3. Outer firewall on the Arch laptop. Test: from the laptop, nothing gets in or out except the allowed list. Steve approves the laptop change first.
-4. Intel card driver, connected only through the firewall. Test: send and receive one packet on a network that holds only our test machines.
-5. ARP and IP, DHCP and DNS. Test: get an address and look up a name.
-6. TCP. Test: fetch a page from the Arch laptop, with packets lost, repeated and out of order.
-7. Safe display of received text. Test: a page full of hidden commands shows as plain text.
-8. **Senior Claude review of everything**, before it goes beyond the test network.
-9. First use of the internet: fetch one plain web page.
+2. TCP/IP, with **no network card at all**: packet reader, ARP, IP, UDP, DHCP, DNS and TCP. Test: made-up packets fed in by a test program, including lost, repeated, damaged and random ones.
+3. Firewall, still with no card. Test: the list in FIREWALL.md.
+4. Outer firewall on the Arch laptop. Test: from the laptop, nothing gets in or out except the allowed list. Steve approves the laptop change first.
+5. Intel card driver, connected only through the firewall. Test: get an address, look up a name and fetch a page from the Arch laptop.
+6. Safe display of received text. Test: a page full of hidden commands shows as plain text.
+7. **Senior Claude review of everything**, before it goes beyond the test network.
+8. First use of the internet: fetch one plain web page.
+
+TCP/IP comes first because the firewall needs the packet reader and the packet formats. That is safe because no card is connected until both walls are up.
 
 ## Earlier work
 
