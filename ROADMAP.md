@@ -31,7 +31,7 @@ An item is ticked only when it works and is tested. Each one gets a design first
 ## Hardware, alongside
 
 - [ ] **USB**: keyboard, mouse, memory sticks. Modern computers have little else.
-- [ ] **Storage**: AHCI (SATA) first, then NVMe. TempleOS only knows older IDE disks and CD drives.
+- [ ] **Storage**: NVMe first for the EliteDesk, then AHCI (SATA). TempleOS currently knows older IDE disks and CD drives. See [drivers/NVME.md](drivers/NVME.md).
 - [ ] Intel HD Audio
 - [ ] More network cards: virtio, AMD PCnet, VMware, Realtek
 - [ ] Load a driver only when its hardware is present
