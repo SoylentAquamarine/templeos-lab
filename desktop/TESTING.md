@@ -49,3 +49,11 @@ The original Personal Menu behaved as a persistent native document; repeated Esc
 ## Relaunch decision
 
 Manual relaunch of ClassicDesk from the Terminal is out of scope for this milestone. The command is not defined in a newly spawned TempleOS terminal session. Use a VM reboot to return to the desktop. This behavior is documented and intentionally unchanged.
+
+## Boot watcher logging and rotation
+
+The host watcher uses timestamped INFO, DEBUG, WARN and ERROR messages in the systemd user journal. DEBUG logs record each boot-menu screenshot attempt and its SHA-256 when it does not match. The service disables journal rate limiting for these diagnostics. Read logs with `journalctl --user -u classic-boot -f -o cat`.
+
+The watcher follows the current VirtualBox log by name with GNU tail `-F --retry`, so it reopens the file after rotation or recreation. A cold VM shutdown and start rotated VBox.log to VBox.log.1. The watcher followed the new VBox.log, matched the boot image after transient pre-menu screenshots, selected drive C, and brought the desktop back. This rotation case passed.
+
+These are Arch host service logs. TempleOS does not provide a system-wide logging verbosity switch for this watcher. TempleOS `SysDbg()` toggles a kernel debugging flag; it is not a DEBUG log level and must not be enabled as a substitute.
