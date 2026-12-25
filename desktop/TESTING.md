@@ -1,0 +1,25 @@
+# Broader verification
+
+Environment: TempleClassic VM on TempleOS 5.03, viewed through the Roku hub. Results below were observed during this pass.
+
+| Area | Result | Notes |
+|---|---|---|
+| Cold boot | Pass | Test VM reached the desktop with the virtual CD empty. The host watcher selected drive C at the BIOS prompt. |
+| Desktop rendering | Pass | Teal desktop, seven icons, main Tools panel and centered taskbar rendered. |
+| Start menu | Pass | Space and the taskbar Start button opened the menu. Up/down navigation, Escape and entry launch responded. |
+| Personal Menu | Pass | Ctrl+M opened the redesigned four-tab launcher. Tab navigation and selection rendered correctly. |
+| Manual | Pass | The proportional reading view opened, scrolled, and stayed framed. |
+| Terminal | Pass | Terminal opened the native TempleOS prompt. Returning from it restored the desktop. |
+| Files and Applications | Partial | Both opened in the themed frame. Their contents retain the original TempleOS DolDoc appearance. |
+| Games, Music, System actions | Not fully verified | Several actions can run indefinitely or alter VM state. Individual launches need a controlled per-app check. |
+| Mouse | Not verified | This pass used VM keyboard input. Roku's live view itself remains view-only. |
+
+## Follow-up before calling the GUI milestone polished
+
+1. Add actual running-task buttons and task switching to the taskbar.
+2. Wrap and theme the remaining app launchers consistently. The current Games shortcut opens a source directory, and Music/System need complete return behavior checks.
+3. Test mouse interaction using a local VirtualBox GUI session. The headless VM has no host pointer path configured here.
+4. Improve the boot watcher lifecycle. It follows VirtualBox's rotating log and currently waits until the exact known menu screenshot appears. Retest after log rotation and VM recreation.
+5. Decide whether testing requires wrapping more native apps or styling the traditional PersonalMenu.DD content dynamically.
+
+This is a broader smoke pass, not compatibility testing of every app. No changes were made to upstream TempleOS source during these checks.
