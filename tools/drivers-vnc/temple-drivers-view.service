@@ -1,0 +1,7 @@
+[Unit]
+Description=TempleDrivers display for the Roku hub
+[Service]
+ExecStart=/usr/bin/python3 %h/Projects/templeos/drivers-view.py
+Restart=on-failure
+[Install]
+WantedBy=default.target

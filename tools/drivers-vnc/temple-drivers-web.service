@@ -1,0 +1,9 @@
+[Unit]
+Description=Web page for the TempleDrivers VM
+After=temple-drivers-vnc.service
+[Service]
+ExecStart=/usr/local/bin/websockify --web /opt/novnc 6081 localhost:5911
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=default.target
