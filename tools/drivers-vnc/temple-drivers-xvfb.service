@@ -1,0 +1,9 @@
+[Unit]
+Description=Virtual display for the TempleDrivers VM
+
+[Service]
+ExecStart=/usr/bin/Xvfb :11 -screen 0 640x480x24 -nolisten tcp
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=default.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=VNC for the TempleDrivers VM, this computer only
+After=temple-drivers-xvfb.service
+Requires=temple-drivers-xvfb.service
+[Service]
+ExecStartPre=/bin/sleep 2
+ExecStart=/usr/bin/x11vnc -display :11 -forever -shared -nopw -localhost -rfbport 5911 -noxdamage
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=default.target

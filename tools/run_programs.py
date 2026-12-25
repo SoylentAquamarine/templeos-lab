@@ -9,7 +9,8 @@ The program list is programs.json, next to this script.
 """
 import json, os, subprocess, sys, time
 
-VM = "TempleOS"
+VM = os.environ.get("TOS_VM", "TempleOS")
+SETUP = os.environ.get("TOS_SETUP")   # a command to run once after start-up, such as loading drivers
 snap, iso, out = sys.argv[1], os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3])
 here = os.path.dirname(os.path.abspath(__file__))
 programs = json.load(open(os.path.join(here, "programs.json")))
@@ -70,6 +71,9 @@ if f'"{ready}"' not in vbox("snapshot", VM, "list", "--machinereadable"):
     time.sleep(18)
     vbox("controlvm", VM, "keyboardputstring", "n")
     time.sleep(4)
+    if SETUP:
+        line(SETUP)
+        time.sleep(8)
     line('DocClear;Dir("T:/");')
     shot("_ready")
     vbox("snapshot", VM, "take", ready, "--live")
