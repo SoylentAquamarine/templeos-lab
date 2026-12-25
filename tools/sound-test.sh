@@ -16,13 +16,13 @@ rec(){ timeout "$2" parecord -d auto_null.monitor --rate=44100 --channels=2 --fo
 k 'Adam("#include \"T:/Drivers/MakeDrivers\";");' 6
 k 'DocClear;HwRep;' 2
 rec silence 3
-k 'I64 a=HwTone(440.0);' 1;            rec sine440 6
-k 'I64 b=HwTone(660.0);' 1;            rec two-tones 6
-k 'HwToneOff;HwTone(1000.0,HS_SQUARE,40);' 1; rec square1000 4
-k 'HwToneOff;HwTone(440.0);' 1
+k 'I64 a=SoundTone(440.0);' 1;            rec sine440 6
+k 'I64 b=SoundTone(660.0);' 1;            rec two-tones 6
+k 'SoundOff;SoundTone(1000.0,SND_SQUARE,40);' 1; rec square1000 4
+k 'SoundOff;SoundTone(440.0);' 1
 k 'I64 Fib(I64 n){if(n<2)return n;return Fib(n-1)+Fib(n-2);}' 1
 VBoxManage controlvm $V keyboardputstring 'Fib(45);'; sleep .5; (sleep 1; VBoxManage controlvm $V keyboardputscancode 1c 9c) & rec under-load 8; wait
-k 'HwToneOff;"blocks %d\n",hw_snd_blks;' 3; rec after 3
+k 'SoundOff;"blocks %d\n",sound_blks;' 3; rec after 3
 VBoxManage controlvm $V screenshotpng $OUT/screen.png
 ~/.ai-jobs/site-python/bin/python - <<'E'
 import wave, numpy as np

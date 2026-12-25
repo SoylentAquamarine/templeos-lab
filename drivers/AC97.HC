@@ -54,7 +54,7 @@ interrupt U0 IRQAC97()
     OutU16(ac_io+AC_STATUS,0x1C);	//Acknowledge
     if (i&8) {
       i=InU8(ac_io+AC_CUR);
-      HwSndFill(ac_buf+((i^1)&1)*AC_BYTES,AC_FRAMES);
+      SoundFill(ac_buf+((i^1)&1)*AC_BYTES,AC_FRAMES);
       OutU8(ac_io+AC_LAST,(i-1)&31);
     }
   }
@@ -97,7 +97,7 @@ Bool AC97Start(CHwDev *hw)
   if (!(InU16(ac_mix+AC_EXT_ID)&1))
     return FALSE;			//Fixed at 48000. Not supported yet.
   OutU16(ac_mix+AC_EXT_CTRL,InU16(ac_mix+AC_EXT_CTRL)|1);
-  OutU16(ac_mix+AC_RATE,HS_RATE);
+  OutU16(ac_mix+AC_RATE,SND_RATE);
 
   //The card needs addresses below 4 GB. The code heap is always below 2 GB.
   if (!ac_buf) {
@@ -109,7 +109,7 @@ Bool AC97Start(CHwDev *hw)
     ac_list[i].samples=AC_FRAMES*2;
     ac_list[i].flags=0x8000;
   }
-  HwSndFill(ac_buf,AC_FRAMES*2);
+  SoundFill(ac_buf,AC_FRAMES*2);
   IntEntrySet(0x20+ac_irq,&IRQAC97);
   HwIRQMask(ac_irq,FALSE);
   OutU32(ac_io+AC_LIST,ac_list);

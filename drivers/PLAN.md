@@ -22,7 +22,7 @@ your program  ->  sound functions  ->  driver (SB16, AC97 ...)  ->  hardware
 - `HwBus.HC` keeps two lists, devices and drivers. A driver registers itself with `HwDriverAdd`, saying which devices it wants. `HwScan` finds devices and asks the matching drivers in turn. The first to say yes gets it.
 - **PCI cards are found by scanning.** Each has a maker and model number.
 - **Old ISA cards can't be listed.** A driver has to look for its own card. **The Sound Blaster 16 is one of these**, so it doesn't appear in a PCI scan.
-- Names start with `Hw`, because `Drv` already means a disk drive in TempleOS.
+- What programs use is called `Sound` (`Sound.HC`). The layer under it starts with `Hw`, because `Drv` already means a disk drive in TempleOS.
 - It is an add-on, loaded by the Adam task. The kernel is unchanged, so going back is easy.
 
 ## Working now
@@ -45,9 +45,9 @@ Only VirtualBox's emulated cards have been tested, no real ones. The old PC spea
 ```c
 Adam("#include \"T:/Drivers/MakeDrivers\";");   //Load the drivers once
 HwRep;                                         //List devices
-I64 v=HwTone(440.0);                           //Start a tone
-HwToneOff(v);                                  //Stop it. HwToneOff; stops all
-HwPlay(samples,frames);                        //Play recorded sound
+I64 v=SoundTone(440.0);                           //Start a tone
+SoundOff(v);                                  //Stop it. SoundOff; stops all
+SoundPlay(samples,frames);                        //Play recorded sound
 ```
 
 ## Steps

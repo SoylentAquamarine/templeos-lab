@@ -100,7 +100,7 @@ interrupt U0 IRQSB16()
     InU8(sb_io+SB_READ_STATUS);		//8-bit: just acknowledge
   if (i&2) {
     InU8(sb_io+0xF);			//16-bit: acknowledge, then refill
-    HwSndFill(SB_BUF+sb_half*SB_HALF_BYTES,SB_HALF_FRAMES);
+    SoundFill(SB_BUF+sb_half*SB_HALF_BYTES,SB_HALF_FRAMES);
     sb_half^=1;
   }
   if (sb_irq>=8)
@@ -147,14 +147,14 @@ Bool SB16Start(CHwDev *hw)
     OutU8(sb_io+SB_MIXER_ADDR,i);
     OutU8(sb_io+SB_MIXER_DATA,0xF8);
   }
-  HwSndFill(SB_BUF,SB_HALF_FRAMES*2);
+  SoundFill(SB_BUF,SB_HALF_FRAMES*2);
   IntEntrySet(0x20+sb_irq,&IRQSB16);
   HwIRQMask(sb_irq,FALSE);
   SB16DMASetup(hw->dma16);
   SB16Write(sb_io,0xD1);		//Speaker on
   SB16Write(sb_io,0x41);		//Output rate
-  SB16Write(sb_io,HS_RATE>>8);
-  SB16Write(sb_io,HS_RATE&0xFF);
+  SB16Write(sb_io,SND_RATE>>8);
+  SB16Write(sb_io,SND_RATE&0xFF);
   SB16Write(sb_io,0xB6);		//16-bit output, repeating
   SB16Write(sb_io,0x30);		//Signed, stereo
   SB16Write(sb_io,n&0xFF);
