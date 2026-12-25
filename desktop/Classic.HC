@@ -331,7 +331,7 @@ U0 CDLaunch()
     case 0: User; break;
     case 1: CDOpen("FileMgr;"); break;
     case 2: CDOpen("Cd(\"::/Demo/Games\");FileMgr;"); break;
-    case 3: PopUp("#include \"::/Apps/Psalmody/Load\";Psalmody;"); break;
+    case 3: CDOpen("#include "::/Apps/Psalmody/Run";"); break;
     case 4: cdLine=0; cdRead=TRUE; break;
     case 5: CDOpen("CPURep;DrvRep;PressAKey;"); break;
   }
@@ -405,3 +405,4 @@ U0 ClassicDesk()
   SettingsPop;
 }
 ClassicDesk;
+

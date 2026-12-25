@@ -29,3 +29,5 @@ This is a broader smoke pass, not compatibility testing of every app. No changes
 Follow-up checks verified that the System panel opens and Escape returns to the desktop, and that Files opens and Escape returns. Terminal opens the command line. Starting a second desktop instance from that prompt fails with an undefined identifier because ClassicDesk is scoped to the running startup script. Reloading it this way is not supported.
 
 Music selection highlights the entry, but the automated Enter key did not open Psalmody, so that shortcut remains unresolved. Pointer-based launch and close actions remain unverified. No upstream files were modified.
+
+The Music check above was inconclusive because the running VM still had the previously installed C:/Home/Classic.HC. I rebuilt, copied the current file from T: to C:/Home, and rebooted. Music remained selected after the automated Enter sequence, but Psalmody still did not become visible. This needs a direct command-line launch check before changing the launcher again.
