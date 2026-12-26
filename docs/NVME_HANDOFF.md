@@ -1,6 +1,10 @@
-# NVMe project checkpoint for the next developer ? 25 December 2026, 19:54 Eastern
+# NVMe project checkpoint for the next developer ? 25 December 2026, 20:13 Eastern
 
-**Paused at a failed IDE test boot.** No ongoing build or test. The last screenshot showed TempleStorage in the TempleOS debugger with a general protection fault during CD/DVD port setup. The kernel compiled with zero errors and warnings. Successful boot and FAT32 access remain unverified.
+## Update 20:13: clean IDE boot recovered
+
+The patched kernel on TempleStorage now boots cleanly from IDE drive C. Cause: the earlier BootHDIns run recorded an empty CD/DVD port, so the kernel prompted for it at boot and faulted in FifoU8Ins (st13.png). Recovery steps: reset, choose boot loader option 2 (drive D has the stock kernel and still works), then confirm with ATARep that probe 1 is the ATA HD at 0x1F0 and probe 2 is the ATAPI DVD at 0x170. Then run the upstream VM-installer answer string through a User task, with no hand-typed prompts: `CTask *st=User;XTalk(st,"BootHDIns(67);\n\nB\n0x20000\nC\np1\nTp2\n\n\n\n");`. That gave Errs 0, Warns 0 and updated the partition boot record. Boot option 1 then reached the Adam prompt. DrvRep shows C and D as FAT32 on ATA 0x1F0 and T as ISO9660 on ATAPI 0x170 with the stpatch files (st14.png). Note that this build has no `Cls`: use `DocClear`. Next is step 3 below, the resident NVMe callback and L registration. Step 2 is done.
+
+**Earlier pause (superseded): failed IDE test boot.** No ongoing build or test. The last screenshot showed TempleStorage in the TempleOS debugger with a general protection fault during CD/DVD port setup. The kernel compiled with zero errors and warnings. Successful boot and FAT32 access remain unverified.
 
 ## Resume here
 

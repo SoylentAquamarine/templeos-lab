@@ -19,3 +19,4 @@ See [test procedure and screenshots](tools/nvme-test/README.md). The standalone 
 
 - Added an experimental block dispatch and FAT32 format path for a disposable clone. The kernel compiled without warnings or errors. IDE reboot stopped in the debugger during ATAPI setup. No FAT32 mount or file test has passed yet.
 - Added the [developer checkpoint](docs/NVME_HANDOFF.md), build and fault screenshots, and a separate reusable reset guide. Model selection now comes first.
+- Recovered the IDE boot on TempleStorage. The fault came from an empty CD/DVD port answer at install time. Booted stock drive D, reinstalled C with the upstream VM-installer answers through XTalk (probe 1 HD, probe 2 DVD) with 0 errors and 0 warnings. The patched kernel now boots from C, and C, D and T mount correctly ([screenshot](tools/nvme-test/st14.png)).
