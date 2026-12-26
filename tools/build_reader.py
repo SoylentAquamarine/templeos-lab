@@ -83,6 +83,7 @@ with tempfile.TemporaryDirectory() as folder:
         home.mkdir()
         (home / "Classic.HC").write_text(compiled_code, encoding="ascii", newline="\n")
         shutil.copy2(source / "desktop/Once.HC", home / "Once.HC")
+        shutil.copy2(source / "desktop/BootLog.HC", home / "BootLog.HC")
     if args.extra:
         for file in args.extra.iterdir():
             if file.is_file():

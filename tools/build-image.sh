@@ -52,6 +52,7 @@ for D in C D; do
     printf '%s' "CopyTree(\"T:/$d\",\"$D:/Home/$d\");" | type_line 6
   done
   printf '%s' "Copy(\"T:/Home/Classic.HC\",\"$D:/Home/Classic.HC\");" | type_line 4
+  printf '%s' "Copy(\"T:/Home/BootLog.HC\",\"$D:/Home/BootLog.HC\");" | type_line 4
 done
 
 [ "${STOP:-}" = 4 ] && { echo "stopped after step 4"; exit 0; }
