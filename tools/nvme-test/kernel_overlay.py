@@ -177,7 +177,7 @@ CBGR48 efi_bgr[COLORS_NUM];
 
 U0 EfiFbInit()
 {
-  CEfiFb *f=mem_boot_base(I64)+offset(CKernel.mem_E820)-sizeof(CBinFile)+
+  CEfiFb *f=(mem_boot_base&0xFFFFFFFF)+offset(CKernel.mem_E820)-sizeof(CBinFile)+
 	46*sizeof(CMemE820);
   I64 sx,sy;
   if (f->sig!='TEFI' || f->width<GR_WIDTH || f->height<GR_HEIGHT) return;
@@ -276,7 +276,7 @@ Bool RawEfiInit()
   if (raw_efi_state) return raw_efi_state==1;
   if (!dev.uncached_alias) return FALSE;
   raw_efi_state=2;
-  f=mem_boot_base(I64)+offset(CKernel.mem_E820)-sizeof(CBinFile)+
+  f=(mem_boot_base&0xFFFFFFFF)+offset(CKernel.mem_E820)-sizeof(CBinFile)+
 	46*sizeof(CMemE820);
   if (f[0]!='TEFI') return FALSE;
   w=f[4]; h=f[5]; raw_efi_pitch=f[6]*4;
