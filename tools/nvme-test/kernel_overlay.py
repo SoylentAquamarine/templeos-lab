@@ -75,8 +75,37 @@ if DIAG:
     k=k.replace(old,tone)
     (out/'KStart16.HC').write_text(k,encoding='latin1')
 (out/'DskNVMe.HC').write_bytes((Path(__file__).parent/'DskNVMe.HC').read_bytes())
+# Upstream bug: on machines with more than 4 GB, BlkPoolsInit gives the code heap
+# 16 MB..2 GB as one block without checking E820. Real PCs (HP EliteDesk 705 G4) have
+# ACPI/reserved holes and end low RAM at 1.5 GB, so the kernel writes into non-RAM and
+# dies in LoadKernel. Build the code heap from E820 usable ranges instead.
+bp=(base.parent/'Mem'/'BlkPool.HC').read_text(encoding='latin1')
+old_bp="""  i=code_heap_limit-SYS_16MEG_AREA_LIMIT; //See $LK,"RLf_16MEG_SYS_CODE_BP",A="FF:::/Kernel/Mem/PageTables.HC,RLf_16MEG_SYS_CODE_BP"$
+  BlkPoolAdd(sys_code_bp,SYS_16MEG_AREA_LIMIT,i>>MEM_PAG_BITS);
+  mem_heap_limit=i+SYS_16MEG_AREA_LIMIT-1;
+"""
+new_bp="""  mem_heap_limit=code_heap_limit-1;
+  if (!m20->type)
+    BlkPoolAdd(sys_code_bp,SYS_16MEG_AREA_LIMIT,
+	  (code_heap_limit-SYS_16MEG_AREA_LIMIT)>>MEM_PAG_BITS);
+  else
+    for (i=0;m20[i].type;i++)
+      if (m20[i].type==1) {//E820 usable only
+	lo=m20[i].base;
+	hi=m20[i].base+m20[i].len;
+	if (lo<SYS_16MEG_AREA_LIMIT) lo=SYS_16MEG_AREA_LIMIT;
+	if (hi>code_heap_limit) hi=code_heap_limit;
+	lo=(lo+MEM_PAG_SIZE-1)&~(MEM_PAG_SIZE-1);
+	hi&=~(MEM_PAG_SIZE-1);
+	if (lo<hi)
+	  BlkPoolAdd(sys_code_bp,lo,(hi-lo)>>MEM_PAG_BITS);
+      }
+"""
+assert bp.count(old_bp)==1
+(out/'BlkPool.HC').write_text(bp.replace(old_bp,new_bp),encoding='latin1')
 files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe']
 stage=''.join(f'Copy("T:/{n}.HC","%C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files)
+stage+='Copy("T:/BlkPool.HC","%C:/Kernel/Mem/BlkPool.HC.Z");\n'
 if DIAG: stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\nCopy("T:/KStart16.HC","%C:/Kernel/KStart16.HC.Z");\n'
 for d in 'CD':
     (out/f'Stage{d}.HC').write_text(stage.replace('%C',d))
