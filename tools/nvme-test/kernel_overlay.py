@@ -42,7 +42,7 @@ patch('MakeBlkDev',('#include "DskAddDev"','#include "DskNVMe"\n#include "DskAdd
 patch('DskAddDev',('''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };''','''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };
-  if (sys_boot_mode!=3)
+  if (*(U8 *)0x4F0!=3)
     NVKMountAll;'''))
 import os
 DIAG=os.environ.get('DIAG')=='1'
@@ -130,22 +130,19 @@ fix('Adam/Opt/Boot/BootMHDIns.HC',[(r"""      j=0;
 	}
       }
       CatPrint(menu_ptr,"\n\rSelection:");""",r"""      //1 and 2 boot C (desktop, command line), 3 boots D (safe mode kernel).
-      //BootMHD2 leaves the digit at 0000:04F0 for the kernel (sys_boot_mode).
+      //BootMHD2 leaves the digit at 0000:04F0 for the kernel (*(U8 *)0x4F0).
       _q[1]=Let2Drv('C')->drv_offset;
       _q[2]=_q[1];
       _q[3]=Let2Drv('D')->drv_offset;
       CatPrint(menu_ptr,"1. Standard desktop\n\r2. Command line\n\r"
 	    "3. Safe mode\n\r\n\rSelection:");""")])
 fix('Kernel/KStart16.HC',[
- ('CORE0_16BIT_INIT::\n','SYS_BOOT_MODE::\t\tDU32\t0; //Menu digit: 1 desktop, 2 command line, 3 safe\nCORE0_16BIT_INIT::\n'),
- ('\tMOV\tAX,(BOOT_RAM_LIMIT-BOOT_STK_SIZE)/16\n','\tMOV\tAX,0x0300 //Stack in low memory, clear of the BIOS EBDA\n'),
- ('@@05:\tSTI\n\tMOV\tAX,CS\n\tMOV\tDS,AX\n','@@05:\tSTI\n\tMOV\tAX,CS\n\tMOV\tDS,AX\n\tPUSH\tDS\n\tXOR\tAX,AX\n\tMOV\tDS,AX\n\tMOV\tAL,U8 [0x4F0]\n\tPOP\tDS\n\tMOV\tU8 [SYS_BOOT_MODE],AL\n')])
-fix('Kernel/KernelB.HH',[('_extern SYS_BOOT_SRC U32 sys_boot_src;\n','_extern SYS_BOOT_SRC U32 sys_boot_src;\npublic _extern SYS_BOOT_MODE U32 sys_boot_mode;\n')])
+ ('\tMOV\tAX,(BOOT_RAM_LIMIT-BOOT_STK_SIZE)/16\n','\tMOV\tAX,0x0300 //Stack in low memory, clear of the BIOS EBDA\n')])
 if DIAG:
     t=(out/'DskAddDev.HC').read_text(encoding='latin1')
-    old='  if (sys_boot_mode!=3)\n    NVKMountAll;\n'
+    old='  if (*(U8 *)0x4F0!=3)\n    NVKMountAll;\n'
     assert t.count(old)==1
-    t=t.replace(old,'  if (sys_boot_mode!=3) {\n    DiagBeeps(7);\n    if (NVKMountAll)\n      DiagBeeps(8);\n    else\n      DiagBeeps(1,220,1500);\n  }\n',1)
+    t=t.replace(old,'  if (*(U8 *)0x4F0!=3) {\n    DiagBeeps(7);\n    if (NVKMountAll)\n      DiagBeeps(8);\n    else\n      DiagBeeps(1,220,1500);\n  }\n',1)
     (out/'DskAddDev.HC').write_text(t,encoding='latin1')
     k=(base.parent/'KMain.HC').read_text(encoding='latin1')
     for old,new in [('  SysGlblsInit;\n','  DiagBeeps(1);\n  SysGlblsInit;\n'),
@@ -192,7 +189,7 @@ cap_new="""  total=BIOSTotalMem;
 	  m20[i].base+m20[i].len>SYS_16MEG_AREA_LIMIT &&
 	  m20[i].base+m20[i].len<total)
       total=m20[i].base+m20[i].len;
-  if (sys_boot_mode==3) {
+  if (*(U8 *)0x4F0==3) {
     if (total>0x8000000) total=0x8000000;
   } else if (total>0x20000000)
     total=0x20000000;
@@ -221,7 +218,7 @@ assert bp.count(old_bp)==1
 files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe']
 stage=''.join(f'Copy("T:/{n}.HC","%C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files)
 stage+='Copy("T:/BlkPool.HC","%C:/Kernel/Mem/BlkPool.HC.Z");\n'
-stage+='Copy("T:/KStart16.HC","%C:/Kernel/KStart16.HC.Z");\nCopy("T:/KernelB.HH","%C:/Kernel/KernelB.HH.Z");\n'
+stage+='Copy("T:/KStart16.HC","%C:/Kernel/KStart16.HC.Z");\n'
 stage+=''.join(f'Copy("T:/{n}.HC","%C:/Adam/Opt/Boot/{n}.HC.Z");\n' for n in ['BootMHD','BootMHD2','BootHD','BootMHDIns'])
 if DIAG: stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
 for d in 'CD':

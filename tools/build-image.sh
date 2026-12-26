@@ -54,6 +54,8 @@ for D in C D; do
   printf '%s' "Copy(\"T:/Home/Classic.HC\",\"$D:/Home/Classic.HC\");" | type_line 4
 done
 
+[ "${STOP:-}" = 4 ] && { echo "stopped after step 4"; exit 0; }
+
 echo "== 5. kernels: C standard (graphics, all CPUs), D safe (text, 1 CPU); boot menu"
 printf '%s' 'DocClear;#include "T:/BuildC"' | type_line 110
 cp "$OUT/last.png" "$OUT/kernel-C.png"

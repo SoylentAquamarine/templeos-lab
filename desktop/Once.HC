@@ -1,6 +1,6 @@
 OnceExe;
-//sys_boot_mode is the boot menu digit (BootMHD2 -> KStart16).
-switch (sys_boot_mode) {
+//Boot menu digit, left at 0000:04F0 by BootMHD2.
+switch (*(U8 *)0x4F0) {
   case 2:
     "\nCommand line mode. Drivers are not loaded.\n"
 	  "Type Help; for help.\n";
