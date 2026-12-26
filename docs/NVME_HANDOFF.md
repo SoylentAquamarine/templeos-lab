@@ -1,0 +1,89 @@
+# NVMe project checkpoint for the next developer ? 25 December 2026, 19:54 Eastern
+
+**Paused at a failed IDE test boot.** No ongoing build or test. The last screenshot showed TempleStorage in the TempleOS debugger with a general protection fault during CD/DVD port setup. The kernel compiled with zero errors and warnings. Successful boot and FAT32 access remain unverified.
+
+## Resume here
+
+1. Check the current state of TempleStorage on linuxbox and inspect its screenshot. Only this isolated VM is for kernel testing. Its system.vdi is a disposable IDE clone and scratch.vdi is a separate 128 MiB NVMe disk. Confirm both attachments by name before any writes. Leave TempleClassic, TempleDrivers, TempleNet, TempleOS and the physical HP disk alone.
+2. Check the IDE configuration generated during BootHDIns on the clone. The installer listed hard disk 1 and secondary ATAPI DVD 2. The captured setup showed an empty DVD port response. Suspect mistimed keyboard input, cause unconfirmed. Recover via the alternate IDE partition if verified or use another disposable base copy. Repeat configuration one prompt at a time. Verify C and T and a clean IDE reboot before testing storage. Do not attempt NVMe boot.
+3. Review tools/nvme-test/kernel_overlay.py. It generates four replacement kernel files from upstream and Stage.HC. Runtime files are under ~/Projects/templeos on linuxbox, including stpatch.iso. The experiment adds device type 6, dispatch via a callback in the unused RAM disk field and a FAT32 formatter branch. The resident callback and drive registration are still missing. Never format L until it is positively mapped to the disposable namespace. Check slot collisions, callback lifetime, bounds, DMA and failure cleanup.
+4. Adapt the polled queue prototype to persistent block I/O. Read BAR0 for the actual VM. TempleStorage reported 0xF0408000 while TempleDrivers used 0xF0808000. Check multi-sector and out-of-range requests, timeout handling and flush. Register L, format and mount FAT32 on scratch only. Verify file creation, growth, copy, rename, delete, cold restart persistence, disk checking and defragmentation support. Record exact results and limitations.
+
+## Evidence and limits
+
+[Raw I/O test](../tools/nvme-test/README.md) on TempleDrivers passed Identify, 40 reads, one patterned write, flush, comparison and zero restoration at LBA 131072. BAR2 explains the I/O port, BAR0 is the controller register address. The packaged driver remains probe-only. The raw test is not a mounted filesystem. See [build](../tools/nvme-test/st10.png) and [failed boot](../tools/nvme-test/st13.png). No remote push. Review destination before publishing local history.
+
+---
+
+## Archived pre-test checkpoint ? superseded by the results above
+
+# NVMe bring-up checkpoint
+
+Updated 25 December 2026.
+
+## Goal and scope
+
+Continue toward mounting the disposable NVMe test disk in TempleOS with verified reads and writes.
+Before treating it as bootable, verify the TempleOS disk tools that depend on the block layer,
+including disk checking and defragmentation. USB work is out of scope. Do not write to the HP's
+internal BC501 drive.
+
+## Worktree
+
+- Repository: `C:\ai\GitHub\templeos-lab`, local branch `main`.
+- Current changes are local and uncommitted: `ROADMAP.md`, `drivers/NVME.md`, `drivers/NVMe.HC`,
+  and new `boot/NVME_BOOT.md`.
+- `NVMe.HC` still only registers an NVMe PCI probe. The latest local edit expands BAR/PCI-command
+  reporting; it has not been successfully loaded and verified in TempleOS.
+- The local `origin` points at public `templeos-lab`; `classic` points at the private
+  `templeos-classic` repository. Do not push this incomplete work without reviewing the branch
+  destination and test results.
+
+## VM and host state
+
+- Remote Arch host: SSH alias `linuxbox`; project files are under `/home/steve/Projects/templeos`.
+- `TempleClassic` is the main Roku VM. It uses BIOS, boots from its original IDE disk, and has the
+  disposable blank `nvme-test.vdi` attached to an NVMe controller. It is now powered off. The
+  ACPI shutdown request did not complete within 24 seconds, so it was hard-powered off under the
+  user's earlier authorization. Its next start will boot from IDE as before.
+- `TempleDrivers` is powered off. A separate blank `nvme-dev.vdi` and the diagnostic data disc are
+  attached to that test VM.
+- `classic-boot.service` and `temple-view.service` are now stopped and inactive. The Roku feed is
+  intentionally quiesced, and the boot watcher cannot restart TempleClassic.
+- `TempleOS` and `TempleNet` were also running, but were not part of this NVMe session; leave them
+  alone.
+
+## Evidence collected
+
+- VirtualBox 7.2.8 host PCI report for `TempleClassic` NVMe function `00:0e.0`:
+  - MMIO range `f0808000-f080ffff`
+  - I/O range `d240-d247`
+  - MMIO range `f1000000-f17fffff`
+  - PCI command `0003`; bus mastering reported off
+- In the separate `TempleDrivers` VM, direct guest command
+  `PCIReadU32(0,14,0,16);` returned `0xF0808000` for BAR0. A separate direct read at config offset
+  `0x1C` returned `0xF1000000` for BAR3. These agree with the host-side ranges.
+- Earlier `NVMe.HC` output mislabeled `0xD240` as BAR0. Reconcile that old output against raw PCI
+  reads and the `HwBus` scan before any MMIO. Do not access the controller registers yet.
+- No NVMe controller initialization, Identify, namespace I/O, filesystem mount, format, or disk
+  writes have been completed. The test VDI contents remain untouched.
+- A prior test command through the custom desktop Terminal produced an undefined-extern error.
+  `TempleDrivers`' direct native prompt worked for simple PCI reads. Prefer that test VM for driver
+  bring-up, then validate the packaged result on `TempleClassic`.
+
+## Next steps
+
+1. Quiesce `TempleClassic`: stop its boot watcher and Roku view service, request ACPI shutdown,
+   verify poweroff, and hard-stop only if it does not respond.
+2. Reconcile the raw guest BAR values with `HwBus.HC`; confirm controller register BAR type and
+   address, memory decode, and DMA addressability before enabling MMIO or bus mastering.
+3. Implement bounded controller reset and polled admin queues; Identify the controller and
+   namespace without writing the test disk.
+4. Implement read-only single-LBA I/O and compare data from the blank VDI.
+5. Add write/flush/read-back tests on the disposable VDI only. Record exact LBAs, patterns,
+   timeouts, and test results.
+6. Integrate NVMe with TempleOS's block layer and drive mounting. Verify RedSea format/mount,
+   file read/write, disk checking, and defragmentation before any NVMe boot work.
+7. Only after the storage and filesystem path is reliable, return to the early boot chain. The
+   VirtualBox BIOS cannot directly boot its NVMe controller; the initial VM path needs a BIOS
+   bootstrap plus early kernel NVMe support.

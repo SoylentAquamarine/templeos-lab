@@ -1,3 +1,5 @@
+**Historical bring-up log.** See [current storage results and next task](../docs/NVME_HANDOFF.md). Raw I/O passed on a disposable VM. FAT32 integration is incomplete. Boot work is deferred.
+
 # NVMe support: bring-up log and plan
 
 Updated 25 December 2026.
@@ -15,8 +17,9 @@ The active TempleClassic VM is the test target; its original TempleOS disk remai
   on a new VirtualBox NVMe controller.
 - The existing IDE boot disk and DVD remain attached. The NVMe controller is not bootable.
 - This exercises controller discovery and later block I/O, not the HP's actual BC501 behavior.
-- The VM was power-cycled to add the controller. Its current guest still runs the prior image;
-  the new detector must be built and installed before TempleOS can claim the NVMe device.
+- The VM was power-cycled to add the controller. Its current display is back at the desktop.
+  The first in-guest probe previously claimed the emulated controller; a newer expanded BAR
+  report has not yet completed a valid in-guest run.
 
 ## Stage 0: PCI detection only — verified in the VM
 
@@ -35,27 +38,31 @@ NVMe PCI BAR0 0000D240 BAR1 00000000; probe only
 This confirms VirtualBox's device is enumerated and class-matched. It does **not** confirm that
 MMIO access or namespace reads/writes work. The existing IDE boot disk still boots normally.
 
-## Stages toward support
+Before any MMIO access, the PCI report must be reconciled. VirtualBox's host-side `debugvm info pci`
+currently lists the NVMe function at `00:0e.0`, with MMIO ranges `f0808000-f080ffff` and
+`f1000000-f17fffff`, plus an I/O range `d240-d247`. The earlier guest note called `d240` BAR0.
+The expanded guest report now prints all six raw BARs and the PCI command word, but a live run
+failed in the desktop Terminal before producing valid readings. Treat the guest BAR mapping as
+unverified; do not enable memory decoding, bus mastering, or touch controller registers yet.
 
-1. **Confirm PCI detection** in TempleClassic with the blank NVMe disk attached. Record the PCI
-   address, vendor/device IDs, class, and raw BAR values. Verify the original IDE boot still works.
-2. **Review the memory/DMA contract.** Confirm physical addressability, alignment, cache behavior,
-   and TempleOS allocator limits before any queue is given to hardware. Validate BAR type, size,
-   and range before mapping it.
-3. **Controller bring-up.** Add bounded waits and a polled admin queue; disable/reset the controller,
-   negotiate supported queue entry sizes, create admin queues, then issue Identify Controller and
-   Identify Namespace. Report model, namespace count, logical block size, and capacity.
-4. **Read-only block I/O.** Add a polled I/O queue and read selected LBAs from the disposable VM
-   disk. Compare known patterns and exercise timeout/error paths. Keep writes disabled initially.
-5. **Write tests.** Only on a disposable image, test bounded writes, flush, read-back, reset, and
+## Work order toward booting from NVMe
+
+1. **Validate the controller register window.** Run the expanded guest report, reconcile all six
+   raw BARs with VirtualBox's host view, and check BAR type, size, address, and decode state before
+   the first MMIO access.
+2. **Map the early boot chain.** See [NVME_BOOT.md](../boot/NVME_BOOT.md). The existing HolyC driver
+   is loaded too late to supply TempleOS's boot disk.
+3. **Initialize the controller safely.** Use bounded waits and polled admin queues; reset it,
+   negotiate queue entry sizes, and issue Identify Controller/Namespace. Report model, capacity,
+   logical block size, and supported transfer limits.
+4. **Read-only block I/O.** Read selected LBAs from the disposable VM disk and compare known
+   patterns. Exercise timeout/error paths; keep writes disabled.
+5. **Early boot and kernel integration.** Load the kernel from NVMe through a small legacy boot
+   stage, and make the kernel's block layer discover NVMe before it selects the system drive.
+6. **Write tests.** Only on the disposable VDI, test bounded writes, flush, read-back, reset, and
    repeated errors. Add guardrails against writing to the system disk by default.
-6. **System integration.** Design how NVMe namespaces become TempleOS `Drv` objects and how the
-   existing file system discovers partitions. Separately design boot: TempleOS currently boots via
-   legacy BIOS and has no NVMe BIOS service. A driver loaded after boot does not automatically make
-   NVMe a boot disk.
-7. **HP validation.** First boot from a known-good legacy-compatible medium. Detect the BC501 and
-   read Identify data only. Do not write to the HP disk until the backup is independently verified
-   and the user explicitly chooses an install target.
+7. **HP validation.** Read Identify data from the BC501 first. Do not write to the HP disk until
+   the backup is independently verified and the user explicitly chooses an install target.
 
 ## Current status / limits
 

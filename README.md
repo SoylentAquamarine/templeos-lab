@@ -1,3 +1,5 @@
+[Current NVMe checkpoint](docs/NVME_HANDOFF.md) | [Changelog](CHANGELOG.md) | [Reset procedure](docs/HANDOFF_PROCESS.md)
+
 # templeos-lab
 
 Reading the TempleOS source code, and running it in VirtualBox.
