@@ -47,18 +47,34 @@ import os
 DIAG=os.environ.get('DIAG')=='1'
 if DIAG:
     t=(out/'DskAddDev.HC').read_text(encoding='latin1')
-    t=t.replace('  NVKMountAll;\n','  NVKBeeps(1);\n  if (NVKMountAll)\n    NVKBeeps(2);\n  else {\n    Snd(40);\n    Busy(1500000);\n    Snd;\n    Busy(500000);\n  }\n',1)
+    t=t.replace('  NVKMountAll;\n','  DiagBeeps(7);\n  if (NVKMountAll)\n    DiagBeeps(8);\n  else\n    DiagBeeps(1,220,1500);\n',1)
     (out/'DskAddDev.HC').write_text(t,encoding='latin1')
     k=(base.parent/'KMain.HC').read_text(encoding='latin1')
-    a='  LBts(&sys_run_level,RLf_BLKDEV);\n'
-    b='  KbdMsInit;\n'
-    assert k.count(a)==1 and k.count(b)==1
-    k=k.replace(a,a+'  NVKBeeps(3);\n').replace(b,'  NVKBeeps(4);\n'+b)
+    for old,new in [('  SysGlblsInit;\n','  DiagBeeps(1);\n  SysGlblsInit;\n'),
+                    ('  UncachedAliasAlloc;\n','  UncachedAliasAlloc;\n  DiagBeeps(2);\n'),
+                    ('  SysGrInit;\n','  SysGrInit;\n  DiagBeeps(3);\n'),
+                    ('  IntInit1;\n','  IntInit1;\n  DiagBeeps(4);\n'),
+                    ('  IntsInit;\n','  IntsInit;\n  DiagBeeps(5);\n'),
+                    ('  BlkDevsInitAll;\n','  DiagBeeps(6);\n  BlkDevsInitAll;\n'),
+                    ('  LBts(&sys_run_level,RLf_BLKDEV);\n','  LBts(&sys_run_level,RLf_BLKDEV);\n  DiagBeeps(9);\n'),
+                    ('  KbdMsInit;\n','  DiagBeeps(10);\n  KbdMsInit;\n')]:
+        assert k.count(old)==1,old; k=k.replace(old,new)
     (out/'KMain.HC').write_text(k,encoding='latin1')
+    k=(base.parent/'KStart16.HC').read_text(encoding='latin1')
+    old='@@40:\n\tCLI\n'
+    assert k.count(old)==1
+    tone=('@@40:\n//DIAG: one long tone means the kernel 16-bit start ran.\n'
+      '\tMOV\tAL,0xB6\n\tOUT\t0x43,AL\n\tMOV\tAL,0x4C\n\tOUT\t0x42,AL\n\tMOV\tAL,0x05\n\tOUT\t0x42,AL\n'
+      '\tIN\tAL,0x61\n\tOR\tAL,3\n\tOUT\t0x61,AL\n\tMOV\tECX,700000\n'
+      '@@91:\tIN\tAL,0x80\n\tDEC\tECX\n\tJNZ\t@@91\n'
+      '\tIN\tAL,0x61\n\tAND\tAL,0xFC\n\tOUT\t0x61,AL\n\tMOV\tECX,700000\n'
+      '@@92:\tIN\tAL,0x80\n\tDEC\tECX\n\tJNZ\t@@92\n\tCLI\n')
+    k=k.replace(old,tone)
+    (out/'KStart16.HC').write_text(k,encoding='latin1')
 (out/'DskNVMe.HC').write_bytes((Path(__file__).parent/'DskNVMe.HC').read_bytes())
 files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe']
 stage=''.join(f'Copy("T:/{n}.HC","%C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files)
-if DIAG: stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
+if DIAG: stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\nCopy("T:/KStart16.HC","%C:/Kernel/KStart16.HC.Z");\n'
 for d in 'CD':
     (out/f'Stage{d}.HC').write_text(stage.replace('%C',d))
 

@@ -301,3 +301,25 @@ public U0 NVKBeeps(I64 n,I64 ona=74)
   }
   Busy(500000);
 }
+
+U0 DiagDelay(I64 ms)
+{//Port 0x80 reads take about 1 us each. Needs no timer.
+  I64 i;
+  for (i=0;i<ms*1000;i++)
+    InU8(0x80);
+}
+
+public U0 DiagBeeps(I64 n,I64 hz=880,I64 ms=150)
+{//Diagnostic boot stage code straight to the PC speaker: n beeps, then a pause.
+  I64 d=1193180/hz;
+  while (n-->0) {
+    OutU8(0x43,0xB6);
+    OutU8(0x42,d);
+    OutU8(0x42,d>>8);
+    OutU8(0x61,InU8(0x61)|3);
+    DiagDelay(ms);
+    OutU8(0x61,InU8(0x61)&~3);
+    DiagDelay(150);
+  }
+  DiagDelay(700);
+}
