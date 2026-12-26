@@ -1,0 +1,80 @@
+#!/bin/bash
+# Build the bootable TempleOS image from a clean main, in one pass.
+# Run from the repo root in Git Bash on the Windows host:
+#   tools/build-image.sh            # diagnostic HP kernels (beep ladder)
+#   DIAG=0 tools/build-image.sh     # plain kernels
+# Result: $OUT/templeos-<commit>.raw, then run tools/write-stick.ps1 elevated.
+# Uses linuxbox VMs: TempleStorage (build) and TempleHP (SATA+NVMe test).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+DIAG=${DIAG:-1}
+OUT=${OUT:-$HOME/templeos-images}
+R=Projects/templeos
+mkdir -p "$OUT"
+
+[ "$(git branch --show-current)" = main ] || { echo "not on main"; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "uncommitted changes: commit first"; exit 1; }
+REV=$(git rev-parse --short HEAD)
+echo "== building from main $REV (DIAG=$DIAG)"
+
+ssh() { command ssh -o BatchMode=yes linuxbox "$@"; }
+type_line() { # type_line WAIT  (line on stdin), screenshot to $OUT/last.png
+  ssh "sh ~/$R/tstype.sh $1" && command scp -q linuxbox:/tmp/tsx.png "$OUT/last.png"
+}
+
+echo "== 1. desktop + drivers + network disc"
+command scp -q linuxbox:$R/upstream/Doc/Welcome.DD "$OUT/Welcome.DD"
+python tools/build_reader.py C:/Windows/Fonts/arial.ttf "$OUT/Welcome.DD" "$OUT/main.ISO" \
+  --bold C:/Windows/Fonts/arialbd.ttf --main-source .
+
+echo "== 2. kernel overlay disc"
+command scp -q tools/tstype.sh tools/nvme-test/kernel_overlay.py tools/nvme-test/DskNVMe.HC "$OUT/main.ISO" linuxbox:$R/
+ssh "cd ~/$R && rm -rf ovl && DIAG=$DIAG python3 kernel_overlay.py upstream ovl >/dev/null && python3 redsea_iso.py build ovl.ISO ovl >/dev/null"
+
+echo "== 3. boot TempleStorage, stage overlay"
+ssh "VBoxManage controlvm TempleHP poweroff >/dev/null 2>&1; VBoxManage controlvm TempleStorage poweroff >/dev/null 2>&1; sleep 3
+VBoxManage storageattach TempleStorage --storagectl IDE --port 1 --device 0 --type dvddrive --medium ~/$R/ovl.ISO
+VBoxManage startvm TempleStorage --type headless >/dev/null; sleep 6
+VBoxManage controlvm TempleStorage keyboardputstring 1; sleep 70
+VBoxManage controlvm TempleStorage keyboardputscancode 01 81; sleep 2"
+printf '%s' 'DocClear;DskChg(84);#include "T:/StageC"' | type_line 6
+printf '%s' '#include "T:/StageD"' | type_line 6
+
+echo "== 4. install desktop, drivers, network on C and D"
+ssh "VBoxManage storageattach TempleStorage --storagectl IDE --port 1 --device 0 --type dvddrive --medium ~/$R/main.ISO"
+sleep 3
+for D in C D; do
+  for d in Drivers Settings Net Help; do
+    printf '%s' "CopyTree(\"T:/$d\",\"$D:/Home/$d\");" | type_line 6
+  done
+  printf '%s' "Copy(\"T:/Home/Classic.HC\",\"$D:/Home/Classic.HC\");" | type_line 4
+  printf '%s' "Copy(\"T:/Home/Once.HC\",\"$D:/Home/Once.HC.Z\");" | type_line 4
+done
+
+echo "== 5. compile kernels: C graphics, D text mode"
+printf '%s' 'DocClear;CTask *st=User;XTalk(st,"BootHDIns(67);\n\nB\n0x20000\nC\np1\nTp2\n\n\n\n");' | type_line 100
+cp "$OUT/last.png" "$OUT/kernel-C.png"
+printf '%s' 'DocClear;CTask *st2=User;XTalk(st2,"BootHDIns(68);\n\nB\n0x20000\nC\np1\nTp2\n\n\nTextMode\n\n");' | type_line 100
+cp "$OUT/last.png" "$OUT/kernel-D.png"
+
+echo "== 6. reboot check: desktop must come up"
+ssh "V=TempleStorage; VBoxManage controlvm \$V reset; sleep 6; VBoxManage controlvm \$V keyboardputstring 1; sleep 75; VBoxManage controlvm \$V screenshotpng /tmp/desk.png"
+command scp -q linuxbox:/tmp/desk.png "$OUT/desktop.png"
+
+echo "== 7. export image"
+ssh "cd ~/$R; VBoxManage controlvm TempleStorage poweroff >/dev/null 2>&1; sleep 3; rm -f img.raw
+VBoxManage clonemedium disk vm/TempleStorage/system.vdi ~/$R/img.raw --format RAW >/dev/null 2>&1; sha256sum img.raw" | tee "$OUT/templeos-$REV.sha256"
+
+echo "== 8. boot test in TempleHP (no IDE, SATA + NVMe like the HP)"
+ssh "cd ~/$R; V=TempleHP; VBoxManage storageattach \$V --storagectl SATA --port 0 --device 0 --medium none
+VBoxManage closemedium disk vm/TempleHP/key.vdi --delete >/dev/null 2>&1
+VBoxManage convertfromraw img.raw vm/TempleHP/key.vdi --format VDI >/dev/null
+VBoxManage storageattach \$V --storagectl SATA --port 0 --device 0 --type hdd --medium ~/$R/vm/TempleHP/key.vdi
+VBoxManage startvm \$V --type headless >/dev/null; sleep 6; VBoxManage controlvm \$V keyboardputstring 1; sleep 75
+VBoxManage controlvm \$V screenshotpng /tmp/hp.png; VBoxManage controlvm \$V poweroff" >/dev/null 2>&1
+command scp -q linuxbox:/tmp/hp.png "$OUT/templehp.png"
+
+echo "== 9. download"
+ssh "cd ~/$R && gzip -1 -c img.raw" | python -c "import gzip,shutil,sys;shutil.copyfileobj(gzip.GzipFile(fileobj=sys.stdin.buffer),open(sys.argv[1],'wb'),16<<20)" "$OUT/templeos-$REV.raw"
+python -c "import hashlib,sys;h=hashlib.sha256();f=open(sys.argv[1],'rb');[h.update(b) for b in iter(lambda:f.read(16<<20),b'')];print(h.hexdigest())" "$OUT/templeos-$REV.raw"
+echo "== done: $OUT/templeos-$REV.raw  (check kernel-C/D.png, desktop.png, templehp.png)"
