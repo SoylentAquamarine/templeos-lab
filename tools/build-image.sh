@@ -1,13 +1,13 @@
 #!/bin/bash
 # Build the bootable TempleOS image from a clean main, in one pass.
 # Run from the repo root in Git Bash on the Windows host:
-#   tools/build-image.sh            # diagnostic HP kernels (beep ladder)
-#   DIAG=0 tools/build-image.sh     # plain kernels
+#   tools/build-image.sh            # plain kernels (no beeps)
+#   DIAG=1 tools/build-image.sh     # diagnostic HP kernels (beep ladder)
 # Result: $OUT/templeos-<commit>.raw, then run tools/write-stick.ps1 elevated.
 # Uses linuxbox VMs: TempleStorage (build) and TempleHP (SATA+NVMe test).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-DIAG=${DIAG:-1}
+DIAG=${DIAG:-0}
 OUT=${OUT:-$HOME/templeos-images}
 R=Projects/templeos
 mkdir -p "$OUT"
