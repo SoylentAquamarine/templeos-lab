@@ -38,12 +38,13 @@ s=s.replace('Bool res=TRUE,unlock;', 'Bool res=TRUE,unlock;\n  Bool (*nv_cb)(U8 
 a,b,c=s.split('case BDT_RAM:')
 (out/'DskBlk.HC').write_text(a+dispatch('FALSE')+b+dispatch('TRUE')+c,encoding='latin1')
 patch('DskFmt',('case BDT_ATA:',"case BDT_NVME: return type==FSt_FAT32;\n    case BDT_ATA:"),('if (dv->bd->type==BDT_ATA)', 'if (dv->bd->type==BDT_ATA || dv->bd->type==BDT_NVME)'))
-patch('MakeBlkDev',('#include "DskAddDev"','#include "DskNVMe"\n#include "DskAddDev"'))
+patch('MakeBlkDev',('#include "DskAddDev"','#include "DskNVMe"\n#include "DskUsb"\n#include "DskAddDev"'))
 patch('DskAddDev',('''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };''','''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };
-  if (*0x4F0(U8 *)!=3)
-    NVKMountAll;'''))
+  if (sys_boot_blk!=3)
+    NVKMountAll;
+  UsbMountAll;'''))
 import os
 DIAG=os.environ.get('DIAG')=='1'
 
@@ -65,9 +66,15 @@ def lowloc(name,seg):
             '#define '+name+'\t'+seg+' //Low memory, clear of the BIOS EBDA')
 fix('Adam/Opt/Boot/BootMHD.HC',[lowloc('BOOT_HIGH_LOC_MHD','0x0060')])
 fix('Adam/Opt/Boot/BootMHD2.HC',[lowloc('BOOT_HIGH_LOC_MHD2','0x0100'),
- ('\tAND\tEAX,7\n','\tAND\tEAX,7\n\tPUSH\tDS\t//Boot mode for the kernel at 0000:04F0\n\tXOR\tBX,BX\n\tMOV\tDS,BX\n\tMOV\tU8 [0x4F0],AL\n\tPOP\tDS\n')])
+ ('BMHD2_PAGE:\t\tDU8\t0;\n','BMHD2_PAGE:\t\tDU8\t0;\nBMHD2_SEL:\t\tDU8\t0;\n'),
+ ('\tAND\tEAX,7\n','\tAND\tEAX,7\n\tMOV\tU8 [BMHD2_SEL-BMHD2_START],AL\n'),
+ # The menu digit rides in byte 0x41 (unused BPB byte) of the BootHD sector
+ # just read, then in EBX to the kernel's sys_boot_blk. BIOS memory such as
+ # 0000:04F0 is not safe on the HP.
+ ('\tINT\t0x13\n\n\tPOP\tEBP\n','\tINT\t0x13\n\tMOV\tAX,U16 [BMHD2_DAP_BUF+2-BMHD2_START]\n\tMOV\tES,AX\n\tMOV\tAL,U8 [BMHD2_SEL-BMHD2_START]\n\tMOV\tU8 ES:[0x41],AL\n\n\tPOP\tEBP\n')])
 fix('Adam/Opt/Boot/BootHD.HC',[lowloc('BOOT_HIGH_LOC_HD','0x0200'),
  ('BHD_BIOS_DRV_NUM: DU8\t0;\n','BHD_BIOS_DRV_NUM: DU8\t0;\nBHD_TRIES:\tDU8\t0;\n'),
+ ('\tXOR\tEBX,EBX\n\tMOV\tEAX,BOOT_SRC_HARDDRV','\tXOR\tEBX,EBX\n\tMOV\tBL,U8 [0x41] //Boot menu choice, becomes sys_boot_blk\n\tMOV\tEAX,BOOT_SRC_HARDDRV'),
  ("""//READ BLK
 	PUSH	ES	//Buf seg
 	MOV	AX,ES
@@ -130,19 +137,22 @@ fix('Adam/Opt/Boot/BootMHDIns.HC',[(r"""      j=0;
 	}
       }
       CatPrint(menu_ptr,"\n\rSelection:");""",r"""      //1 and 2 boot C (desktop, command line), 3 boots D (safe mode kernel).
-      //BootMHD2 leaves the digit at 0000:04F0 for the kernel (*0x4F0(U8 *)).
+      //BootMHD2 passes the digit to the kernel as sys_boot_blk.
       _q[1]=Let2Drv('C')->drv_offset;
       _q[2]=_q[1];
       _q[3]=Let2Drv('D')->drv_offset;
       CatPrint(menu_ptr,"1. Standard desktop\n\r2. Command line\n\r"
 	    "3. Safe mode\n\r\n\rSelection:");""")])
+fix('Kernel/SerialDev/Mouse.HC',[
+ ('U0 KbdMsHndlr(Bool poll_kbd,Bool poll_ms)\n{\n','U0 (*usb_poll_fp)()=NULL; //Set by DskUsb\nU0 KbdMsHndlr(Bool poll_kbd,Bool poll_ms)\n{\n  if (usb_poll_fp) (*usb_poll_fp)();\n'),
+ ('    if (poll_kbd)\n','    if (poll_kbd && InU8(KBD_CTRL)!=0xFF) //No 8042 once USB is ours\n')])
 fix('Kernel/KStart16.HC',[
  ('\tMOV\tAX,(BOOT_RAM_LIMIT-BOOT_STK_SIZE)/16\n','\tMOV\tAX,0x0300 //Stack in low memory, clear of the BIOS EBDA\n')])
 if DIAG:
     t=(out/'DskAddDev.HC').read_text(encoding='latin1')
-    old='  if (*0x4F0(U8 *)!=3)\n    NVKMountAll;\n'
+    old='  if (sys_boot_blk!=3)\n    NVKMountAll;\n'
     assert t.count(old)==1
-    t=t.replace(old,'  if (*0x4F0(U8 *)!=3) {\n    DiagBeeps(7);\n    if (NVKMountAll)\n      DiagBeeps(8);\n    else\n      DiagBeeps(1,220,1500);\n  }\n',1)
+    t=t.replace(old,'  if (sys_boot_blk!=3) {\n    DiagBeeps(7);\n    if (NVKMountAll)\n      DiagBeeps(8);\n    else\n      DiagBeeps(1,220,1500);\n  }\n',1)
     (out/'DskAddDev.HC').write_text(t,encoding='latin1')
     k=(base.parent/'KMain.HC').read_text(encoding='latin1')
     for old,new in [('  SysGlblsInit;\n','  DiagBeeps(1);\n  SysGlblsInit;\n'),
@@ -170,6 +180,7 @@ if DIAG:
     k=k.replace(old,tone)
     (out/'KStart16.HC').write_text(k,encoding='latin1')
 (out/'DskNVMe.HC').write_bytes((Path(__file__).parent/'DskNVMe.HC').read_bytes())
+(out/'DskUsb.HC').write_bytes((Path(__file__).parent/'DskUsb.HC').read_bytes())
 # Upstream bug: on machines with more than 4 GB, BlkPoolsInit gives the code heap
 # 16 MB..2 GB as one block without checking E820. Real PCs (HP EliteDesk 705 G4) have
 # ACPI/reserved holes and end low RAM at 1.5 GB, so the kernel writes into non-RAM and
@@ -189,7 +200,7 @@ cap_new="""  total=BIOSTotalMem;
 	  m20[i].base+m20[i].len>SYS_16MEG_AREA_LIMIT &&
 	  m20[i].base+m20[i].len<total)
       total=m20[i].base+m20[i].len;
-  if (*0x4F0(U8 *)==3) {
+  if (sys_boot_blk==3) {
     if (total>0x8000000) total=0x8000000;
   } else if (total>0x20000000)
     total=0x20000000;
@@ -215,10 +226,11 @@ new_bp="""  mem_heap_limit=code_heap_limit-1;
 """
 assert bp.count(old_bp)==1
 (out/'BlkPool.HC').write_text(bp.replace(old_bp,new_bp),encoding='latin1')
-files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe']
+files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe','DskUsb']
 stage=''.join(f'Copy("T:/{n}.HC","%C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files)
 stage+='Copy("T:/BlkPool.HC","%C:/Kernel/Mem/BlkPool.HC.Z");\n'
 stage+='Copy("T:/KStart16.HC","%C:/Kernel/KStart16.HC.Z");\n'
+stage+='Copy("T:/Mouse.HC","%C:/Kernel/SerialDev/Mouse.HC.Z");\n'
 stage+=''.join(f'Copy("T:/{n}.HC","%C:/Adam/Opt/Boot/{n}.HC.Z");\n' for n in ['BootMHD','BootMHD2','BootHD','BootMHDIns'])
 if DIAG: stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
 for d in 'CD':

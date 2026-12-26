@@ -1,6 +1,6 @@
 OnceExe;
-//Boot menu digit, left at 0000:04F0 by BootMHD2.
-switch (*0x4F0(U8 *)) {
+//Boot menu digit, passed by BootMHD2/BootHD in sys_boot_blk.
+switch (sys_boot_blk) {
   case 2:
     "\nCommand line mode. Drivers are not loaded.\n"
 	  "Type Help; for help.\n";
