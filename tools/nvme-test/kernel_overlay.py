@@ -226,4 +226,11 @@ stage+=''.join(f'Copy("T:/{n}.HC","%C:/Adam/Opt/Boot/{n}.HC.Z");\n' for n in ['B
 if DIAG: stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
 for d in 'CD':
     (out/f'Stage{d}.HC').write_text(stage.replace('%C',d))
+# Build scripts on the disc (typed lines can drop characters). Each runs the
+# installers in a fresh User task with the new boot loaders included there,
+# so Adam keeps its own copies and nothing needs a reboot.
+MB='#include \\"::/Adam/Opt/Boot/MakeBoot\\";\\n'
+(out/'BuildC.HC').write_text('CTask *bc=User;\nXTalk(bc,"'+MB+'BootHDIns(\'C\');\\n\\nB\\n0x20000\\nC\\np1\\nTp2\\n\\n\\n\\n");\n')
+(out/'BuildD.HC').write_text('CTask *bd2=User;\nXTalk(bd2,"'+MB+'BootHDIns(\'D\');\\n\\nB\\n0x20000\\nC\\np1\\nTp2\\n\\n\\nTextMode\\nNoMP\\n\\n");\n')
+(out/'BuildMenu.HC').write_text('CTask *bm=User;\nXTalk(bm,"'+MB+'BootMHDIns(\'C\');\\n");\n')
 

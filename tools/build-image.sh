@@ -33,12 +33,16 @@ python tools/build_reader.py C:/Windows/Fonts/arial.ttf "$OUT/Welcome.DD" "$OUT/
   --bold C:/Windows/Fonts/arialbd.ttf --main-source . --extra "$OUT/ovl"
 command scp -q "$OUT/main.ISO" linuxbox:$R/main.ISO
 
-echo "== 3. boot TempleStorage, stage overlay"
-ssh "VBoxManage controlvm TempleHP poweroff >/dev/null 2>&1; VBoxManage controlvm TempleStorage poweroff >/dev/null 2>&1; sleep 3
+echo "== 3. restore build disk from baseline, boot, stage overlay"
+ssh "cd ~/$R; VBoxManage controlvm TempleHP poweroff >/dev/null 2>&1; VBoxManage controlvm TempleStorage poweroff >/dev/null 2>&1; sleep 3
+VBoxManage storageattach TempleStorage --storagectl IDE --port 0 --device 0 --medium none
+VBoxManage closemedium disk vm/TempleStorage/system.vdi --delete >/dev/null 2>&1
+VBoxManage convertfromraw baseline.raw vm/TempleStorage/system.vdi --format VDI >/dev/null
+VBoxManage storageattach TempleStorage --storagectl IDE --port 0 --device 0 --type hdd --medium ~/$R/vm/TempleStorage/system.vdi
 VBoxManage storageattach TempleStorage --storagectl IDE --port 1 --device 0 --type dvddrive --medium ~/$R/main.ISO
 VBoxManage startvm TempleStorage --type headless >/dev/null; sleep 6
 VBoxManage controlvm TempleStorage keyboardputstring 1; sleep 70
-VBoxManage controlvm TempleStorage keyboardputscancode 01 81; sleep 2"
+VBoxManage controlvm TempleStorage keyboardputstring n; sleep 2"
 printf '%s' 'DocClear;DskChg(84);#include "T:/StageC"' | type_line 6
 printf '%s' '#include "T:/StageD"' | type_line 6
 
@@ -50,16 +54,12 @@ for D in C D; do
   printf '%s' "Copy(\"T:/Home/Classic.HC\",\"$D:/Home/Classic.HC\");" | type_line 4
 done
 
-echo "== 5. reboot so Adam compiles the new boot loaders"
-ssh "V=TempleStorage; VBoxManage controlvm \$V reset; sleep 6; VBoxManage controlvm \$V keyboardputstring 1; sleep 80
-VBoxManage controlvm \$V keyboardputscancode 01 81; sleep 3"
-
-echo "== 6. kernels: C standard (graphics, all CPUs), D safe (text, 1 CPU); boot menu"
-printf '%s' 'DocClear;CTask *st=User;XTalk(st,"BootHDIns(67);\n\nB\n0x20000\nC\np1\nTp2\n\n\n\n");' | type_line 100
+echo "== 5. kernels: C standard (graphics, all CPUs), D safe (text, 1 CPU); boot menu"
+printf '%s' 'DocClear;#include "T:/BuildC"' | type_line 110
 cp "$OUT/last.png" "$OUT/kernel-C.png"
-printf '%s' 'DocClear;CTask *st2=User;XTalk(st2,"BootHDIns(68);\n\nB\n0x20000\nC\np1\nTp2\n\n\nTextMode\nNoMP\n\n");' | type_line 100
+printf '%s' 'DocClear;#include "T:/BuildD"' | type_line 110
 cp "$OUT/last.png" "$OUT/kernel-D.png"
-printf '%s' 'DocClear;BootMHDIns(67);' | type_line 8
+printf '%s' 'DocClear;#include "T:/BuildMenu"' | type_line 25
 cp "$OUT/last.png" "$OUT/menu-ins.png"
 for D in C D; do
   printf '%s' "Copy(\"T:/Home/Once.HC\",\"$D:/Home/Once.HC.Z\");" | type_line 4
