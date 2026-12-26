@@ -175,6 +175,8 @@ public I64 efi_scale=1,efi_x0=0,efi_y0=0;
 U32 efi_pal[COLORS_NUM];
 CBGR48 efi_bgr[COLORS_NUM];
 
+extern U8 *MmioMap(I64 phys,I64 size); //Kernel, DskNVMe.HC
+
 U0 EfiFbInit()
 {
   CEfiFb *f=(mem_boot_base&0xFFFFFFFF)+offset(CKernel.mem_E820)-sizeof(CBinFile)+
@@ -187,7 +189,8 @@ U0 EfiFbInit()
   if (sy<efi_scale) efi_scale=sy;
   efi_x0=(f->width-GR_WIDTH*efi_scale)/2;
   efi_y0=(f->height-GR_HEIGHT*efi_scale)/2;
-  if (!(efi_fb_base=MmioMap(f->fb(I64),f->pitch*f->height*4))) return;
+  efi_fb_base=MmioMap(f->fb(I64),f->pitch*f->height*4);
+  if (!efi_fb_base) return;
   efi_cache=MAlloc(GR_WIDTH*GR_HEIGHT);
   MemSet(efi_cache,0xFF,GR_WIDTH*GR_HEIGHT);
   MemSetU32(efi_fb_base,0,f->pitch*f->height);
