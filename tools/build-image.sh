@@ -48,18 +48,30 @@ for D in C D; do
     printf '%s' "CopyTree(\"T:/$d\",\"$D:/Home/$d\");" | type_line 6
   done
   printf '%s' "Copy(\"T:/Home/Classic.HC\",\"$D:/Home/Classic.HC\");" | type_line 4
+done
+
+echo "== 5. reboot so Adam compiles the new boot loaders"
+ssh "V=TempleStorage; VBoxManage controlvm \$V reset; sleep 6; VBoxManage controlvm \$V keyboardputstring 1; sleep 80
+VBoxManage controlvm \$V keyboardputscancode 01 81; sleep 3"
+
+echo "== 6. kernels: C standard (graphics, all CPUs), D safe (text, 1 CPU); boot menu"
+printf '%s' 'DocClear;CTask *st=User;XTalk(st,"BootHDIns(67);\n\nB\n0x20000\nC\np1\nTp2\n\n\n\n");' | type_line 100
+cp "$OUT/last.png" "$OUT/kernel-C.png"
+printf '%s' 'DocClear;CTask *st2=User;XTalk(st2,"BootHDIns(68);\n\nB\n0x20000\nC\np1\nTp2\n\n\nTextMode\nNoMP\n\n");' | type_line 100
+cp "$OUT/last.png" "$OUT/kernel-D.png"
+printf '%s' 'DocClear;BootMHDIns(67);' | type_line 8
+cp "$OUT/last.png" "$OUT/menu-ins.png"
+for D in C D; do
   printf '%s' "Copy(\"T:/Home/Once.HC\",\"$D:/Home/Once.HC.Z\");" | type_line 4
 done
 
-echo "== 5. compile kernels: C graphics, D text mode"
-printf '%s' 'DocClear;CTask *st=User;XTalk(st,"BootHDIns(67);\n\nB\n0x20000\nC\np1\nTp2\n\n\n\n");' | type_line 100
-cp "$OUT/last.png" "$OUT/kernel-C.png"
-printf '%s' 'DocClear;CTask *st2=User;XTalk(st2,"BootHDIns(68);\n\nB\n0x20000\nC\np1\nTp2\n\n\nTextMode\n\n");' | type_line 100
-cp "$OUT/last.png" "$OUT/kernel-D.png"
-
-echo "== 6. reboot check: desktop must come up"
-ssh "V=TempleStorage; VBoxManage controlvm \$V reset; sleep 6; VBoxManage controlvm \$V keyboardputstring 1; sleep 75; VBoxManage controlvm \$V screenshotpng /tmp/desk.png"
-command scp -q linuxbox:/tmp/desk.png "$OUT/desktop.png"
+echo "== 6b. boot each menu option"
+for o in 1 2 3; do
+  ssh "V=TempleStorage; VBoxManage controlvm \$V reset; sleep 6; VBoxManage controlvm \$V screenshotpng /tmp/menu.png; VBoxManage controlvm \$V keyboardputstring $o; sleep 90; VBoxManage controlvm \$V screenshotpng /tmp/opt$o.png"
+  command scp -q linuxbox:/tmp/opt$o.png "$OUT/option$o.png"
+done
+command scp -q linuxbox:/tmp/menu.png "$OUT/menu.png"
+cp "$OUT/option1.png" "$OUT/desktop.png"
 
 echo "== 7. export image"
 ssh "cd ~/$R; VBoxManage controlvm TempleStorage poweroff >/dev/null 2>&1; sleep 3; rm -f img.raw
