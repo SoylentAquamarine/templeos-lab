@@ -235,12 +235,21 @@ new_bp="""  mem_heap_limit=code_heap_limit-1;
 assert bp.count(old_bp)==1
 (out/'BlkPool.HC').write_text(bp.replace(old_bp,new_bp),encoding='latin1')
 files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe','DskUsb']
+# HP fix: an application core takes a General Protection fault right after
+# "MultiCore Start" (MP trampoline sits at 0x97000, which the HP E820 marks
+# reserved). Run single-core until the trampoline is moved.
+km=out/'KMain.HC'
+k=(km if km.exists() else base.parent/'KMain.HC').read_text(encoding='latin1')
+old='    if (!kernel_cfg->opts[CFG_NO_MP])\n'
+assert k.count(old)==1
+k=k.replace(old,'    if (0) //HP: single-core, see kernel_overlay.py\n',1)
+km.write_text(k,encoding='latin1')
 stage=''.join(f'Copy("T:/{n}.HC","%C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files)
 stage+='Copy("T:/BlkPool.HC","%C:/Kernel/Mem/BlkPool.HC.Z");\n'
 stage+='Copy("T:/PageTables.HC","%C:/Kernel/Mem/PageTables.HC.Z");\n'
 stage+='Copy("T:/KStart16.HC","%C:/Kernel/KStart16.HC.Z");\n'
 stage+='Copy("T:/Mouse.HC","%C:/Kernel/SerialDev/Mouse.HC.Z");\n'
 stage+=''.join(f'Copy("T:/{n}.HC","%C:/Adam/Opt/Boot/{n}.HC.Z");\n' for n in ['BootMHD','BootMHD2','BootHD','BootMHDIns'])
-if DIAG: stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
+stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
 for d in 'CD':
     (out/f'Stage{d}.HC').write_text(stage.replace('%C',d))
