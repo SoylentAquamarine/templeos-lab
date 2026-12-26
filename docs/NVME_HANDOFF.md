@@ -1,5 +1,15 @@
 # NVMe project checkpoint for the next developer ? 25 December 2026, 20:32 Eastern
 
+## Update 20:55: HP USB boot stick written (no HP disk writes)
+
+The 231 GB USB stick (in the HP/Batocera box, `root@batocera` via linuxbox) is now an MBR disk:
+- Sectors 0–4192964 are a block-for-block copy of TempleStorage's system.vdi: the TempleOS boot loader, C (sector 63) and D. The image is `hp-usb.raw`, sha256 831c188e…, also kept at `/userdata/hp-usb.raw` on the box.
+- sda3 (4 GiB FAT32, label ARCH_202604) holds the Arch installer, restored and checksum-verified. It can boot in UEFI mode.
+
+After a clean unmount, the only difference from the image is the added partition entry. Batocera auto-mounts the stick read-write, which changes the boot-sector dirty flag and FSInfo, so unmount it before removing. The Arch backup is in `/userdata/arch-usb-backup`. A 2 GB SanDisk Cruzer (sdb, label 2GBUSB) is free for scratch or a future boot key. It has not been written.
+
+Expected on the HP: with Legacy Support on in F10 and the stick picked in F9, the loader menu, the kernel and 640x480 video should appear, and then C fails because the HP has no IDE. Next: kernel-level NVMe so C can live on the internal BC501. Then wipe it from the Arch partition, with Batocera's backup on the Movies drive. NVMe legacy boot is untested.
+
 ## Update 20:32: FAT32 on NVMe drive L verified on TempleStorage
 
 [NvBlk.HC](../tools/nvme-test/NvBlk.HC) registers namespace 1 as drive L through the overlay's BDT_NVME dispatch. On the disposable scratch.vdi (UUID f0f6b6c7, 128 MiB, used only by TempleStorage), the following passed:
