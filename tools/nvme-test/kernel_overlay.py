@@ -335,6 +335,99 @@ U0 RawPutChar(I64 ch)
       }
       if (RawEfiInit) RawEfiCell(row,col);
       POPFD''')])
+# PCI config space through ports 0xCF8/0xCFC (mechanism #1) instead of the
+# PCI BIOS: UEFI boots have no BIOS32 service directory, and every PC since
+# the 90s supports the ports.
+t=(UP/'Kernel/PCIBIOS.HC').read_text(encoding='latin1')
+a=t.index('U8 PCIReadU8(I64 bus,I64 dev,I64 fun,I64 rg)')
+assert t.endswith('  return res;\n}\n') or t.rstrip().endswith('}')
+t=t[:a]+'''U8 PCIReadU8(I64 bus,I64 dev,I64 fun,I64 rg)
+{//Read U8 in PCI configspace at bus,dev,fun,reg.
+  I64 res;
+  PUSHFD
+  CLI
+  OutU32(0xCF8,0x80000000|bus<<16|dev<<11|fun<<8|rg&0xFC);
+  res=InU8(0xCFC+rg&3);
+  POPFD
+  return res;
+}
+
+U16 PCIReadU16(I64 bus,I64 dev,I64 fun,I64 rg)
+{//Read U16 in PCI configspace at bus,dev,fun,reg.
+  I64 res;
+  PUSHFD
+  CLI
+  OutU32(0xCF8,0x80000000|bus<<16|dev<<11|fun<<8|rg&0xFC);
+  res=InU16(0xCFC+rg&2);
+  POPFD
+  return res;
+}
+
+U32 PCIReadU32(I64 bus,I64 dev,I64 fun,I64 rg)
+{//Read U32 in PCI configspace at bus,dev,fun,reg.
+  I64 res;
+  PUSHFD
+  CLI
+  OutU32(0xCF8,0x80000000|bus<<16|dev<<11|fun<<8|rg&0xFC);
+  res=InU32(0xCFC);
+  POPFD
+  return res;
+}
+
+U0 PCIWriteU8(I64 bus,I64 dev,I64 fun,I64 rg,I64 val)
+{//Write U8 in PCI configspace at bus,dev,fun,reg.
+  PUSHFD
+  CLI
+  OutU32(0xCF8,0x80000000|bus<<16|dev<<11|fun<<8|rg&0xFC);
+  OutU8(0xCFC+rg&3,val);
+  POPFD
+}
+
+U0 PCIWriteU16(I64 bus,I64 dev,I64 fun,I64 rg,I64 val)
+{//Write U16 in PCI configspace at bus,dev,fun,reg.
+  PUSHFD
+  CLI
+  OutU32(0xCF8,0x80000000|bus<<16|dev<<11|fun<<8|rg&0xFC);
+  OutU16(0xCFC+rg&2,val);
+  POPFD
+}
+
+U0 PCIWriteU32(I64 bus,I64 dev,I64 fun,I64 rg,I64 val)
+{//Write U32 in PCI configspace at bus,dev,fun,reg.
+  PUSHFD
+  CLI
+  OutU32(0xCF8,0x80000000|bus<<16|dev<<11|fun<<8|rg&0xFC);
+  OutU32(0xCFC,val);
+  POPFD
+}
+
+I64 PCIClassFind(I64 class_code,I64 n)
+{/*Find bus,dev,fun of Nth class_code dev.
+
+class_code is low three bytes
+n is index starting at zero
+Return: -1 not found
+else bus,dev,fun.
+*/
+  I64 b,d,f,funs;
+  for (b=0;b<256;b++)
+    for (d=0;d<32;d++)
+      if (PCIReadU16(b,d,0,0)!=0xFFFF) {
+	if (PCIReadU8(b,d,0,0x0E)&0x80)
+	  funs=8;
+	else
+	  funs=1;
+	for (f=0;f<funs;f++)
+	  if (PCIReadU16(b,d,f,0)!=0xFFFF &&
+		PCIReadU32(b,d,f,8)>>8==class_code&0xFFFFFF) {
+	    if (!n--)
+	      return b<<16+d<<8+f;
+	  }
+      }
+  return -1;
+}
+'''
+(out/'PCIBIOS.HC').write_text(t,encoding='latin1')
 fix('Kernel/KStart16.HC',[
  ('\tMOV\tAX,(BOOT_RAM_LIMIT-BOOT_STK_SIZE)/16\n','\tMOV\tAX,0x0300 //Stack in low memory, clear of the BIOS EBDA\n')])
 if DIAG:
@@ -433,6 +526,7 @@ stage+='Copy("T:/Mouse.HC","%C:/Kernel/SerialDev/Mouse.HC.Z");\n'
 stage+='Copy("T:/GrPalette.HC","%C:/Adam/Gr/GrPalette.HC.Z");\n'
 stage+='Copy("T:/GrScrn.HC","%C:/Adam/Gr/GrScrn.HC.Z");\n'
 stage+='Copy("T:/Display.HC","%C:/Kernel/Display.HC.Z");\n'
+stage+='Copy("T:/PCIBIOS.HC","%C:/Kernel/PCIBIOS.HC.Z");\n'
 stage+=''.join(f'Copy("T:/{n}.HC","%C:/Adam/Opt/Boot/{n}.HC.Z");\n' for n in ['BootMHD','BootMHD2','BootHD','BootMHDIns'])
 stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
 for d in 'CD':
