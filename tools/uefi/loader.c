@@ -110,15 +110,29 @@ static UINT64 load_kernel(EFI_FILE_PROTOCOL *root, UINT64 *size_out) {
   return a;
 }
 
+static UINT64 jmp16_end;  // offset (from SYS_KERNEL) just past KStart16's far jump
+
 static UINT32 find_entry32(UINT8 *k, UINT64 sz) {
   // KStart16 ends with: 66 EA <DU32 CORE0_32BIT_INIT> <DU16 CGDT.boot_cs=0x20>
   UINT64 i;
   for (i = 32; i + 8 < sz && i < 0x10000; i++)
     if (k[i] == 0x66 && k[i + 1] == 0xEA && k[i + 6] == 0x20 && k[i + 7] == 0) {
       UINT32 off = *(UINT32 *)(k + i + 2);
-      if (off > i && off < sz) return off;
+      if (off > i && off < sz) { jmp16_end = i + 8; return off; }
     }
   return 0;
+}
+
+// KStart32 data right after KStart16: ALIGN 8, ten U64 MEM_* vars, then
+// SYS_MEM_INIT_FLAG, SYS_MEM_INIT_VAL. UEFI leaves old data in RAM and
+// TempleOS expects fresh memory to read as zero, so have BlkPoolAdd and the
+// 16 MB code pool clear every page they take.
+static void mem_init_zero(UINT8 *k) {
+  UINT64 a = (jmp16_end + 7) & ~7ULL, i;
+  for (i = 0; i < 80; i++)
+    if (k[a + i]) fail("kernel layout (MEM vars) mismatch", a);
+  k[a + 80] = 1;  // SYS_MEM_INIT_FLAG
+  k[a + 81] = 0;  // SYS_MEM_INIT_VAL
 }
 
 static void gop_setup(TOS_EFI_INFO *inf) {
@@ -154,6 +168,8 @@ static UINT32 e820_type(UINT32 t) {
 }
 
 // UEFI map -> sorted, merged E820 entries in the kernel. Returns physical space end.
+static UINT64 low_top;  // end of the usable run starting at 1 MB (<= 16 MB)
+
 static UINT64 build_e820(UINT8 *map, UINTN msz, UINTN dsz, UINT8 *k) {
   E820 e[256]; UINTN n = 0, i, j; UINT64 top = 0;
   for (i = 0; i < msz / dsz && n < 256; i++) {
@@ -186,8 +202,15 @@ static UINT64 build_e820(UINT8 *map, UINTN msz, UINTN dsz, UINT8 *k) {
     *(UINT64 *)p = e[i].base; *(UINT64 *)(p + 8) = e[i].len; p[16] = (UINT8)e[i].type;
     if (e[i].base + e[i].len > top) top = e[i].base + e[i].len;
   }
-  // E801: KB from 1 MB to 16 MB, then 64 KB blocks above 16 MB (usable run holding 16 MB).
-  *(UINT16 *)(k + K_E801) = 15 * 1024;
+  // E801: KB of usable memory from 1 MB (up to 16 MB, stopping at the first
+  // firmware hole: the kernel's first code pool assumes it is all free RAM),
+  // then 64 KB blocks above 16 MB (usable run holding 16 MB).
+  low_top = 0x100000;
+  for (i = 0; i < n; i++)
+    if (e[i].type == 1 && e[i].base <= low_top && e[i].base + e[i].len > low_top)
+      low_top = e[i].base + e[i].len;
+  if (low_top > 0x1000000) low_top = 0x1000000;
+  *(UINT16 *)(k + K_E801) = (UINT16)((low_top - 0x100000) >> 10);
   *(UINT16 *)(k + K_E801 + 2) = 0;
   for (i = 0; i < n; i++)
     if (e[i].type == 1 && e[i].base <= 0x1000000 && e[i].base + e[i].len > 0x1000000) {
@@ -196,6 +219,9 @@ static UINT64 build_e820(UINT8 *map, UINTN msz, UINTN dsz, UINT8 *k) {
     }
   return top;
 }
+
+static UINT64 self_lo, self_hi, stack_at;
+static int in_low(UINT64 a, UINT64 b) { return a < 0x1000000 && b > 0x100000; }
 
 static UINT32 menu(void) {
   EFI_INPUT_KEY key; int t;
@@ -217,17 +243,31 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE img, EFI_SYSTEM_TABLE *st) {
   ST = st; BS = st->BootServices;
   BS->SetWatchdogTimer(0, 0, 0, 0);
   ST->ConOut->ClearScreen(ST->ConOut);
+  {
+    EFI_LOADED_IMAGE_PROTOCOL *li;
+    UINT64 sp;
+    __asm__ volatile("mov %%rsp,%0" : "=r"(sp));
+    if (!BS->HandleProtocol(img, &gLoadedImage, (void **)&li)) {
+      self_lo = (UINT64)li->ImageBase; self_hi = self_lo + li->ImageSize;
+    }
+    stack_at = sp;
+  }
   mode = menu();
   puts_("\nLoading kernel...\n");
   load_kernel(open_root(img), &ksz);
   if (*(UINT64 *)(k + K_GDT + 0x40) != 0x00209A0000000000ULL) fail("kernel layout (GDT) mismatch", *(UINT64 *)(k + K_GDT + 0x40));
   if (!(entry = find_entry32(k + 32, ksz - 32))) fail("no 32-bit entry", 0);
+  mem_init_zero(k + 32);
   gop_setup(&inf);
   // Memory map buffer, with room for the map to grow.
   msz = 0;
   BS->GetMemoryMap(&msz, 0, &key, &dsz, &ver);
   cap = msz + 16 * 1024;
-  if ((s = BS->AllocatePages(AllocateAnyPages, EfiLoaderData, (cap + 0xFFF) >> 12, &mapbuf))) fail("map buffer", s);
+  mapbuf = 0xFFFFFFFF;  // keep it below 4 GB but out of the low 16 MB
+  if ((s = BS->AllocatePages(AllocateMaxAddress, EfiLoaderData, (cap + 0xFFF) >> 12, &mapbuf))) fail("map buffer", s);
+  if (in_low(mapbuf, mapbuf + cap)) fail("map buffer in low 16 MB", mapbuf);
+  if (in_low(self_lo, self_hi)) fail("loader image in low 16 MB", self_lo);
+  if (in_low(stack_at - 0x10000, stack_at + 0x1000)) fail("loader stack in low 16 MB", stack_at);
   for (i = 0; i < 4; i++) {
     msz = cap;
     if ((s = BS->GetMemoryMap(&msz, (EFI_MEMORY_DESCRIPTOR *)mapbuf, &key, &dsz, &ver))) fail("memory map", s);
@@ -242,6 +282,10 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE img, EFI_SYSTEM_TABLE *st) {
   *(UINT32 *)(k + K_BOOT_BASE) = (UINT32)KBASE;
   *(UINT32 *)(k + K_PATCH_BASE) = (UINT32)(KBASE + *(UINT64 *)(k + K_PATCH_OFF) - 32);
   *(UINT64 *)(k + K_PHYS) = build_e820((UINT8 *)mapbuf, msz, dsz, k);
+  // TempleOS keeps its fixed area, page tables and first heap from 1 MB up
+  // and expects that RAM to start out zero, as after a BIOS boot. UEFI leaves
+  // its own page tables and pools there.
+  memset_((void *)0x100000, 0, low_top - 0x100000);
   memcpy_(k + K_EFI_INFO, &inf, sizeof(inf));
   *(UINT16 *)(k + K_PCI) = 256;
   for (i = 0x10; i <= 0x20; i += 0x10) {  // GDT_BOOT_DS, GDT_BOOT_CS: base = KBASE
