@@ -46,6 +46,17 @@ CXhci *usb_hc=NULL;
 CUsbDev *usb_dev=NULL,*usb_stor=NULL;
 I64 usb_hc_cnt=0,usb_dev_cnt=0,usb_lock=0;
 U32 usb_ev[4];
+Bool usb_raw=FALSE; //During boot: print straight to the screen
+
+U0 UsbLog(U8 *fmt,...)
+{
+  U8 *buf=StrPrintJoin(NULL,fmt,argc,argv);
+  if (usb_raw)
+    RawPrint(0,"%s",buf);
+  else
+    UsbLog("%s",buf);
+  Free(buf);
+}
 
 //HID usage to PS/2 set 1 scan code. 0x100 means an 0xE0 prefix.
 U16 usb_kmap[0x66]={
@@ -76,13 +87,13 @@ U0 XWr64(U8 *p,I64 off,I64 v)
 }
 
 Bool XWait(U8 *p,I64 off,I64 mask,I64 want,F64 secs)
-{
-  F64 t=tS+secs;
-  do {
+{//Counted, not timed: Busy() works before the timers do.
+  I64 n=secs*10000;
+  while (n-->0) {
     if ((XRd(p,off)&mask)==want)
       return TRUE;
-    Busy(50);
-  } while (tS<t);
+    Busy(100);
+  }
   return FALSE;
 }
 
@@ -232,10 +243,10 @@ U0 EvtPop(CXhci *h)
 
 Bool EvtWait(CXhci *h,I64 type,I64 slot,I64 dci,F64 secs)
 {//Wait for one event. Keyboard reports that arrive meanwhile are handled.
-  F64 t=tS+secs;
+  I64 n=secs*10000;
   U32 *e;
   I64 ty;
-  do {
+  while (n-->0) {
     while (e=EvtNext(h)) {
       MemCpy(usb_ev,e,16);
       EvtPop(h);
@@ -246,8 +257,8 @@ Bool EvtWait(CXhci *h,I64 type,I64 slot,I64 dci,F64 secs)
       if (ty==32)
 	UsbIntrEvt(h,usb_ev);
     }
-    Busy(20);
-  } while (tS<t);
+    Busy(100);
+  }
   return FALSE;
 }
 
@@ -255,8 +266,8 @@ I64 XCmd(CXhci *h,I64 d0,I64 d1,I64 d2,I64 d3)
 {//Returns the completion code, -1 on timeout.
   RingPut(&h->cmd,d0,d1,d2,d3);
   XWr(h->db,0,0);
-  if (!EvtWait(h,33,0,0,3.0)) {
-    "USB command %d timeout\n",d3>>10&63;
+  if (!EvtWait(h,33,0,0,2.0)) {
+    UsbLog("USB command %d timeout\n",d3>>10&63);
     return -1;
   }
   return usb_ev[2]>>24;
@@ -317,9 +328,9 @@ Bool XhciInit(CXhci *h)
   if (bar>>1&3==2)
     bar|=PCIReadU32(h->bus,h->dev,h->fun,0x14)<<32;
   bar&=~0xF;
-  "xHCI %02X:%02X.%d BAR %X\n",h->bus,h->dev,h->fun,bar;
+  UsbLog("xHCI %02X:%02X.%d BAR %X\n",h->bus,h->dev,h->fun,bar);
   if (!bar || bar+0x10000>mem_mapped_space) {
-    "xHCI BAR not mapped\n";
+    UsbLog("xHCI BAR not mapped\n");
     return FALSE;
   }
   PCIWriteU16(h->bus,h->dev,h->fun,4,PCIReadU16(h->bus,h->dev,h->fun,4)|6);
@@ -334,6 +345,7 @@ Bool XhciInit(CXhci *h)
   v=XRd(h->cap,0x10);
   h->csz=32;
   if (v&4) h->csz=64;
+  UsbLog("xHCI ports %d slots %d csz %d, BIOS handoff\n",h->ports,h->slots,h->csz);
 //Take the controller from the BIOS (USB legacy support capability).
   x=(v>>16&0xFFFF)*4;
   while (x) {
@@ -342,7 +354,7 @@ Bool XhciInit(CXhci *h)
       if (n&(1<<16)) {
 	*(h->cap+x+3)(U8 *)=1;
 	if (!XWait(h->cap,x,1<<16,0,2.0))
-	  "xHCI BIOS did not let go\n";
+	  UsbLog("xHCI BIOS did not let go\n");
       }
       XWr(h->cap,x+4,0xE0000000); //SMIs off, clear their status
       break;
@@ -350,15 +362,16 @@ Bool XhciInit(CXhci *h)
     if (!(n>>8&0xFF)) break;
     x+=(n>>8&0xFF)*4;
   }
+  UsbLog("xHCI halt and reset\n");
   XWr(h->op,0,XRd(h->op,0)&~1);
   if (!XWait(h->op,4,1,1,1.0)) {
-    "xHCI will not halt\n";
+    UsbLog("xHCI will not halt\n");
     return FALSE;
   }
   XWr(h->op,0,2);
   Busy(2000);
   if (!XWait(h->op,0,2,0,2.0) || !XWait(h->op,4,1<<11,0,2.0)) {
-    "xHCI reset failed\n";
+    UsbLog("xHCI reset failed\n");
     return FALSE;
   }
   XWr(h->op,0x38,h->slots);
@@ -384,9 +397,10 @@ Bool XhciInit(CXhci *h)
   XWr(h->rt,0x28,1);
   XWr64(h->rt,0x38,h->evt(I64));
   XWr64(h->rt,0x30,h->erst(I64));
+  UsbLog("xHCI start, %d scratchpads\n",n);
   XWr(h->op,0,1);
   if (!XWait(h->op,4,1,0,1.0)) {
-    "xHCI will not run\n";
+    UsbLog("xHCI will not run\n");
     return FALSE;
   }
   return TRUE;
@@ -396,6 +410,7 @@ I64 XPortReset(CXhci *h,I64 p)
 {//Returns the port speed (1 FS, 2 LS, 3 HS, 4+ SS), 0 if nothing usable.
   I64 off=0x400+p*0x10,v=XRd(h->op,off);
   if (!(v&1)) return 0;
+  UsbLog("USB port %d: PORTSC %08X\n",p+1,v);
   if (v&2 && v>>10&15>=4) return v>>10&15; //USB 3 link is already up
   XWr(h->op,off,(v&0x0E00C3E0)|0x10|0x00FE0000);
   XWait(h->op,off,1<<21,1<<21,0.5);
@@ -488,8 +503,8 @@ Bool UsbBulk(CUsbDev *d,Bool in,U8 *buf,I64 len)
   }
   RingPut(r,buf(I64)&0xFFFFFFFF,buf(I64)>>32,len,1<<10|1<<5);
   XWr(h->db,d->slot*4,dci);
-  if (!EvtWait(h,32,d->slot,dci,10.0)) {
-    "USB bulk timeout\n";
+  if (!EvtWait(h,32,d->slot,dci,3.0)) {
+    UsbLog("USB bulk timeout\n");
     return FALSE;
   }
   cc=usb_ev[2]>>24;
@@ -538,8 +553,9 @@ Bool UsbStorInit(CUsbDev *d)
   MemSet(cdb,0,16);
   cdb[0]=0x12; cdb[4]=36; //INQUIRY
   if (UsbScsi(d,cdb,6,36,TRUE))
-    "USB disk: %.8s %.16s\n",d->buf+8,d->buf+16;
-  for (i=0;i<30;i++) {
+    UsbLog("USB disk: %.8s %.16s\n",d->buf+8,d->buf+16);
+  for (i=0;i<8;i++) {
+    UsbLog("USB disk: test unit ready %d\n",i);
     MemSet(cdb,0,16); //TEST UNIT READY
     if (UsbScsi(d,cdb,6,0,FALSE)) break;
     cdb[0]=3; cdb[4]=18; //REQUEST SENSE
@@ -549,15 +565,15 @@ Bool UsbStorInit(CUsbDev *d)
   MemSet(cdb,0,16);
   cdb[0]=0x25; //READ CAPACITY(10)
   if (!UsbScsi(d,cdb,10,8,TRUE) && !UsbScsi(d,cdb,10,8,TRUE)) {
-    "USB disk: no capacity\n";
+    UsbLog("USB disk: no capacity\n");
     return FALSE;
   }
   d->blks=UsbBE32(d->buf)+1;
   if (UsbBE32(d->buf+4)!=BLK_SIZE) {
-    "USB disk: block size %d unsupported\n",UsbBE32(d->buf+4);
+    UsbLog("USB disk: block size %d unsupported\n",UsbBE32(d->buf+4));
     return FALSE;
   }
-  "USB disk: %d blocks\n",d->blks;
+  UsbLog("USB disk: %d blocks\n",d->blks);
   return TRUE;
 }
 
@@ -584,7 +600,7 @@ public Bool UsbXfer(U8 *buf,I64 blk,I64 cnt,Bool wr)
     tries=3;
     while (!UsbScsi(d,cdb,10,n<<BLK_SIZE_BITS,!wr))
       if (!--tries) {
-	"USB disk I/O error at %d\n",blk;
+	UsbLog("USB disk I/O error at %d\n",blk);
 	res=FALSE;
 	goto xf_done;
       }
@@ -606,8 +622,12 @@ Bool UsbAttach(CXhci *h,I64 port,I64 speed)
   U8 desc[512];
   U32 *ic,*s,*e;
   if (usb_dev_cnt>=USB_DEV_MAX) return FALSE;
+  UsbLog("USB port %d: speed %d, enable slot\n",port+1,speed);
   cc=XCmd(h,0,0,0,9<<10); //Enable Slot
-  if (cc!=1) return FALSE;
+  if (cc!=1) {
+    UsbLog("USB enable slot failed %d\n",cc);
+    return FALSE;
+  }
   d=&usb_dev[usb_dev_cnt];
   MemSet(d,0,sizeof(CUsbDev));
   d->hc=h;
@@ -637,12 +657,12 @@ Bool UsbAttach(CXhci *h,I64 port,I64 speed)
   e[4]=8;
   if (XCmd(h,d->in_ctx(I64)&0xFFFFFFFF,d->in_ctx(I64)>>32,0,
 	11<<10|d->slot<<24)!=1) {
-    "USB port %d: address failed\n",port+1;
+    UsbLog("USB port %d: address failed\n",port+1);
     return FALSE;
   }
   Busy(10000);
   if (!UsbCtl(d,0x80,6,0x100,0,8,desc)) {
-    "USB port %d: no descriptor\n",port+1;
+    UsbLog("USB port %d: no descriptor\n",port+1);
     return FALSE;
   }
   if (speed<3 && desc[7] && desc[7]!=mps) {//Full speed: fix EP0 size
@@ -653,21 +673,23 @@ Bool UsbAttach(CXhci *h,I64 port,I64 speed)
     XCmd(h,d->in_ctx(I64)&0xFFFFFFFF,d->in_ctx(I64)>>32,0,
 	  13<<10|d->slot<<24);
   }
+  UsbLog("USB port %d: class %d, EP0 %d bytes\n",port+1,desc[4],desc[7]);
   if (!UsbCtl(d,0x80,6,0x200,0,9,desc)) return FALSE;
   len=desc[2]|desc[3]<<8;
   if (len>512) len=512;
   if (!UsbCtl(d,0x80,6,0x200,0,len,desc)) return FALSE;
   d->cfg=desc[5];
   if (!UsbCfgEps(d,desc,len)) {
-    "USB port %d: not a disk or keyboard\n",port+1;
+    UsbLog("USB port %d: not a disk or keyboard\n",port+1);
     return FALSE;
   }
+  UsbLog("USB port %d: kind %d, set config\n",port+1,d->kind);
   if (!UsbCtl(d,0,9,d->cfg,0,0,NULL)) return FALSE;
   usb_dev_cnt++;
   if (d->kind==USBK_KBD) {
     UsbCtl(d,0x21,0x0B,0,d->iface,0,NULL); //Boot protocol
     UsbCtl(d,0x21,0x0A,0,d->iface,0,NULL); //No idle reports
-    "USB keyboard on port %d\n",port+1;
+    UsbLog("USB keyboard on port %d\n",port+1);
     UsbIntrQue(d);
   } else if (d->kind==USBK_STOR && !usb_stor) {
     if (UsbStorInit(d))
@@ -711,6 +733,7 @@ U0 UsbInit()
 {
   I64 b,dv,f,p,sp;
   CXhci *h;
+  UsbLog("USB: looking for xHCI controllers\n");
   usb_hc=CAlloc(USB_HC_MAX*sizeof(CXhci));
   usb_dev=CAlloc(USB_DEV_MAX*sizeof(CUsbDev));
   for (b=0;b<256;b++)
@@ -751,7 +774,7 @@ CDrv *UsbDrvAdd(CBlkDev *bd,U8 l,I64 offset,I64 size,I64 num,I64 pt)
     dv->fs_type=FSt_FAT32;
     FAT32Init(dv);
   }
-  "USB %C: offset %d size %d\n",l,offset,size;
+  UsbLog("USB %C: offset %d size %d\n",l,offset,size);
   return dv;
 }
 
@@ -804,12 +827,15 @@ I64 UsbMount2()
 public I64 UsbMountAll()
 {//Start every xHCI controller, attach keyboards, mount the first USB disk.
   I64 res=0;
+  usb_raw=TRUE;
   try
     res=UsbMount2;
   catch {
-    "USB mount failed\n";
+    UsbLog("USB mount failed\n");
     Fs->catch_except=TRUE;
   }
+  UsbLog("USB: %d drive(s) mounted\n",res);
+  usb_raw=FALSE;
   return res;
 }
 
@@ -822,8 +848,8 @@ public U0 UsbRep()
 	  usb_hc[i].fun,usb_hc[i].ports;
   for (i=0;i<usb_dev_cnt;i++) {
     d=&usb_dev[i];
-    "  port %d speed %d slot %d kind %d\n",d->port+1,d->speed,d->slot,d->kind;
+    UsbLog("  port %d speed %d slot %d kind %d\n",d->port+1,d->speed,d->slot,d->kind);
   }
   if (usb_stor)
-    "USB disk %d blocks\n",usb_stor->blks;
+    UsbLog("USB disk %d blocks\n",usb_stor->blks);
 }

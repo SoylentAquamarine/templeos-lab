@@ -1,4 +1,6 @@
 OnceExe;
+//Kernel USB/NVMe reports, callable at the prompt.
+Adam("public extern U0 UsbRep();public extern U0 NVKRep();");
 //Boot menu digit, passed by BootMHD2/BootHD in sys_boot_blk.
 switch (sys_boot_blk) {
   case 2:
