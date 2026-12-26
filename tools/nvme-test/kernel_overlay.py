@@ -25,7 +25,7 @@ patch('DskDrv',('blkdev_text_attr[BDT_TYPES_NUM]','blkdev_text_attr[BDT_TYPES_NU
 # points to a resident transport callback owned by Adam.
 def dispatch(write):
     return f"""case BDT_NVME:
-          if (!bd->RAM_dsk || blk<0 || cnt>dv->size || blk>dv->size-cnt)
+          if (!bd->RAM_dsk || blk<0 || cnt>bd->max_blk+1 || blk>bd->max_blk+1-cnt)
             throw('NvRange');
           nv_cb=bd->RAM_dsk;
           if (!(*nv_cb)(buf,blk,cnt,{write}))
@@ -38,5 +38,12 @@ s=s.replace('Bool res=TRUE,unlock;', 'Bool res=TRUE,unlock;\n  Bool (*nv_cb)(U8 
 a,b,c=s.split('case BDT_RAM:')
 (out/'DskBlk.HC').write_text(a+dispatch('FALSE')+b+dispatch('TRUE')+c,encoding='latin1')
 patch('DskFmt',('case BDT_ATA:',"case BDT_NVME: return type==FSt_FAT32;\n    case BDT_ATA:"),('if (dv->bd->type==BDT_ATA)', 'if (dv->bd->type==BDT_ATA || dv->bd->type==BDT_NVME)'))
-(out/'Stage.HC').write_text(''.join(f'Copy("T:/{n}.HC","C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in ['DskBlkDev','DskDrv','DskBlk','DskFmt']))
+patch('MakeBlkDev',('#include "DskAddDev"','#include "DskNVMe"\n#include "DskAddDev"'))
+patch('DskAddDev',('''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
+  };''','''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
+  };
+  NVKMountAll;'''))
+(out/'DskNVMe.HC').write_bytes((Path(__file__).parent/'DskNVMe.HC').read_bytes())
+files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe']
+(out/'Stage.HC').write_text(''.join(f'Copy("T:/{n}.HC","C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files))
 
