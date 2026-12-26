@@ -52,7 +52,10 @@ if DIAG:
     k=(base.parent/'KMain.HC').read_text(encoding='latin1')
     for old,new in [('  SysGlblsInit;\n','  DiagBeeps(1);\n  SysGlblsInit;\n'),
                     ('  UncachedAliasAlloc;\n','  UncachedAliasAlloc;\n  DiagBeeps(2);\n'),
-                    ('  SysGrInit;\n','  SysGrInit;\n  DiagBeeps(3);\n'),
+                    ('  LoadKernel;\n  SysGrInit;\n','  LoadKernel;\n  DiagBeeps(1,1760);\n  SysGrInit;\n  DiagBeeps(3);\n'),
+                    ('    MemSet(text.vga_text_alias,0,','    DiagBeeps(2,1760);\n    MemSet(text.vga_text_alias,0,'),
+                    ('    MemSet(text.vga_alias,0,','    DiagBeeps(2,1760);\n    MemSet(text.vga_alias,0,'),
+                    ('    text.raw_scrn_image=CAlloc(','    DiagBeeps(3,1760);\n    text.raw_scrn_image=CAlloc('),
                     ('  IntInit1;\n','  IntInit1;\n  DiagBeeps(4);\n'),
                     ('  IntsInit;\n','  IntsInit;\n  DiagBeeps(5);\n'),
                     ('  BlkDevsInitAll;\n','  DiagBeeps(6);\n  BlkDevsInitAll;\n'),
