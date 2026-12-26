@@ -22,18 +22,20 @@ type_line() { # type_line WAIT  (line on stdin), screenshot to $OUT/last.png
   ssh "sh ~/$R/tstype.sh $1" && command scp -q linuxbox:/tmp/tsx.png "$OUT/last.png"
 }
 
-echo "== 1. desktop + drivers + network disc"
+echo "== 1. kernel overlay"
+command scp -q tools/tstype.sh tools/nvme-test/kernel_overlay.py tools/nvme-test/DskNVMe.HC linuxbox:$R/
+ssh "cd ~/$R && rm -rf ovl && DIAG=$DIAG python3 kernel_overlay.py upstream ovl >/dev/null"
+rm -rf "$OUT/ovl"; command scp -q -r linuxbox:$R/ovl "$OUT/ovl"
+
+echo "== 2. one disc: overlay + desktop + drivers + network"
 command scp -q linuxbox:$R/upstream/Doc/Welcome.DD "$OUT/Welcome.DD"
 python tools/build_reader.py C:/Windows/Fonts/arial.ttf "$OUT/Welcome.DD" "$OUT/main.ISO" \
-  --bold C:/Windows/Fonts/arialbd.ttf --main-source .
-
-echo "== 2. kernel overlay disc"
-command scp -q tools/tstype.sh tools/nvme-test/kernel_overlay.py tools/nvme-test/DskNVMe.HC "$OUT/main.ISO" linuxbox:$R/
-ssh "cd ~/$R && rm -rf ovl && DIAG=$DIAG python3 kernel_overlay.py upstream ovl >/dev/null && python3 redsea_iso.py build ovl.ISO ovl >/dev/null"
+  --bold C:/Windows/Fonts/arialbd.ttf --main-source . --extra "$OUT/ovl"
+command scp -q "$OUT/main.ISO" linuxbox:$R/main.ISO
 
 echo "== 3. boot TempleStorage, stage overlay"
 ssh "VBoxManage controlvm TempleHP poweroff >/dev/null 2>&1; VBoxManage controlvm TempleStorage poweroff >/dev/null 2>&1; sleep 3
-VBoxManage storageattach TempleStorage --storagectl IDE --port 1 --device 0 --type dvddrive --medium ~/$R/ovl.ISO
+VBoxManage storageattach TempleStorage --storagectl IDE --port 1 --device 0 --type dvddrive --medium ~/$R/main.ISO
 VBoxManage startvm TempleStorage --type headless >/dev/null; sleep 6
 VBoxManage controlvm TempleStorage keyboardputstring 1; sleep 70
 VBoxManage controlvm TempleStorage keyboardputscancode 01 81; sleep 2"
@@ -41,8 +43,6 @@ printf '%s' 'DocClear;DskChg(84);#include "T:/StageC"' | type_line 6
 printf '%s' '#include "T:/StageD"' | type_line 6
 
 echo "== 4. install desktop, drivers, network on C and D"
-ssh "VBoxManage storageattach TempleStorage --storagectl IDE --port 1 --device 0 --type dvddrive --medium ~/$R/main.ISO"
-sleep 3
 for D in C D; do
   for d in Drivers Settings Net Help; do
     printf '%s' "CopyTree(\"T:/$d\",\"$D:/Home/$d\");" | type_line 6

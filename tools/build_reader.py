@@ -15,6 +15,7 @@ p.add_argument("font", type=Path)
 p.add_argument("welcome", type=Path)
 p.add_argument("output", type=Path)
 p.add_argument("--bold", type=Path)
+p.add_argument("--extra", type=Path, help="copy this folder's files into the disc root")
 p.add_argument("--main-source", type=Path, help="include drivers, Settings, Net, Help and startup files")
 args = p.parse_args()
 data = []
@@ -82,6 +83,10 @@ with tempfile.TemporaryDirectory() as folder:
         home.mkdir()
         (home / "Classic.HC").write_text(compiled_code, encoding="ascii", newline="\n")
         shutil.copy2(source / "desktop/Once.HC", home / "Once.HC")
+    if args.extra:
+        for file in args.extra.iterdir():
+            if file.is_file():
+                shutil.copy2(file, Path(folder) / file.name)
     subprocess.run([sys.executable, str(root/"tools/redsea_iso.py"), "build",
                     str(args.output), folder], check=True)
 
