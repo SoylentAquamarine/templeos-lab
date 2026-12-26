@@ -1,4 +1,21 @@
-# NVMe project checkpoint for the next developer ? 25 December 2026, 20:13 Eastern
+# NVMe project checkpoint for the next developer ? 25 December 2026, 20:32 Eastern
+
+## Update 20:32: FAT32 on NVMe drive L verified on TempleStorage
+
+[NvBlk.HC](../tools/nvme-test/NvBlk.HC) registers namespace 1 as drive L through the overlay's BDT_NVME dispatch. On the disposable scratch.vdi (UUID f0f6b6c7, 128 MiB, used only by TempleStorage), the following passed:
+- reads, a bounds rejection, a FAT32 quick format and mount
+- create, growth, copy, rename, subdirectory and delete
+- DskChk with 0 errors
+- a host-side check after a hard power-off
+- a remount and compare after a cold boot, with DskChk again 0 errors
+
+Details, limitations and screenshots st15–st19 are in [the test README](../tools/nvme-test/README.md). TempleOS 5.03 has no defragmentation tool. TempleStorage was left running at the prompt with L mounted. IDE boot is unchanged and NVMe boot is still deferred. Other VMs and the HP disk were not touched.
+
+Next steps:
+1. Decide whether to mount L at boot, for example from the clone's Once/startup file. Check the gate conditions first.
+2. Add an unload/stop path.
+3. Move the transport from tools/nvme-test into the packaged driver (drivers/NVMe.HC still holds an uncommitted BAR-report edit).
+4. Review the overlay before any wider use.
 
 ## Update 20:13: clean IDE boot recovered
 
