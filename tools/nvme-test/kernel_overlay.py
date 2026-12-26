@@ -43,7 +43,22 @@ patch('DskAddDev',('''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };''','''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };
   NVKMountAll;'''))
+import os
+DIAG=os.environ.get('DIAG')=='1'
+if DIAG:
+    t=(out/'DskAddDev.HC').read_text(encoding='latin1')
+    t=t.replace('  NVKMountAll;\n','  NVKBeeps(1);\n  if (NVKMountAll)\n    NVKBeeps(2);\n  else {\n    Snd(40);\n    Busy(1500000);\n    Snd;\n    Busy(500000);\n  }\n',1)
+    (out/'DskAddDev.HC').write_text(t,encoding='latin1')
+    k=(base.parent/'KMain.HC').read_text(encoding='latin1')
+    a='  LBts(&sys_run_level,RLf_BLKDEV);\n'
+    b='  KbdMsInit;\n'
+    assert k.count(a)==1 and k.count(b)==1
+    k=k.replace(a,a+'  NVKBeeps(3);\n').replace(b,'  NVKBeeps(4);\n'+b)
+    (out/'KMain.HC').write_text(k,encoding='latin1')
 (out/'DskNVMe.HC').write_bytes((Path(__file__).parent/'DskNVMe.HC').read_bytes())
 files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe']
-(out/'Stage.HC').write_text(''.join(f'Copy("T:/{n}.HC","C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files))
+stage=''.join(f'Copy("T:/{n}.HC","%C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files)
+if DIAG: stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
+for d in 'CD':
+    (out/f'Stage{d}.HC').write_text(stage.replace('%C',d))
 

@@ -290,3 +290,14 @@ public U0 NVKRep()
     "NVMe %02X:%02X.%d blocks %d failed %d\n",
 	  nvk_bus,nvk_dev,nvk_fun,nvk_blks,nvk_failed;
 }
+
+public U0 NVKBeeps(I64 n,I64 ona=74)
+{//Diagnostic boot stage code: n short beeps, then a pause.
+  while (n-->0) {
+    Snd(ona);
+    Busy(150000);
+    Snd;
+    Busy(150000);
+  }
+  Busy(500000);
+}
