@@ -9,18 +9,22 @@ KEY=${1:-1}
 WAIT=${2:-150}
 OUT=${OUT:-$HOME/templeos-images}
 R=Projects/templeos
+# HP-like memory (E820 top not 2 MB aligned) and several cores. KBD=0 drops
+# usb-kbd (SeaBIOS + usb-kbd breaks the graphics kernel's 16-bit start in QEMU).
+CPU=${CPU:--cpu qemu64,vendor=GenuineIntel -m 4097 -smp 4}
+KBDDEV="-device usb-kbd,bus=xhci.0"; [ "${KBD:-1}" = 0 ] && KBDDEV=
 ssh() { command ssh -o BatchMode=yes linuxbox "$@"; }
 ssh "cd ~/$R; [ -f /tmp/qm.pid ] && kill \$(cat /tmp/qm.pid) 2>/dev/null; sleep 1; rm -f /tmp/qm.sock
-qemu-system-x86_64 -name templeusb -accel kvm -accel tcg -m 1024 -snapshot \
+qemu-system-x86_64 -name templeusb -accel kvm -accel tcg $CPU -snapshot \
   -pidfile /tmp/qm.pid -display none -monitor unix:/tmp/qm.sock,server,nowait -daemonize \
   -device qemu-xhci,id=xhci -drive if=none,id=stick,file=img.raw,format=raw \
-  -device usb-storage,bus=xhci.0,drive=stick,bootindex=1 -device usb-kbd,bus=xhci.0
+  -device usb-storage,bus=xhci.0,drive=stick,bootindex=1 $KBDDEV
 mon() { echo \"\$1\" | socat - UNIX-CONNECT:/tmp/qm.sock >/dev/null; }
 sleep 12; mon 'screendump /tmp/qmenu.png -f png'
 mon 'sendkey $KEY'
 sleep $WAIT; mon 'screendump /tmp/qboot.png -f png'
 mon 'sendkey ret'; sleep 3
-for k in shift-u s b shift-r e p semicolon ret; do mon \"sendkey \$k\"; done
+for k in shift-d r v shift-r e p semicolon ret; do mon \"sendkey \$k\"; done
 sleep 5; mon 'screendump /tmp/qkbd.png -f png'
 mon quit"
 command scp -q linuxbox:/tmp/qmenu.png "$OUT/qemu-menu.png"
