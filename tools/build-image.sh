@@ -56,12 +56,16 @@ done
 
 [ "${STOP:-}" = 4 ] && { echo "stopped after step 4"; exit 0; }
 
-echo "== 5. kernels: C standard (graphics, all CPUs), D safe (text, 1 CPU); boot menu"
-printf '%s' 'DocClear;#include "T:/BuildC"' | type_line 110
+echo "== 5. reboot: Adam compiles the new boot loaders at startup"
+ssh "V=TempleStorage; VBoxManage controlvm \$V reset; sleep 6; VBoxManage controlvm \$V keyboardputstring 1; sleep 75
+VBoxManage controlvm \$V keyboardputstring n; sleep 2"
+
+echo "== 6. kernels: C standard (graphics, all CPUs), D safe (text, 1 CPU); boot menu"
+printf '%s' 'DocClear;CTask *st=User;XTalk(st,"BootHDIns(67);\n\nB\n0x20000\nC\np1\nTp2\n\n\n\n");' | type_line 100
 cp "$OUT/last.png" "$OUT/kernel-C.png"
-printf '%s' 'DocClear;#include "T:/BuildD"' | type_line 110
+printf '%s' 'DocClear;CTask *st2=User;XTalk(st2,"BootHDIns(68);\n\nB\n0x20000\nC\np1\nTp2\n\n\nTextMode\nNoMP\n\n");' | type_line 100
 cp "$OUT/last.png" "$OUT/kernel-D.png"
-printf '%s' 'DocClear;#include "T:/BuildMenu"' | type_line 25
+printf '%s' 'DocClear;BootMHDIns(67);' | type_line 10
 cp "$OUT/last.png" "$OUT/menu-ins.png"
 for D in C D; do
   printf '%s' "Copy(\"T:/Home/Once.HC\",\"$D:/Home/Once.HC.Z\");" | type_line 4
