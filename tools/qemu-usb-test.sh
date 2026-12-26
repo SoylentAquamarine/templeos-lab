@@ -1,0 +1,29 @@
+#!/bin/bash
+# Boot the built image the way the HP does: from a USB stick on an xHCI
+# controller, USB keyboard, no IDE disk. Run from the repo root in Git Bash
+# after tools/build-image.sh (it uses linuxbox:~/Projects/templeos/img.raw).
+#   tools/qemu-usb-test.sh [menu-key] [seconds]
+# Screenshots: $OUT/qemu-menu.png, $OUT/qemu-<key>.png. -snapshot: the image is not changed.
+set -euo pipefail
+KEY=${1:-1}
+WAIT=${2:-150}
+OUT=${OUT:-$HOME/templeos-images}
+R=Projects/templeos
+ssh() { command ssh -o BatchMode=yes linuxbox "$@"; }
+ssh "cd ~/$R; [ -f /tmp/qm.pid ] && kill \$(cat /tmp/qm.pid) 2>/dev/null; sleep 1; rm -f /tmp/qm.sock
+qemu-system-x86_64 -name templeusb -accel kvm -accel tcg -m 1024 -snapshot \
+  -pidfile /tmp/qm.pid -display none -monitor unix:/tmp/qm.sock,server,nowait -daemonize \
+  -device qemu-xhci,id=xhci -drive if=none,id=stick,file=img.raw,format=raw \
+  -device usb-storage,bus=xhci.0,drive=stick,bootindex=1 -device usb-kbd,bus=xhci.0
+mon() { echo \"\$1\" | socat - UNIX-CONNECT:/tmp/qm.sock >/dev/null; }
+sleep 12; mon 'screendump /tmp/qmenu.png -f png'
+mon 'sendkey $KEY'
+sleep $WAIT; mon 'screendump /tmp/qboot.png -f png'
+mon 'sendkey ret'; sleep 3
+for k in shift-u s b shift-r e p semicolon ret; do mon \"sendkey \$k\"; done
+sleep 5; mon 'screendump /tmp/qkbd.png -f png'
+mon quit"
+command scp -q linuxbox:/tmp/qmenu.png "$OUT/qemu-menu.png"
+command scp -q linuxbox:/tmp/qboot.png "$OUT/qemu-$KEY.png"
+command scp -q linuxbox:/tmp/qkbd.png "$OUT/qemu-$KEY-kbd.png"
+echo "screens in $OUT: qemu-menu.png qemu-$KEY.png qemu-$KEY-kbd.png"
