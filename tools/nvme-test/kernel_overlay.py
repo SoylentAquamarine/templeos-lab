@@ -143,6 +143,14 @@ fix('Adam/Opt/Boot/BootMHDIns.HC',[(r"""      j=0;
       _q[3]=Let2Drv('D')->drv_offset;
       CatPrint(menu_ptr,"1. Standard desktop\n\r2. Command line\n\r"
 	    "3. Safe mode\n\r\n\rSelection:");""")])
+# Upstream bug: the top of mapped space is only rounded when 1 GB pages are used
+# (that code is commented out), so with 2 MB pages and an E820 map that does not
+# end on a 2 MB boundary (HP: 0x25F340000) the uncached alias, placed just below
+# the top, is misaligned and every uncached access (VGA, HPET, LAPIC, xHCI,
+# NVMe) lands 1.25 MB off. Always round up to 1 GB.
+fix('Kernel/Mem/PageTables.HC',[
+ ('\tBT\tU32 [MEM_PAGE_SIZE],30 //Round-up to 1Gig boundary?\n\tJNC\t@@10\n\tADD\tEAX,0x3FFFFFFF\n',
+  '//Always round up to 1Gig: the uncached alias below the top must be page aligned.\n\tADD\tEAX,0x3FFFFFFF\n')])
 fix('Kernel/SerialDev/Mouse.HC',[
  ('U0 KbdMsHndlr(Bool poll_kbd,Bool poll_ms)\n{\n','U0 (*usb_poll_fp)()=NULL; //Set by DskUsb\nU0 KbdMsHndlr(Bool poll_kbd,Bool poll_ms)\n{\n  if (usb_poll_fp) (*usb_poll_fp)();\n'),
  ('    if (poll_kbd)\n','    if (poll_kbd && InU8(KBD_CTRL)!=0xFF) //No 8042 once USB is ours\n')])
@@ -229,6 +237,7 @@ assert bp.count(old_bp)==1
 files=['DskBlkDev','DskDrv','DskBlk','DskFmt','MakeBlkDev','DskAddDev','DskNVMe','DskUsb']
 stage=''.join(f'Copy("T:/{n}.HC","%C:/Kernel/BlkDev/{n}.HC.Z");\n' for n in files)
 stage+='Copy("T:/BlkPool.HC","%C:/Kernel/Mem/BlkPool.HC.Z");\n'
+stage+='Copy("T:/PageTables.HC","%C:/Kernel/Mem/PageTables.HC.Z");\n'
 stage+='Copy("T:/KStart16.HC","%C:/Kernel/KStart16.HC.Z");\n'
 stage+='Copy("T:/Mouse.HC","%C:/Kernel/SerialDev/Mouse.HC.Z");\n'
 stage+=''.join(f'Copy("T:/{n}.HC","%C:/Adam/Opt/Boot/{n}.HC.Z");\n' for n in ['BootMHD','BootMHD2','BootHD','BootMHDIns'])

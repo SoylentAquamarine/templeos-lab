@@ -22,7 +22,7 @@ class CUsbRing
 class CXhci
 {
   U8 *cap,*op,*rt,*db;
-  I64 bus,dev,fun,ports,slots,csz;
+  I64 bus,pdev,fun,ports,slots,csz;
   U64 *dcbaa;
   CUsbRing cmd;
   U32 *evt,*erst;
@@ -323,17 +323,17 @@ Bool XhciInit(CXhci *h)
 {
   I64 bar,i,x,v,n;
   U64 *sp;
-  bar=PCIReadU32(h->bus,h->dev,h->fun,0x10);
+  bar=PCIReadU32(h->bus,h->pdev,h->fun,0x10);
   if (bar&1) return FALSE;
   if (bar>>1&3==2)
-    bar|=PCIReadU32(h->bus,h->dev,h->fun,0x14)<<32;
+    bar|=PCIReadU32(h->bus,h->pdev,h->fun,0x14)<<32;
   bar&=~0xF;
-  UsbLog("xHCI %02X:%02X.%d BAR %X\n",h->bus,h->dev,h->fun,bar);
+  UsbLog("xHCI %02X:%02X.%d BAR %X\n",h->bus,h->pdev,h->fun,bar);
   if (!bar || bar+0x10000>mem_mapped_space) {
     UsbLog("xHCI BAR not mapped\n");
     return FALSE;
   }
-  PCIWriteU16(h->bus,h->dev,h->fun,4,PCIReadU16(h->bus,h->dev,h->fun,4)|6);
+  PCIWriteU16(h->bus,h->pdev,h->fun,4,PCIReadU16(h->bus,h->pdev,h->fun,4)|6);
   h->cap=dev.uncached_alias+bar;
   h->op=h->cap+(XRd(h->cap,0)&0xFF);
   h->rt=h->cap+(XRd(h->cap,0x18)&~0x1F);
@@ -742,7 +742,7 @@ U0 UsbInit()
 	if (usb_hc_cnt<USB_HC_MAX && PCIReadU16(b,dv,f,0)!=0xFFFF &&
 	      PCIReadU32(b,dv,f,8)>>8==0x0C0330) {
 	  h=&usb_hc[usb_hc_cnt];
-	  h->bus=b; h->dev=dv; h->fun=f;
+	  h->bus=b; h->pdev=dv; h->fun=f;
 	  if (XhciInit(h))
 	    usb_hc_cnt++;
 	}
@@ -842,10 +842,12 @@ public I64 UsbMountAll()
 public U0 UsbRep()
 {//Report USB controllers and devices.
   I64 i;
+  CXhci *h;
   CUsbDev *d;
-  for (i=0;i<usb_hc_cnt;i++)
-    "xHCI %02X:%02X.%d ports %d\n",usb_hc[i].bus,usb_hc[i].dev,
-	  usb_hc[i].fun,usb_hc[i].ports;
+  for (i=0;i<usb_hc_cnt;i++) {
+    h=&usb_hc[i];
+    UsbLog("xHCI %02X:%02X.%d ports %d\n",h->bus,h->pdev,h->fun,h->ports);
+  }
   for (i=0;i<usb_dev_cnt;i++) {
     d=&usb_dev[i];
     UsbLog("  port %d speed %d slot %d kind %d\n",d->port+1,d->speed,d->slot,d->kind);
