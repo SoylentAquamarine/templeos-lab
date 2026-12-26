@@ -16,7 +16,7 @@ try {
   if ($d.BusType -ne 'USB' -or $d.FriendlyName -notlike '*USB Flash Disk*' -or $d.Size -ne $ExpectSize -or $d.IsBoot -or $d.IsSystem) {
     throw "Disk $Disk is not the USB stick: $($d.FriendlyName) $($d.BusType) $($d.Size)"
   }
-  if (Test-Path $vb) { & $vb controlvm TempleUSB poweroff 2>$null; Start-Sleep 4 }
+  if (Test-Path $vb) { cmd /c "`"$vb`" controlvm TempleUSB poweroff >nul 2>&1"; Start-Sleep 4 }
   Clear-Disk -Number $Disk -RemoveData -RemoveOEM -Confirm:$false
   Update-HostStorageCache
   $len = (Get-Item $Image).Length
@@ -43,8 +43,8 @@ try {
   if ($got -ne $want) { throw "Readback mismatch $got vs $want" }
   Write-Output "VERIFIED $got"
   if (Test-Path $vb) {
-    & $vb startvm TempleUSB --type gui; Start-Sleep 8
-    & $vb controlvm TempleUSB keyboardputstring 1
+    cmd /c "`"$vb`" startvm TempleUSB --type gui >nul 2>&1"; Start-Sleep 8
+    cmd /c "`"$vb`" controlvm TempleUSB keyboardputstring 1 >nul 2>&1"
   }
   Write-Output DONE
 } catch { Write-Output "ERROR: $_" } finally { Stop-Transcript | Out-Null }
