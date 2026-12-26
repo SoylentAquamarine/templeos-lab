@@ -24,6 +24,7 @@ type_line() { # type_line WAIT  (line on stdin), screenshot to $OUT/last.png
 
 echo "== 1. kernel overlay"
 command scp -q tools/tstype.sh tools/nvme-test/kernel_overlay.py tools/nvme-test/DskNVMe.HC tools/nvme-test/DskUsb.HC linuxbox:$R/
+ssh "mkdir -p ~/$R/uefi"; command scp -q tools/uefi/efi.h tools/uefi/loader.c tools/uefi/tramp.S tools/uefi/build.sh linuxbox:$R/uefi/
 ssh "cd ~/$R && rm -rf ovl && DIAG=$DIAG python3 kernel_overlay.py upstream ovl >/dev/null"
 rm -rf "$OUT/ovl"; command scp -q -r linuxbox:$R/ovl "$OUT/ovl"
 
@@ -82,7 +83,11 @@ cp "$OUT/option1.png" "$OUT/desktop.png"
 
 echo "== 7. export image"
 ssh "cd ~/$R; VBoxManage controlvm TempleStorage poweroff >/dev/null 2>&1; sleep 3; rm -f img.raw
-VBoxManage clonemedium disk vm/TempleStorage/system.vdi ~/$R/img.raw --format RAW >/dev/null 2>&1; sha256sum img.raw" | tee "$OUT/templeos-$REV.sha256"
+VBoxManage clonemedium disk vm/TempleStorage/system.vdi ~/$R/img.raw --format RAW >/dev/null 2>&1
+# UEFI boot: EFI/BOOT/BOOTX64.EFI on partition C (LBA 63)
+sh uefi/build.sh >/dev/null; sudo mkdir -p /mnt/u; sudo mount -o loop,offset=32256 img.raw /mnt/u
+sudo mkdir -p /mnt/u/EFI/BOOT; sudo cp uefi/BOOTX64.EFI /mnt/u/EFI/BOOT/; sudo umount /mnt/u
+sha256sum img.raw" | tee "$OUT/templeos-$REV.sha256"
 
 echo "== 8. boot test in TempleHP (no IDE, SATA + NVMe like the HP)"
 ssh "cd ~/$R; V=TempleHP; VBoxManage storageattach \$V --storagectl SATA --port 0 --device 0 --medium none

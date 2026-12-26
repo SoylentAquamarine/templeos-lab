@@ -158,6 +158,183 @@ fix('Kernel/SerialDev/Mouse.HC',[
  # this loop spun forever with interrupts off.
  ('    if (poll_ms && ms_hard.installed && !ms_hard.irqs_working) {\n',
   '    if (poll_ms && ms_hard.installed && !ms_hard.irqs_working &&\n\t  InU8(KBD_CTRL)!=0xFF) {\n')])
+# UEFI framebuffer (tools/uefi/loader.c leaves a CEfiFb after the E820 table):
+# keep the 16-color palette in software and draw gr.dc2 into the 32-bit
+# framebuffer (integer scaled, centered) instead of VGA planes.
+fix('Adam/Gr/GrPalette.HC',[
+ ('U0 GrPaletteIndicesSet()\n{','''//UEFI framebuffer, left by the UEFI loader after the kernel E820 table.
+class CEfiFb
+{
+  U32 sig,mode;
+  U8 *fb;
+  U32 width,height,pitch,format;
+};
+public CEfiFb *efi_fb=NULL;
+public U8 *efi_fb_base=NULL,*efi_cache=NULL;
+public I64 efi_scale=1,efi_x0=0,efi_y0=0;
+U32 efi_pal[COLORS_NUM];
+CBGR48 efi_bgr[COLORS_NUM];
+
+U0 EfiFbInit()
+{
+  CEfiFb *f=mem_boot_base(I64)+offset(CKernel.mem_E820)-sizeof(CBinFile)+
+	46*sizeof(CMemE820);
+  I64 sx,sy;
+  if (f->sig!='TEFI' || f->width<GR_WIDTH || f->height<GR_HEIGHT) return;
+  if (f->fb(I64)+f->pitch*f->height*4>0x100000000) return; //Not in the uncached alias
+  sx=f->width/GR_WIDTH;
+  sy=f->height/GR_HEIGHT;
+  efi_scale=sx;
+  if (sy<efi_scale) efi_scale=sy;
+  efi_x0=(f->width-GR_WIDTH*efi_scale)/2;
+  efi_y0=(f->height-GR_HEIGHT*efi_scale)/2;
+  efi_fb_base=dev.uncached_alias+f->fb(I64);
+  efi_cache=MAlloc(GR_WIDTH*GR_HEIGHT);
+  MemSet(efi_cache,0xFF,GR_WIDTH*GR_HEIGHT);
+  MemSetU32(efi_fb_base,0,f->pitch*f->height);
+  efi_fb=f;
+}
+EfiFbInit;
+
+U0 GrPaletteIndicesSet()
+{
+  if (efi_fb) return;'''),
+ ('''public U0 GrPaletteColorSet(I64 color_num,CBGR48 bgr48)
+{//VGA has 6-bits for blue, for green, and for red.
+''','''public U0 GrPaletteColorSet(I64 color_num,CBGR48 bgr48)
+{//VGA has 6-bits for blue, for green, and for red.
+  I64 r,g,b;
+  if (efi_fb) {
+    color_num&=COLORS_NUM-1;
+    efi_bgr[color_num]=bgr48;
+    r=bgr48.r>>8; g=bgr48.g>>8; b=bgr48.b>>8;
+    if (efi_fb->format)
+      efi_pal[color_num]=b|g<<8|r<<16;
+    else
+      efi_pal[color_num]=r|g<<8|b<<16;
+    MemSet(efi_cache,0xFF,GR_WIDTH*GR_HEIGHT);
+    return;
+  }
+'''),
+ ('''  CBGR48 res=0;
+  if (!Bt(&sys_run_level,RLf_VGA)) return 0;''','''  CBGR48 res=0;
+  if (efi_fb) return efi_bgr[color_num&(COLORS_NUM-1)];
+  if (!Bt(&sys_run_level,RLf_VGA)) return 0;''')])
+fix('Adam/Gr/GrScrn.HC',[
+ ('U0 GrUpdateVGAGraphics()\n{//Update Graphic Card\n','''U0 GrUpdateEfiFb()
+{//UEFI: 8-bit gr.dc2 -> 32-bit framebuffer, changed pixels only.
+  I64 x,y,i,j,s=efi_scale,pitch=efi_fb->pitch*4,c;
+  U8 *src,*cache=efi_cache,*row;
+  U32 v,*p;
+  if (LBtr(&sys_semas[SEMA_FLUSH_VGA_IMAGE],0))
+    MemSet(cache,0xFF,GR_WIDTH*GR_HEIGHT);
+  for (y=0;y<GR_HEIGHT;y++) {
+    src=gr.dc2->body+y*gr.dc2->width_internal;
+    row=efi_fb_base+(efi_y0+y*s)*pitch+efi_x0*4;
+    for (x=0;x<GR_WIDTH;x++) {
+      c=*src++&(COLORS_NUM-1);
+      if (*cache!=c) {
+	*cache=c;
+	v=efi_pal[c];
+	if (s==1)
+	  *(row+x*4)(U32 *)=v;
+	else
+	  for (j=0;j<s;j++) {
+	    p=row+j*pitch+x*s*4;
+	    for (i=0;i<s;i++)
+	      p[i]=v;
+	  }
+      }
+      cache++;
+    }
+  }
+}
+
+U0 GrUpdateVGAGraphics()
+{//Update Graphic Card
+'''),
+ ('''    DCBlotColor4(gr.dc1->body,gr.dc2->body,gr.dc_cache->body,
+	  gr.dc2->height*gr.dc2->width_internal>>3);
+    GrUpdateVGAGraphics;''','''    if (efi_fb)
+      GrUpdateEfiFb;
+    else {
+      DCBlotColor4(gr.dc1->body,gr.dc2->body,gr.dc_cache->body,
+	    gr.dc2->height*gr.dc2->width_internal>>3);
+      GrUpdateVGAGraphics;
+    }''')])
+# UEFI: boot messages and the debugger draw 1-bit text into
+# text.raw_scrn_image and the VGA planes; mirror each cell into the UEFI
+# framebuffer so crash screens can be read without VGA.
+fix('Kernel/Display.HC',[
+ ('U0 RawPutChar(I64 ch)\n{','''U8 *raw_efi_fb=NULL;
+I64 raw_efi_state=0,raw_efi_pitch=0,raw_efi_s=1,raw_efi_x0=0,raw_efi_y0=0;
+
+Bool RawEfiInit()
+{//Find the framebuffer the UEFI loader left after the E820 table.
+  U32 *f;
+  I64 w,h,sy;
+  if (raw_efi_state) return raw_efi_state==1;
+  if (!dev.uncached_alias) return FALSE;
+  raw_efi_state=2;
+  f=mem_boot_base(I64)+offset(CKernel.mem_E820)-sizeof(CBinFile)+
+	46*sizeof(CMemE820);
+  if (f[0]!='TEFI') return FALSE;
+  w=f[4]; h=f[5]; raw_efi_pitch=f[6]*4;
+  if (w<GR_WIDTH || h<GR_HEIGHT || f[3] || f[2]+raw_efi_pitch*h>0x100000000)
+    return FALSE;
+  raw_efi_s=w/GR_WIDTH;
+  sy=h/GR_HEIGHT;
+  if (sy<raw_efi_s) raw_efi_s=sy;
+  raw_efi_x0=(w-GR_WIDTH*raw_efi_s)/2;
+  raw_efi_y0=(h-GR_HEIGHT*raw_efi_s)/2;
+  raw_efi_fb=dev.uncached_alias+f[2];
+  MemSetU32(raw_efi_fb,0,raw_efi_pitch/4*h);
+  raw_efi_state=1;
+  return TRUE;
+}
+
+U0 RawEfiCell(I64 row,I64 col)
+{//One 8x8 cell of text.raw_scrn_image -> framebuffer, white on black.
+  I64 i,k,j,m,b,s=raw_efi_s;
+  U32 v,*p;
+  U8 *src=text.raw_scrn_image+col+row*FONT_HEIGHT*(GR_WIDTH/8);
+  for (i=0;i<FONT_HEIGHT;i++) {
+    b=src[i*(GR_WIDTH/8)];
+    for (k=0;k<8;k++) {
+      if (b&(0x80>>k))
+	v=0xFFFFFF;
+      else
+	v=0;
+      for (j=0;j<s;j++) {
+	p=raw_efi_fb+(raw_efi_y0+(row*FONT_HEIGHT+i)*s+j)*raw_efi_pitch+
+	      (raw_efi_x0+(col*8+k)*s)*4;
+	for (m=0;m<s;m++)
+	  p[m]=v;
+      }
+    }
+  }
+}
+
+U0 RawEfiAll()
+{
+  I64 r,c;
+  for (r=0;r<GR_HEIGHT/FONT_HEIGHT;r++)
+    for (c=0;c<GR_WIDTH/8;c++)
+      RawEfiCell(r,c);
+}
+
+U0 RawPutChar(I64 ch)
+{'''),
+ ('''	MemCpy(text.vga_alias,text.raw_scrn_image,GR_WIDTH*GR_HEIGHT>>3);
+	text.raw_col-=text.cols;''','''	MemCpy(text.vga_alias,text.raw_scrn_image,GR_WIDTH*GR_HEIGHT>>3);
+	if (RawEfiInit) RawEfiAll;
+	text.raw_col-=text.cols;'''),
+ ('''	ptr1+=GR_WIDTH>>3;
+      }
+      POPFD''','''	ptr1+=GR_WIDTH>>3;
+      }
+      if (RawEfiInit) RawEfiCell(row,col);
+      POPFD''')])
 fix('Kernel/KStart16.HC',[
  ('\tMOV\tAX,(BOOT_RAM_LIMIT-BOOT_STK_SIZE)/16\n','\tMOV\tAX,0x0300 //Stack in low memory, clear of the BIOS EBDA\n')])
 if DIAG:
@@ -253,6 +430,9 @@ stage+='Copy("T:/BlkPool.HC","%C:/Kernel/Mem/BlkPool.HC.Z");\n'
 stage+='Copy("T:/PageTables.HC","%C:/Kernel/Mem/PageTables.HC.Z");\n'
 stage+='Copy("T:/KStart16.HC","%C:/Kernel/KStart16.HC.Z");\n'
 stage+='Copy("T:/Mouse.HC","%C:/Kernel/SerialDev/Mouse.HC.Z");\n'
+stage+='Copy("T:/GrPalette.HC","%C:/Adam/Gr/GrPalette.HC.Z");\n'
+stage+='Copy("T:/GrScrn.HC","%C:/Adam/Gr/GrScrn.HC.Z");\n'
+stage+='Copy("T:/Display.HC","%C:/Kernel/Display.HC.Z");\n'
 stage+=''.join(f'Copy("T:/{n}.HC","%C:/Adam/Opt/Boot/{n}.HC.Z");\n' for n in ['BootMHD','BootMHD2','BootHD','BootMHDIns'])
 stage+='Copy("T:/KMain.HC","%C:/Kernel/KMain.HC.Z");\n'
 for d in 'CD':
