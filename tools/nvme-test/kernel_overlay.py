@@ -181,14 +181,13 @@ U0 EfiFbInit()
 	46*sizeof(CMemE820);
   I64 sx,sy;
   if (f->sig!='TEFI' || f->width<GR_WIDTH || f->height<GR_HEIGHT) return;
-  if (f->fb(I64)+f->pitch*f->height*4>0x100000000) return; //Not in the uncached alias
   sx=f->width/GR_WIDTH;
   sy=f->height/GR_HEIGHT;
   efi_scale=sx;
   if (sy<efi_scale) efi_scale=sy;
   efi_x0=(f->width-GR_WIDTH*efi_scale)/2;
   efi_y0=(f->height-GR_HEIGHT*efi_scale)/2;
-  efi_fb_base=dev.uncached_alias+f->fb(I64);
+  if (!(efi_fb_base=MmioMap(f->fb(I64),f->pitch*f->height*4))) return;
   efi_cache=MAlloc(GR_WIDTH*GR_HEIGHT);
   MemSet(efi_cache,0xFF,GR_WIDTH*GR_HEIGHT);
   MemSetU32(efi_fb_base,0,f->pitch*f->height);

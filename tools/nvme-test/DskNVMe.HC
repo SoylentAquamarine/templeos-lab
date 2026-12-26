@@ -6,6 +6,25 @@
 //stops all further I/O on the device.
 
 U8 *nvk_reg=NULL,*nvk_mem=NULL;
+
+public U8 *MmioMap(I64 phys,I64 size)
+{//Uncached address for device registers anywhere in physical space.
+//Below 4 GB: the uncached alias. Above (UEFI often puts 64-bit BARs there):
+//map a 1 GB window of uncached 2 MB pages.
+  I64 i=1,base,*pte;
+  U8 *a,*v;
+  if (phys+size<=1<<32) return dev.uncached_alias+phys;
+  base=phys&~0x3FFFFFFF;
+  if (phys+size-base>0x40000000 || mem_page_size!=0x200000) return NULL;
+  if (!(v=Mem64DevAlloc(&i))) return NULL;
+  for (a=v;a<v+0x40000000;a+=mem_page_size) {
+    pte=MemPageTable(a);
+    *pte=0x197+base+(a-v);
+    InvlPg(a);
+  }
+  return v+(phys-base);
+}
+
 I64 nvk_pos[2],nvk_phase[2],nvk_id,nvk_blks,nvk_dstrd,nvk_to,
 	nvk_bus=-1,nvk_dev,nvk_fun;
 Bool nvk_failed=FALSE;
@@ -125,13 +144,12 @@ Bool NVKStart()
     bar|=PCIReadU32(nvk_bus,nvk_dev,nvk_fun,0x14)<<32;
   bar&=~0xF;
   "NVMe %02X:%02X.%d BAR0 %X\n",nvk_bus,nvk_dev,nvk_fun,bar;
-  if (!bar || bar+0x2000>mem_mapped_space) {
+  if (!bar || !(nvk_reg=MmioMap(bar,0x2000))) {
     "NVMe BAR not mapped\n";
     return FALSE;
   }
   cmd=PCIReadU16(nvk_bus,nvk_dev,nvk_fun,4);
   PCIWriteU16(nvk_bus,nvk_dev,nvk_fun,4,cmd|6);
-  nvk_reg=dev.uncached_alias+bar;
   cap_lo=NVKRd(0);
   cap_hi=NVKRd(4);
   nvk_dstrd=cap_hi&15;

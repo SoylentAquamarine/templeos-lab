@@ -388,12 +388,11 @@ Bool XhciInit(CXhci *h)
     bar|=PCIReadU32(h->bus,h->pdev,h->fun,0x14)<<32;
   bar&=~0xF;
   UsbLog("xHCI %02X:%02X.%d BAR %X\n",h->bus,h->pdev,h->fun,bar);
-  if (!bar || bar+0x10000>mem_mapped_space) {
+  if (!bar || !(h->cap=MmioMap(bar,0x10000))) {
     UsbLog("xHCI BAR not mapped\n");
     return FALSE;
   }
   PCIWriteU16(h->bus,h->pdev,h->fun,4,PCIReadU16(h->bus,h->pdev,h->fun,4)|6);
-  h->cap=dev.uncached_alias+bar;
   h->op=h->cap+(XRd(h->cap,0)&0xFF);
   h->rt=h->cap+(XRd(h->cap,0x18)&~0x1F);
   h->db=h->cap+(XRd(h->cap,0x14)&~3);
