@@ -1,5 +1,9 @@
 # NVMe project checkpoint for the next developer ? 25 December 2026, 20:32 Eastern
 
+## Update 21:10: first HP boot result
+
+On the HP with Legacy Support on: the TempleOS boot loader appeared, then after "Drive C" the screen flashed (the video mode switch worked), there was a beep, and the machine reset. Reproduced in the new disposable VM TempleHP: the same image on a SATA-only controller, 4 CPUs. The kernel reaches KMain, then DskChg(':') → Let2Drv → DrvChk throws `Drv` because no IDE boot drive C exists, and it enters the debugger ([screenshot](../tools/nvme-test/hp-vm-fault.png)). The HP resets instead of staying in the debugger; the cause of that reset is unknown. Multicore start-up is ruled out. Next: an NVMe driver inside the kernel, so C can be on NVMe at boot. Test it in TempleHP first, with SATA standing in for the USB stick (loader and kernel) and NVMe for C. TempleHP is powered off.
+
 ## Update 20:55: HP USB boot stick written (no HP disk writes)
 
 The 231 GB USB stick (in the HP/Batocera box, `root@batocera` via linuxbox) is now an MBR disk:
