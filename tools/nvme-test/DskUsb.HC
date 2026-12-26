@@ -2,7 +2,8 @@
 //xHCI host controllers, root-hub ports only (no external hubs yet).
 //USB mass storage (bulk-only, SCSI, 512-byte blocks) is a BDT_NVME-style
 //callback block device, so the kernel can mount the stick it booted from.
-//Boot-protocol USB keyboards are fed into the PS/2 scan code FIFO.
+//Boot-protocol USB keyboards are fed into the PS/2 scan code FIFO,
+//boot-protocol USB mice into the PS/2 mouse packet FIFO.
 //Polled, no interrupts. Taking a controller from the BIOS ends its
 //legacy keyboard emulation, which is why the keyboard is handled here too.
 
@@ -12,6 +13,7 @@
 
 #define USBK_STOR	1
 #define USBK_KBD	2
+#define USBK_MS		3
 
 class CUsbRing
 {
@@ -34,11 +36,11 @@ class CUsbDev
   CXhci *hc;
   I64 slot,port,speed,kind,iface,cfg;
   U8 *in_ctx,*out_ctx,*ctl,*buf;
-  CUsbRing ep0,bin,bout,intr;
-  I64 dci_in,dci_out,dci_intr,ep_in,ep_out,tag,blks;
+  CUsbRing ep0,bin,bout,intr,ms;
+  I64 dci_in,dci_out,dci_intr,ep_in,ep_out,tag,blks,dci_ms,ms_iface;
   U8 last[8];
   I64 rpt_key;
-  Bool halted;
+  Bool halted,ms_halted;
   F64 rpt_time;
 };
 
@@ -47,14 +49,24 @@ CUsbDev *usb_dev=NULL,*usb_stor=NULL;
 I64 usb_hc_cnt=0,usb_dev_cnt=0,usb_lock=0;
 U32 usb_ev[4];
 Bool usb_raw=FALSE; //During boot: print straight to the screen
+#define USB_LOG_SIZE	0x8000
+U8 *usb_log=NULL; //Copy of every UsbLog line, saved to the stick at boot
+I64 usb_log_len=0,usb_let=0;
 
 U0 UsbLog(U8 *fmt,...)
 {
   U8 *buf=StrPrintJoin(NULL,fmt,argc,argv);
+  I64 n=StrLen(buf);
+  if (!usb_log) usb_log=CAlloc(USB_LOG_SIZE);
+  if (usb_log_len+n<USB_LOG_SIZE-1) {
+    MemCpy(usb_log+usb_log_len,buf,n);
+    usb_log_len+=n;
+    usb_log[usb_log_len]=0;
+  }
   if (usb_raw)
     RawPrint(0,"%s",buf);
   else
-    UsbLog("%s",buf);
+    Print("%s",buf);
   Free(buf);
 }
 
@@ -204,21 +216,68 @@ U0 UsbIntrQue(CUsbDev *d)
   XWr(d->hc->db,d->slot*4,d->dci_intr);
 }
 
+U0 UsbMsQue(CUsbDev *d)
+{
+  RingPut(&d->ms,(d->ctl+192)(I64)&0xFFFFFFFF,(d->ctl+192)(I64)>>32,8,
+	1<<10|1<<5);
+  XWr(d->hc->db,d->slot*4,d->dci_ms);
+}
+
+I64 UsbS8(I64 b)
+{
+  if (b&0x80) return b-256;
+  return b;
+}
+
+U0 UsbMsRep(U8 *r,I64 n)
+{//Boot mouse report -> one 4-byte PS/2 IntelliMouse packet for MsHardHndlr.
+  I64 dx,dy,dz=0,b0;
+  if (n<3 || !ms_hard.fifo2) return;
+  dx=UsbS8(r[1]);
+  dy=-UsbS8(r[2]); //PS/2 y points up
+  if (n>=4) dz=-UsbS8(r[3]);
+  if (dz<-8) dz=-8;
+  if (dz>7) dz=7;
+  b0=8|r[0]&7;
+  if (dx<0) b0|=0x10;
+  if (dy<0) b0|=0x20;
+  PUSHFD
+  CLI
+  ms_hard.pkt_size=4;
+  ms_hard.has_wheel=TRUE;
+  ms_hard.has_ext_bttns=TRUE;
+  ms_hard.installed=TRUE;
+  ms_hard.timestamp=GetTSC;
+  FifoU8Ins(ms_hard.fifo2,b0);
+  FifoU8Ins(ms_hard.fifo2,dx&0xFF);
+  FifoU8Ins(ms_hard.fifo2,dy&0xFF);
+  FifoU8Ins(ms_hard.fifo2,dz&15|(r[0]&0x18)<<1);
+  POPFD
+}
+
 U0 UsbIntrEvt(CXhci *h,U32 *ev)
 {
-  I64 i,cc=ev[2]>>24;
+  I64 i,cc=ev[2]>>24,dci=ev[3]>>16&31;
   CUsbDev *d;
   for (i=0;i<usb_dev_cnt;i++) {
     d=&usb_dev[i];
-    if (d->hc==h && d->kind==USBK_KBD && d->slot==ev[3]>>24 &&
-	  d->dci_intr==ev[3]>>16&31) {
+    if (d->hc==h && d->slot==ev[3]>>24) {
+    if (d->dci_intr && d->dci_intr==dci) {
       if (cc==1 || cc==13) {
 	UsbKbdRep(d,d->ctl+128);
 	UsbIntrQue(d);
       } else
 	d->halted=TRUE; //UsbPoll resets it
-
       return;
+    }
+    if (d->dci_ms && d->dci_ms==dci) {
+      if (cc==1 || cc==13) {
+	UsbMsRep(d->ctl+192,8-ev[2]&0xFFFFFF);
+	UsbMsQue(d);
+      } else
+	d->ms_halted=TRUE;
+      return;
+    }
     }
   }
 }
@@ -423,30 +482,34 @@ I64 XPortReset(CXhci *h,I64 p)
 }
 
 Bool UsbCfgEps(CUsbDev *d,U8 *c,I64 len)
-{//Pick the first storage or boot keyboard interface and its endpoints.
-  I64 i=0,cls,sub,pro,a,mps,iv,x,dci,maxdci=1,typ;
-  Bool mine=FALSE;
+{//Pick a storage interface, or boot keyboard and/or boot mouse interfaces.
+  I64 i=0,cls,sub,pro,a,mps,iv,x,dci,maxdci=1,typ,cur=0;
+  CUsbRing *r;
   U32 *ic=d->in_ctx,*e,*s;
   MemSet(d->in_ctx,0,33*d->hc->csz);
   while (i+2<=len && c[i]) {
     if (c[i+1]==4) {
-      if (d->kind) break; //Already have one
       cls=c[i+5]; sub=c[i+6]; pro=c[i+7];
-      mine=TRUE;
-      if (cls==8 && sub==6 && pro==0x50)
-	d->kind=USBK_STOR;
-      else if (cls==3 && sub==1 && pro==1)
-	d->kind=USBK_KBD;
-      else
-	mine=FALSE;
-      if (mine) d->iface=c[i+2];
-    } else if (c[i+1]==5 && mine && c[i+3]&3>=2) {
+      cur=0;
+      if (c[i+3]) {//Alternate setting: skip
+      } else if (cls==8 && sub==6 && pro==0x50) {
+	if (!d->kind && !d->dci_intr && !d->dci_ms) {
+	  d->kind=USBK_STOR; d->iface=c[i+2]; cur=USBK_STOR;
+	}
+      } else if (cls==3 && sub==1 && d->kind!=USBK_STOR) {
+	if (pro==1 && !d->dci_intr) {
+	  d->iface=c[i+2]; cur=USBK_KBD;
+	} else if (pro==2 && !d->dci_ms) {
+	  d->ms_iface=c[i+2]; cur=USBK_MS;
+	}
+      }
+    } else if (c[i+1]==5 && cur && c[i+3]&3>=2) {
       a=c[i+2];
       mps=(c[i+4]|c[i+5]<<8)&0x7FF;
       dci=(a&15)*2;
       if (a&0x80) dci++;
       typ=0;
-      if (c[i+3]&3==2) {
+      if (c[i+3]&3==2 && cur==USBK_STOR) {
 	if (a&0x80) {
 	  typ=6; d->dci_in=dci; d->ep_in=a; RingInit(&d->bin);
 	  e=UsbCtx(d,dci); e[2]=d->bin.trb(I64)&0xFFFFFFFF|1;
@@ -457,10 +520,16 @@ Bool UsbCfgEps(CUsbDev *d,U8 *c,I64 len)
 	  e[3]=d->bout.trb(I64)>>32;
 	}
 	e[4]=mps;
-      } else if (a&0x80 && !d->dci_intr) {
-	typ=7; d->dci_intr=dci; RingInit(&d->intr);
-	e=UsbCtx(d,dci); e[2]=d->intr.trb(I64)&0xFFFFFFFF|1;
-	e[3]=d->intr.trb(I64)>>32;
+      } else if (c[i+3]&3==3 && a&0x80 &&
+	    ((cur==USBK_KBD && !d->dci_intr) || (cur==USBK_MS && !d->dci_ms))) {
+	if (cur==USBK_KBD) {
+	  d->dci_intr=dci; r=&d->intr;
+	} else {
+	  d->dci_ms=dci; r=&d->ms;
+	}
+	typ=7; RingInit(r);
+	e=UsbCtx(d,dci); e[2]=r->trb(I64)&0xFFFFFFFF|1;
+	e[3]=r->trb(I64)>>32;
 	x=c[i+6];
 	if (d->speed>=3)
 	  iv=x-1;
@@ -482,7 +551,12 @@ Bool UsbCfgEps(CUsbDev *d,U8 *c,I64 len)
     i+=c[i];
   }
   if (d->kind==USBK_STOR && (!d->dci_in || !d->dci_out)) d->kind=0;
-  if (d->kind==USBK_KBD && !d->dci_intr) d->kind=0;
+  if (!d->kind) {
+    if (d->dci_intr)
+      d->kind=USBK_KBD;
+    else if (d->dci_ms)
+      d->kind=USBK_MS;
+  }
   if (!d->kind) return FALSE;
   ic[1]|=1;
   s=UsbCtx(d,0);
@@ -680,18 +754,25 @@ Bool UsbAttach(CXhci *h,I64 port,I64 speed)
   if (!UsbCtl(d,0x80,6,0x200,0,len,desc)) return FALSE;
   d->cfg=desc[5];
   if (!UsbCfgEps(d,desc,len)) {
-    UsbLog("USB port %d: not a disk or keyboard\n",port+1);
+    UsbLog("USB port %d: not a disk, keyboard or mouse\n",port+1);
     return FALSE;
   }
   UsbLog("USB port %d: kind %d, set config\n",port+1,d->kind);
   if (!UsbCtl(d,0,9,d->cfg,0,0,NULL)) return FALSE;
   usb_dev_cnt++;
-  if (d->kind==USBK_KBD) {
+  if (d->dci_intr) {
     UsbCtl(d,0x21,0x0B,0,d->iface,0,NULL); //Boot protocol
     UsbCtl(d,0x21,0x0A,0,d->iface,0,NULL); //No idle reports
     UsbLog("USB keyboard on port %d\n",port+1);
     UsbIntrQue(d);
-  } else if (d->kind==USBK_STOR && !usb_stor) {
+  }
+  if (d->dci_ms) {
+    UsbCtl(d,0x21,0x0B,0,d->ms_iface,0,NULL);
+    UsbCtl(d,0x21,0x0A,0,d->ms_iface,0,NULL);
+    UsbLog("USB mouse on port %d\n",port+1);
+    UsbMsQue(d);
+  }
+  if (d->kind==USBK_STOR && !usb_stor) {
     if (UsbStorInit(d))
       usb_stor=d;
   }
@@ -716,12 +797,17 @@ public U0 UsbPoll()
   }
   for (i=0;i<usb_dev_cnt;i++) {
     d=&usb_dev[i];
-    if (d->kind==USBK_KBD && d->halted) {
+    if (d->dci_intr && d->halted) {
       d->halted=FALSE;
       UsbEpReset(d,d->dci_intr,&d->intr);
       UsbIntrQue(d);
     }
-    if (d->kind==USBK_KBD && d->rpt_key && tS>d->rpt_time) {
+    if (d->dci_ms && d->ms_halted) {
+      d->ms_halted=FALSE;
+      UsbEpReset(d,d->dci_ms,&d->ms);
+      UsbMsQue(d);
+    }
+    if (d->dci_intr && d->rpt_key && tS>d->rpt_time) {
       UsbKey(UsbKCode(d->rpt_key),FALSE);
       d->rpt_time=tS+0.033;
     }
@@ -802,6 +888,7 @@ I64 UsbMount2()
   if (!bd) return 0;
   MemSet(bd,0,sizeof(CBlkDev));
   bd->first_drv_let=l;
+  usb_let=l;
   bd->type=BDT_NVME;
   bd->flags=BDF_READ_CACHE;
   bd->blk_size=BLK_SIZE;
@@ -837,6 +924,17 @@ public I64 UsbMountAll()
   UsbLog("USB: %d drive(s) mounted\n",res);
   usb_raw=FALSE;
   return res;
+}
+
+public U8 *UsbLogTxt()
+{//Every UsbLog line since boot.
+  if (!usb_log) usb_log=CAlloc(USB_LOG_SIZE);
+  return usb_log;
+}
+
+public I64 UsbLet()
+{//Drive letter of the USB stick's first partition, 0 if none.
+  return usb_let;
 }
 
 public U0 UsbRep()

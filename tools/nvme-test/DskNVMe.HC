@@ -181,7 +181,7 @@ Bool NVKStart()
 
 U8 NVKNextLet(U8 l)
 {
-  while (l<='L') {
+  while (l<='S') {
     if (blkdev.drvs[l-'A'].dv_signature!=DRV_SIGNATURE_VAL)
       return l;
     l++;

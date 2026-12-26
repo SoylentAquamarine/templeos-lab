@@ -42,9 +42,9 @@ patch('MakeBlkDev',('#include "DskAddDev"','#include "DskNVMe"\n#include "DskUsb
 patch('DskAddDev',('''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };''','''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };
+  UsbMountAll; //First: the stick we booted from takes C and D
   if (sys_boot_blk!=3)
-    NVKMountAll;
-  UsbMountAll;'''))
+    NVKMountAll;'''))
 import os
 DIAG=os.environ.get('DIAG')=='1'
 
@@ -153,7 +153,11 @@ fix('Kernel/Mem/PageTables.HC',[
   '//Always round up to 1Gig: the uncached alias below the top must be page aligned.\n\tADD\tEAX,0x3FFFFFFF\n')])
 fix('Kernel/SerialDev/Mouse.HC',[
  ('U0 KbdMsHndlr(Bool poll_kbd,Bool poll_ms)\n{\n','U0 (*usb_poll_fp)()=NULL; //Set by DskUsb\nU0 KbdMsHndlr(Bool poll_kbd,Bool poll_ms)\n{\n  if (usb_poll_fp) (*usb_poll_fp)();\n'),
- ('    if (poll_kbd)\n','    if (poll_kbd && InU8(KBD_CTRL)!=0xFF) //No 8042 once USB is ours\n')])
+ ('    if (poll_kbd)\n','    if (poll_kbd && InU8(KBD_CTRL)!=0xFF) //No 8042 once USB is ours\n'),
+ # MsHardRst always reports success, so with no 8042 (status reads 0xFF)
+ # this loop spun forever with interrupts off.
+ ('    if (poll_ms && ms_hard.installed && !ms_hard.irqs_working) {\n',
+  '    if (poll_ms && ms_hard.installed && !ms_hard.irqs_working &&\n\t  InU8(KBD_CTRL)!=0xFF) {\n')])
 fix('Kernel/KStart16.HC',[
  ('\tMOV\tAX,(BOOT_RAM_LIMIT-BOOT_STK_SIZE)/16\n','\tMOV\tAX,0x0300 //Stack in low memory, clear of the BIOS EBDA\n')])
 if DIAG:
