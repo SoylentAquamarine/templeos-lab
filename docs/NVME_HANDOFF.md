@@ -1,5 +1,12 @@
 # NVMe project checkpoint for the next developer ? 25 December 2026, 20:32 Eastern
 
+## Update 21:45: HP deployed (in-kernel NVMe), awaiting first real boot
+
+- The kernel now mounts NVMe itself (tools/nvme-test/DskNVMe.HC through kernel_overlay.py). It is generic: it scans all PCI buses, handles 64-bit BARs, the doorbell stride and the CAP timeout, disables a controller the BIOS left enabled, and reads MBR FAT32/RedSea partitions into C if C is free, otherwise L. Verified in TempleStorage (IDE C plus NVMe L automatically) and in TempleHP (SATA boot disk, no IDE, 4 CPUs: C and D on NVMe, full boot).
+- The image hp-v3.raw (sha256 388dbf3f…) also carries the current classic driver tree in C:/Home (Drivers incl. the new RTL8168, Net, Settings, Help, Desktop).
+- HP: the 2 GB SanDisk Cruzer key holds the MBR, boot loader and C, verified with cmp (KEY-OK printed before the session dropped). Its PS/2 FreeMcBoot files are backed up on linuxbox at ~/Projects/templeos/backup-2GBUSB-PS2.tar. The script then wrote hp-v3 over the internal BC501 (Batocera erased, backup on the Movies drive) and powers off. That final write was not confirmed: the box dropped off the network right after the key step.
+- To boot: F10 Legacy Support on, F9 → SanDisk U3, choose 1. The big Arch stick (sdb3) is the recovery and remote-access tool.
+
 ## Update 21:10: first HP boot result
 
 On the HP with Legacy Support on: the TempleOS boot loader appeared, then after "Drive C" the screen flashed (the video mode switch worked), there was a beep, and the machine reset. Reproduced in the new disposable VM TempleHP: the same image on a SATA-only controller, 4 CPUs. The kernel reaches KMain, then DskChg(':') → Let2Drv → DrvChk throws `Drv` because no IDE boot drive C exists, and it enters the debugger ([screenshot](../tools/nvme-test/hp-vm-fault.png)). The HP resets instead of staying in the debugger; the cause of that reset is unknown. Multicore start-up is ruled out. Next: an NVMe driver inside the kernel, so C can be on NVMe at boot. Test it in TempleHP first, with SATA standing in for the USB stick (loader and kernel) and NVMe for C. TempleHP is powered off.
