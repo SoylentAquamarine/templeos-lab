@@ -42,7 +42,7 @@ patch('MakeBlkDev',('#include "DskAddDev"','#include "DskNVMe"\n#include "DskAdd
 patch('DskAddDev',('''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };''','''    StreamPrint("#exe {Option(OPTf_WARN_PAREN,ON);}");
   };
-  if (*(U8 *)0x4F0!=3)
+  if (*0x4F0(U8 *)!=3)
     NVKMountAll;'''))
 import os
 DIAG=os.environ.get('DIAG')=='1'
@@ -130,7 +130,7 @@ fix('Adam/Opt/Boot/BootMHDIns.HC',[(r"""      j=0;
 	}
       }
       CatPrint(menu_ptr,"\n\rSelection:");""",r"""      //1 and 2 boot C (desktop, command line), 3 boots D (safe mode kernel).
-      //BootMHD2 leaves the digit at 0000:04F0 for the kernel (*(U8 *)0x4F0).
+      //BootMHD2 leaves the digit at 0000:04F0 for the kernel (*0x4F0(U8 *)).
       _q[1]=Let2Drv('C')->drv_offset;
       _q[2]=_q[1];
       _q[3]=Let2Drv('D')->drv_offset;
@@ -140,9 +140,9 @@ fix('Kernel/KStart16.HC',[
  ('\tMOV\tAX,(BOOT_RAM_LIMIT-BOOT_STK_SIZE)/16\n','\tMOV\tAX,0x0300 //Stack in low memory, clear of the BIOS EBDA\n')])
 if DIAG:
     t=(out/'DskAddDev.HC').read_text(encoding='latin1')
-    old='  if (*(U8 *)0x4F0!=3)\n    NVKMountAll;\n'
+    old='  if (*0x4F0(U8 *)!=3)\n    NVKMountAll;\n'
     assert t.count(old)==1
-    t=t.replace(old,'  if (*(U8 *)0x4F0!=3) {\n    DiagBeeps(7);\n    if (NVKMountAll)\n      DiagBeeps(8);\n    else\n      DiagBeeps(1,220,1500);\n  }\n',1)
+    t=t.replace(old,'  if (*0x4F0(U8 *)!=3) {\n    DiagBeeps(7);\n    if (NVKMountAll)\n      DiagBeeps(8);\n    else\n      DiagBeeps(1,220,1500);\n  }\n',1)
     (out/'DskAddDev.HC').write_text(t,encoding='latin1')
     k=(base.parent/'KMain.HC').read_text(encoding='latin1')
     for old,new in [('  SysGlblsInit;\n','  DiagBeeps(1);\n  SysGlblsInit;\n'),
@@ -189,7 +189,7 @@ cap_new="""  total=BIOSTotalMem;
 	  m20[i].base+m20[i].len>SYS_16MEG_AREA_LIMIT &&
 	  m20[i].base+m20[i].len<total)
       total=m20[i].base+m20[i].len;
-  if (*(U8 *)0x4F0==3) {
+  if (*0x4F0(U8 *)==3) {
     if (total>0x8000000) total=0x8000000;
   } else if (total>0x20000000)
     total=0x20000000;
