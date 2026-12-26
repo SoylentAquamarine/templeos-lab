@@ -70,7 +70,9 @@ MemSet(&net,0,sizeof(CNetState));
 MemSet(net_udp,0,sizeof(CNetUDPSlot)*NET_UDP_NUM);
 U8 net_rx[NET_BUF],net_tx[NET_BUF];
 
-extern U0 NetCfgTick();
+extern U0 NetCfgTick();		//In NetCfg.HC
+extern U0 TCPTick();			//In NetTCP.HC
+extern Bool TCPGot(CNetPkt *p);
 
 //================================ Addresses
 
@@ -308,6 +310,8 @@ Bool NetGive(CNetPkt *p)
 	}
       }
       return FALSE;
+    case NET_TCP:
+      return TCPGot(p);
     case NET_ICMP:
       if (net.ping_open && !net.ping_got && !p->icmp_type && !p->icmp_code &&
 	    p->ip_src==net.ping_ip && p->icmp_rest==net.ping_rest &&
@@ -317,7 +321,7 @@ Bool NetGive(CNetPkt *p)
       }
       return FALSE;
   }
-  return FALSE;				//TCP isn't built yet
+  return FALSE;
 }
 
 Bool NetTake()
@@ -354,6 +358,7 @@ U0 NetTask(U8 *)
       while (n<256 && NetTake)
 	n++;
       NetCfgTick;
+      TCPTick;
       Sleep(1);
     }
   } catch {				//A mistake in our code: everything off
@@ -411,6 +416,6 @@ Bool NetCardOn(CHwDev *hw=NULL)
   net.hw=hw;
   net.mac=hw->mac;
   net.up=TRUE;
-  Spawn(&NetTask,NULL,"Net");
+  Spawn(&NetTask,NULL,"Net",,,0x20000);	//128 KB of stack: packets are built on it
   return TRUE;
 }
