@@ -40,6 +40,8 @@
 
 #define HDA_STREAM	1	//Our stream number, 1-15
 #define HDA_RING		16384	//Frames in the buffer, a power of two: 372 ms
+#define HDA_PIECES	32	//The card's list names it in so many pieces, of 12 ms. VirtualBox steps its place from piece to piece:
+//with 2 pieces it stepped 4096 frames, more than HdaStep believes, and nothing was heard
 #define HDA_PART		256	//It is filled in parts of 6 ms
 #define HDA_AHEAD	4096	//So far ahead of the card, up to one part more: 93 to 99 ms. What a program plays is heard so much later
 #define HDA_AHEAD_MAX	6144
@@ -412,7 +414,7 @@ Bool HdaStart(CHwDev *hw)
   if (!hda_corb) {
     hda_corb=CAllocAligned(1024,128,adam_task->code_heap);
     hda_rirb=CAllocAligned(2048,128,adam_task->code_heap);
-    hda_bdl=CAllocAligned(2*sizeof(CHdaBdl),128,adam_task->code_heap);
+    hda_bdl=CAllocAligned(HDA_PIECES*sizeof(CHdaBdl),128,adam_task->code_heap);
     hda_buf=CAllocAligned(HDA_RING*4,128,adam_task->code_heap);
   }
   HdaWr8(HDA_CORBCTL,0);
@@ -447,9 +449,9 @@ Bool HdaStart(CHwDev *hw)
   *(hda_sd+SD_CTL)(U8 *)=0;
   for (i=0;i<100 && *(hda_sd+SD_CTL)(U8 *)&1;i++)
     Sleep(1);
-  for (i=0;i<2;i++) {
-    hda_bdl[i].addr=hda_buf+i*HDA_RING*2;	//Half of it, in bytes
-    hda_bdl[i].len=HDA_RING*2;
+  for (i=0;i<HDA_PIECES;i++) {
+    hda_bdl[i].addr=hda_buf+i*(HDA_RING*4/HDA_PIECES);	//In bytes
+    hda_bdl[i].len=HDA_RING*4/HDA_PIECES;
     hda_bdl[i].ioc=0;
   }
   for (i=0;i<HDA_RING;i+=HDA_PART) HdaPut(i,i<HDA_AHEAD);	//Before Run: the controller reads the list at once
@@ -457,11 +459,11 @@ Bool HdaStart(CHwDev *hw)
   hda_played=hda_clear=hda_last=hda_behind=hda_quiet=0;
   hda_still=FALSE;
   hda_tsc=GetTSC;
-  HdaFlush(hda_bdl,2*sizeof(CHdaBdl));
+  HdaFlush(hda_bdl,HDA_PIECES*sizeof(CHdaBdl));
   *(hda_sd+SD_BDPL)(U32 *)=hda_bdl;
   *(hda_sd+SD_BDPU)(U32 *)=0;
   *(hda_sd+SD_CBL)(U32 *)=HDA_RING*4;
-  *(hda_sd+SD_LVI)(U16 *)=1;
+  *(hda_sd+SD_LVI)(U16 *)=HDA_PIECES-1;
   *(hda_sd+SD_FMT)(U16 *)=HDA_FMT;
   *(hda_sd+SD_STS)(U8 *)=0x1C;		//Clear old status
   *(hda_sd+SD_CTL+2)(U8 *)=HDA_STREAM<<4;
