@@ -58,6 +58,7 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
                       ["wakes", "family", "texts", "orphans"],
                       ["longwait", "longbreak", "order"], ["dead", "seth", "popjob", "servant", "gone", "dyingap"],
                       ["uncaught", "uncaughtbad", "uncaughtdoc", "uncaughtlock", "diskerr", "onebit"],
+                      ["openfile", "locks", "services"], ["trial", "soundes", "soundhda", "soundvio"],
                       ["spawn", "spawncpu", "nospawn", "notext", "shortmem", "negative", "stkgrow", "heapend", "crashplace", "lasttext", "newfilter"]], set(), 1)}
 
 

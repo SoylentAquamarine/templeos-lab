@@ -105,14 +105,12 @@ def start(image, name):
     report = b'''U0 DmRep(I64)
 {
   U8 *s;
-  CTask *t;
   while (!desktop_drawn) Sleep(200);
   Sleep(7000);
-  for (t=Fs->next_task;t!=Fs;t=t->next_task)
-    if (!StrCmp(t->task_name,"DiskWatch") && t->popup_task) {
-      s=DocSave(t->popup_task->put_doc);
-      FileWrite("::/Home/Window.TXT",s,StrLen(s));
-    }
+  if (TaskValidate(dkw_task)) {	//DiskWatch's window
+    s=DocSave(dkw_task->put_doc);
+    FileWrite("::/Home/Window.TXT",s,StrLen(s));
+  }
   s=SysLogTxt;
   FileWrite("::/Home/Log.TXT",s,StrLen(s));
 }
