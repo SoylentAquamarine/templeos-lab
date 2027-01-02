@@ -62,6 +62,7 @@ TempleOS 5.03 stays where it says what CalicOS is based on.
 
 Steve, 31 December 2026, 15:13: "For version 0.2. Let's plan 0.2 things. And let's move WireGuard and drive encryption into that." 0.1 is the core that works. This list is only a plan, and starts after that.
 
+- [ ] The update manager ([UPDATES.md](UPDATES.md), roadmap 9b) and the full review of the network code (roadmap 5). Moved here by Steve on 2 January 2027, 16:01
 - [ ] Drive encryption, TPM and key backup ([ENCRYPTION.md](ENCRYPTION.md), roadmap 13a)
 - [ ] WireGuard ([IPV4-UPGRADE.md](IPV4-UPGRADE.md#wireguard), roadmap 15b)
 - [ ] Encryption for the web and email, TLS (roadmap 16). Moved here on 1 January 2027, so that the core is finished sooner. The browser, email, news, weather and Claude without another computer in between wait for it
