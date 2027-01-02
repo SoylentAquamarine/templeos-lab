@@ -56,7 +56,7 @@ FileWrite("::/Home/END.TXT","end",3);
 
 # A question of the system: written down when it is in front and has been for a second (a yes in its first 0.7 s
 # doesn't count), and when it is gone
-ASK = r"""Adam("U0 R3Asks(I64){CTask *t;do{Sleep(1000);t=sys_focus_task;}while(!TaskValidate(t)||StrCmp(t->task_title,\"Permission\"));Sleep(1000);FileWrite(\"::/Home/ASK.TXT\",\"ask\",3);while(TaskValidate(t))Sleep(100);Sleep(500);FileWrite(\"::/Home/ASKED.TXT\",\"asked\",5);}\n");
+ASK = r"""Adam("U0 R3Asks(I64){CTask *t;do{Sleep(1000);t=sys_focus_task;}while(!TaskValidate(t)||StrNCmp(t->task_title,\"Permission\",10));Sleep(1000);FileWrite(\"::/Home/ASK.TXT\",\"ask\",3);while(TaskValidate(t))Sleep(100);Sleep(500);FileWrite(\"::/Home/ASKED.TXT\",\"asked\",5);}\n");
 Adam("Spawn(&R3Asks,NULL,\"Asks\");\n");
 """
 

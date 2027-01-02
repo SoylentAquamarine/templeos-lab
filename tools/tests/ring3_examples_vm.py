@@ -77,6 +77,28 @@ def one(g, name, walled):
     say(g.num("TaskValidate(et)") == 0, f"{name}: and it ends")
 
 
+LINKS = [  # What a program prints, and what its window shows
+    ('A $LK,"one",A="FI:C:/etc/x"$ B', "A one B"), ('$LK+PU,"two"$', "two"), ('$FG,4$red$FG$LK,"no"$', 'redLK,"no"$$'),
+    ('$LK,"a"$$LK,"b"$', "ab"), ('$$LK,"three"$$', '$$LK,"three"$$'), ('$LK,""$x', "x"), ('$LK,"open', '$$LK,"open'),
+    ('$LK$', "$$LK$$"), ("5$ $LK,\"c\"$", "5$$ c"), ('$MA,"bad",LM="Beep;"$', '$$MA,"bad",LM="Beep;"$$'),
+    ('$LK,"$MA,1$",A="x"$', '$$LK,"$$MA,1$$",A="x"$$')]
+
+
+def links(image, folder):
+    """Of a link in printed text a program shows the words, and nothing of it is a command"""
+    lines = [f"{i}:{a}:".replace("$", "$$").replace('"', '\\"') for i, (a, _) in enumerate(LINKS)]
+    source = "U0 T()\n{\n" + "".join(f'  "{x}\\n";\n' for x in lines) + "}\nT;\n"
+    g = Guest(image, folder, extra=[("Home/Lk.HC", source.encode())])
+    g.ask('Adam("CTask *et=NULL,*et2=NULL;");et=User("DocClear;R3App(\\"C:/Home/Lk.HC\\");\\n");Sleep(4000);')
+    text = re.sub(r"\$FG,4\$|\$FG\$", "", g.ask('rb=DocSave(DocPut(et));'))
+    for i, (a, b) in enumerate(LINKS):
+        say(f"{i}:{b}:" in text, f"printed {a!r}: shown as {b!r}")
+    if any(f"{i}:{b}:" not in text for i, (_, b) in enumerate(LINKS)):
+        print(text)
+    g.ask("Kill(et,FALSE);Sleep(500);")
+    return g
+
+
 def main():
     image, args = Path(sys.argv[1]).resolve(), sys.argv[2:]
     n = m = 1
@@ -90,6 +112,8 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     g = None
     try:
+        if n == 1 and not args:
+            g = links(image, folder)
         for name in names:
             try:
                 if not g:
