@@ -157,20 +157,15 @@ args.
 	  tmpi->ic_flags|=tmpi1->ic_flags;
 	  OptSetNOP1(tmpi1);
 	}
+	if (tmpc->raw_type==RT_F64 && tmpc1->raw_type!=RT_F64) //~(f<g): the parser took f's type
+	  tmpi->ic_class=cmp.internal_types[RT_I64];
 	tmpi_push->ic_class2=cmp.internal_types[RT_I64];
 	break;
       start:
 	case IC_NOT:
-	  if (tmpc->raw_type==RT_F64) {
-	    if (tmpi1->ic_code==IC_IMM_F64) {
-	      tmpi->ic_data(F64)=!tmpi1->ic_data(F64);
-	      tmpi->ic_code=IC_IMM_F64;
-	      tmpi->ic_flags|=tmpi1->ic_flags;
-	      OptSetNOP1(tmpi1);
-	    }
-	    break;
-	  }
-	  if (tmpi1->ic_code==IC_IMM_I64) {
+	  if (tmpc->raw_type==RT_F64) //!f is the number 0 or 1, not an F64
+	    tmpi->ic_class=cmp.internal_types[RT_I64];
+	  if (tmpi1->ic_code==IC_IMM_I64 || tmpi1->ic_code==IC_IMM_F64) {
 	    tmpi->ic_data=!tmpi1->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
 	    tmpi->ic_flags|=tmpi1->ic_flags;

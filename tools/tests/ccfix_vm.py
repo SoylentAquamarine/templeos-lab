@@ -26,7 +26,7 @@ from tools.tests.efi_vm import C_DRIVE, qemu, run  # noqa: E402
 
 LITERALS, STRINGS = 12000, 14000
 SOURCES = ("CcFix.HC", "CcFixA.HC", "CcFixB.HC", "CcStep.HC", "CcReg.HC", "CcAsm.HC", "CcDiv.HC", "CcCatch.HC", "CcAndOr.HC",
-           "CcJump.HC")
+           "CcJump.HC", "CcF64.HC")
 
 GUEST = r'''
 U0 CfSerial(U8 *s)

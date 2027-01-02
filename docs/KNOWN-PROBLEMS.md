@@ -188,6 +188,12 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **23. `&&` and `||` run both sides outside of conditions.** Medium, for programmers.
 - `return p && p->x;` reads `p->x` even when `p` is empty. As in TempleOS. Changing it could change old programs
 
+**141. The compiler: `x=!f` with an F64 is always 0.** High: wrong results without a word. Inherited from TempleOS.
+- *Found:* 2 January, by random expressions, and then shown with the compiler of build 14 too
+- *What was wrong:* `x=!f;`, `return !f;` and `x=!(f<g);` gave 0, always. `~(f<g)` gave 0x8000000000000000. In `if`, `while` and `for` it was right, so it didn't show
+- *Cause:* the result kept the type F64, so the whole number 1 was read as a tiny F64
+- *Repaired* with Calico C 0.16 (branch claude/ccjump). Test: `CcF64.HC` in `ccfix_vm.py`
+
 **142. The compiler: a jump to a wrong place in functions of an unlucky length.** High: the program crashes or hangs. Inherited from TempleOS.
 - *Found:* 2 January, by random expressions. `for (i=0;i<2;i++) x=x*3+ToI64((0.0+(0<=c<1))*F(1));` ended with an invalid opcode
 - *Cause:* a jump that reaches 127 bytes was chosen in an early pass and never checked again. Code with an F64 can grow back a little in a later pass. The jump then went backwards into other code

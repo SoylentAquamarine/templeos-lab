@@ -24,6 +24,8 @@ Older faults, all from TempleOS. They were found while `&&` and `||` were worked
 - **A short jump that no longer reached** its target went backwards into other code, in functions of an unlucky length with F64 in
   them. The passes now repeat until no label moves, and the compiler stops with an error before it would write such a jump.
   Test: [CcJump.HC](../tools/tests/ccfix/CcJump.HC).
+- **`x=!f`, `return !f`, `x=!(f<g)`** with F64 gave 0, always. `~(f<g)` gave 0x8000000000000000. The result of `!` is a whole number
+  now. In conditions it was right. Test: [CcF64.HC](../tools/tests/ccfix/CcF64.HC).
 
 ## Calico C 0.15 (1 Jan 2027): bits, shifts, remainders and F64 results
 

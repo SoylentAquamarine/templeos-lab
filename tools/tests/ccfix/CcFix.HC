@@ -164,6 +164,7 @@ Cmp("C:/Temp/CcFixB.HC",,"C:/Temp/CfB.BIN");
 #include "C:/Temp/CcCatch.HC";
 #include "C:/Temp/CcAndOr.HC";
 #include "C:/Temp/CcJump.HC";
+#include "C:/Temp/CcF64.HC";
 "CF ok registers: R14\n";
 #define CR_REG R14
 #include "C:/Temp/CcReg.HC";
