@@ -6,9 +6,10 @@
 
 Parts: compile (CalicOS compiles Loader.HC again: the same bytes as in the image), sata, nvme, usb (a
 UEFI start from that kind of disk to the desktop), install-nvme, install-sata (the installer, from the
-image as a USB stick to an empty disk, then a start from that disk alone), install-oldmenu (the NVMe install
-from a stick whose BIOS start menu is another version than the system's, as after an update, then a BIOS start
-from that disk alone; --old-image: take the menu from this older build). Exit 0: all passed.
+image as a USB stick to an empty disk, then a start from that disk alone), install-oldmenu (the NVMe install from a stick whose BIOS start menu is another version
+than the system's, as after an update, then from that disk alone a BIOS start to the desktop and one with
+choice 4; --old-image: take the menu from this older build), install-cancel (Esc and Shift-Esc at "Type YES",
+after YES is typed: nothing is written). Exit 0: all passed.
 
 Which loader ran? At the kernel's first instruction the VM stands still, and all of the loader's code in
 memory is compared with the file, with the addresses in it moved as the firmware moves them. IMAGE is
@@ -41,7 +42,7 @@ from tools.tests.efi_vm import DIR, FW, compile_jobs, run  # noqa: E402
 WORK = ROOT / "build/vm/efi-m7"
 GB = 1 << 30
 USB = b"CALICOS-DEV-USB!"
-PARTS = ("compile", "sata", "nvme", "usb", "install-nvme", "install-sata", "install-oldmenu")
+PARTS = ("compile", "sata", "nvme", "usb", "install-nvme", "install-sata", "install-oldmenu", "install-cancel")
 MENU = "::/0000Boot/BootMHD2.BIN.C"
 
 
@@ -142,9 +143,10 @@ def mtools(*cmd, data=None):
                           env=dict(os.environ, MTOOLS_SKIP_CHECK="1")).stdout
 
 
-def install(image, kind, menu=None):
+def install(image, kind, menu=None, cancel=()):
     """The installer from the image as a USB stick to an empty 40 GB disk. Returns (disk, what is wrong).
-    MENU: put on the stick in place of its BIOS start menu."""
+    MENU: put on the stick in place of its BIOS start menu. CANCEL: keys that must each stop a run at "Type YES",
+    after YES is typed; then the VM ends."""
     stick, _ = copy_for(image, USB)
     if menu:
         mtools("mcopy", "-o", "-i", loader_file.drives(stick)[0], "-", MENU, data=menu)
@@ -167,10 +169,34 @@ def install(image, kind, menu=None):
             vm.monitor("sendkey " + name)
             time.sleep(0.5)
         time.sleep(5)
-        type_('#include "::/System/Install/Install";\n')
-        time.sleep(15)
-        type_(kind[0])
-        time.sleep(3)
+
+        def ask():
+            type_('#include "::/System/Install/Install";\n')
+            time.sleep(15)
+            type_(kind[0])
+            time.sleep(3)
+        for stop in cancel:
+            ask()
+            if stop == "shift-esc":  # A typing mistake and its repair first
+                type_("YEZ")
+                vm.monitor("sendkey backspace")
+                type_("S")
+            else:
+                type_("YES")
+            vm.monitor("sendkey " + stop)
+            time.sleep(1)
+            vm.monitor("sendkey ret")
+            time.sleep(8)
+            seen = len(vm.text())
+            type_("OutU8(0x3F8,'A'+(nvi_busy|nvi_erased));\n")
+            done = vm.wait(60, lambda: re.search("[AB]", vm.text()[seen:]))
+            desktop(vm)
+            shutil.copy(vm.dir / "screen.ppm", WORK / f"cancel-{stop}.ppm")
+            if not done or "A" not in vm.text()[seen:]:
+                return target, [f"{stop} did not cancel" if done else f"no answer after {stop}"]
+        if cancel:
+            return target, []
+        ask()
         type_("YES\n")
         time.sleep(5)
         # Typed ahead: runs when the installer has ended, and says how.
@@ -215,12 +241,26 @@ def installed(report, image, kind, loader):
            start(f"installed-{kind}", disk, "nvme" if kind == "nvme" else "fixed", loader, drives))
 
 
+def without_4(menu):
+    """The menu as builds before the second safe mode wrote it: no entry 4, not in the text either."""
+    menu = bytearray(menu)
+    text = menu.index(b"\n\r\n\rCalicOS Boot Loader")
+    entry = text + 256 + 3 + 4*8  # Behind the text: drive, page, choice, then the entries
+    assert menu[entry:entry+8] == menu[entry-8:entry] != bytes(8), "the menu's layout has changed"
+    menu[entry:entry+8] = bytes(8)
+    line = b"4. Safe mode with Calico C Shell\n\r"
+    said = bytes(menu[text:text+256]).replace(line, b"")
+    assert len(said) < 256
+    menu[text:text+256] = said.ljust(256, b"\0")
+    return bytes(menu)
+
+
 def old_menu(report, image, older):
     """An update doesn't renew the BIOS start menu, so the installer meets menus of other sizes than its own
-    system's. OLDER: an image to take one from; without, the image's own with 16 bytes more."""
+    system's. OLDER: an image to take one from; without, the image's own without entry 4 and with 16 bytes more."""
     menu = mtools("mtype", "-i", loader_file.drives(older or image)[0], MENU)
     if not older:
-        menu += bytes(16)
+        menu = without_4(menu) + bytes(16)
     disk, bad = install(image, "nvme", menu)
     report(f"install-oldmenu - the installer ran to its end with a menu of {len(menu)} bytes on the stick", bad)
     if bad:
@@ -230,6 +270,29 @@ def old_menu(report, image, older):
         desktop(vm)
         shutil.copy(vm.dir / "screen.ppm", WORK / "oldmenu-bios.ppm")
     report("install-oldmenu - BIOS start from the new disk alone", bad)
+    # Safe mode starts from D:, so what its shell writes is there
+    d = f"{disk}@@{loader_file.drives(disk)[1].split('@@')[1]}"
+    with Bios(disk) as vm:
+        bad = []
+        if not vm.wait(60, lambda: b"CalicOS Boot" in vm.memory(0xb8000, 4000)[::2]):
+            bad.append("no start menu")
+        else:
+            time.sleep(1)
+            vm.monitor("sendkey 4")
+            end = time.time() + 150
+            while not bad:
+                time.sleep(15)
+                for ch in 'FileWrite("/Four.TXT","x",1);\n':
+                    vm.monitor("sendkey " + key(ch))
+                    time.sleep(0.15)
+                time.sleep(3)
+                if subprocess.run(["mdir", "-b", "-i", d, "::/Four.TXT"], capture_output=True,
+                                  env=dict(os.environ, MTOOLS_SKIP_CHECK="1")).returncode == 0:
+                    break
+                if time.time() > end:
+                    bad.append("no shell that takes a line")
+        vm.monitor(f"screendump {WORK}/oldmenu-4.ppm")
+    report("install-oldmenu - choice 4 starts safe mode with the Calico C Shell", bad)
 
 
 class Bios(efi_m4.Vm):
@@ -285,6 +348,11 @@ def main():
     for kind in ("nvme", "sata"):
         if f"install-{kind}" in wanted:
             installed(report, image, kind, loader)
+    if "install-cancel" in wanted:
+        target, bad = install(image, "nvme", cancel=("esc", "shift-esc"))
+        if not bad and target.stat().st_blocks:
+            bad.append("the disk was written to")
+        report("install-cancel - Esc and Shift-Esc after YES cancel, and nothing is written", bad)
     if "install-oldmenu" in wanted:
         old_menu(report, image, args.old_image and args.old_image.resolve())
     print(f"{report.failed} of {report.count} failed" if report.failed else f"all {report.count} passed",
