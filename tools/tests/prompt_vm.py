@@ -69,6 +69,10 @@ DIRS = ("Home/Notes", "Home/Notes/Older", "Home/My Things", "Home/ssh", "Home/Em
         "Home/Ring3/Files/CommandLine")
 
 
+# A file that takes a while to copy
+BIG_MAKE = 'U8 *bm=CAlloc(40<<20);FileWrite("C:/Home/big.BIN",bm,40<<20);Free(bm);rb="";'
+
+
 class Guest(sg.Guest):
     def put(self, name, data):
         if name in SRC:     # The folder may be new to the image, and an old packed file must go
@@ -545,7 +549,7 @@ def window(g, say):
     g.key("spc")
     time.sleep(2)
     # Ctrl-C in the middle of a big copy
-    g.ask('CFile *bf=FOpen("C:/Home/big.BIN","wcsn",100*2048);FClose(bf);rb="";', seconds=120)
+    g.ask(BIG_MAKE, seconds=200)
     free = g.num("DrvUnused('C')")
     w.type("copy big.BIN big2.BIN\n")
     g.key("ctrl-c")
@@ -566,7 +570,7 @@ def change(g, say):
     r = run(g, "md New", "mkdir New\\Deeper", "md New", "md letter.txt", "md no\\such", "md *", "md", "md a b")
     say(there(g, home + "New/Deeper") and r.count("is there already") == 2 and "The folder it should be in isn't there." in r, "md", r)
     r = run(g, "md C:\\Made", "md C:\\System\\Made", "md C:\\Boot\\Made", "md ..\\etc\\Made", "md ssh\\Made", "md Keys.x",
-            "md \\Made", "md Ring3", "md RecycleBin", "md C:\\RecycleBin\\x", 'md "!x"', "md Once.HC")
+            "md \\Made", "md Ring3", "md RecycleBin", "md C:\\RecycleBin\\x", 'md "!x"', "md RunOnce.HC")
     say(all(gone(x) for x in ("C:/Made", "C:/System/Made", "C:/Boot/Made", "C:/etc/Made", "C:/Home/ssh/Made", "C:/Home/Keys.x",
                               "C:/Home/!x")), "md: nothing is made in the system's folders or under closed names", r)
     # copy
@@ -580,10 +584,10 @@ def change(g, say):
     say("[asks: copy over a file |" in r and read(g, home + "New/l2.txt") == "the one with a space\n", "and yes replaces it", r)
     r = run(g, "copy nothing x", "copy letter.txt no\\such", "copy letter.txt Notes\\Older\\x\\y", "copy", "copy a b c", "copy Keys.HC k.txt",
             "copy ssh\\id.txt id.txt", "copy ..\\etc\\ssh\\Keys.HC k.txt", "copy letter.txt C:\\x.txt", "copy letter.txt C:\\System",
-            "copy letter.txt ::/System/StartUp/Once.HC", "copy letter.txt Keys.new", "copy letter.txt Once.HC", "copy letter.txt ssh",
+            "copy letter.txt ::/System/StartUp/Once.HC", "copy letter.txt Keys.new", "copy letter.txt RunOnce.HC", "copy letter.txt ssh",
             "copy letter.txt Q:\\x", "copy letter.txt \"!x\"", yes=True)
     say("There is no file called nothing." in r and r.count("Nothing can be changed there") >= 3 and gone("C:/x.txt")
-        and gone(home + "k.txt") and gone(home + "id.txt") and gone(home + "Keys.new") and gone(home + "Once.HC")
+        and gone(home + "k.txt") and gone(home + "id.txt") and gone(home + "Keys.new") and gone(home + "RunOnce.HC")
         and gone("C:/System/letter.txt") and gone(home + "!x"), "copy: closed and system places, and what is wrong", r)
     r = run(g, "copy Work\\*.dat New\\Deeper")
     say("2 files copied." in r and there(g, home + "New/Deeper/one.dat") and gone(home + "New/Deeper/three.log"), "copy by a mask", r)
@@ -641,7 +645,7 @@ def change(g, say):
         "del asks, and No keeps it", r)
     r = run(g, "del New\\letter.txt", yes=True)
     say("1 file is in the Recycle Bin." in r and gone(home + "New/letter.txt"), "yes: into the Recycle Bin", r)
-    say("letter.txt" in g.ask('CDirEntry *b=BinRead(\'C\'),*e;rb=StrNew("");for(e=b;e;e=e->next){U8 *z=MStrPrint("%s %s\\n",rb,e->name);Free(rb);rb=z;}BinFree(b);'),
+    say(g.ask('CDirEntry *l=FilesFind("C:/RecycleBin/*letter.txt");rb=MStrPrint("%d",l!=NULL);DirTreeDel(l);') == "1",
         "and it can be put back from there")
     r = run(g, "del Work\\*.dat", yes=True)
     say("move 2 files that fit" in r and "2 files are in the Recycle Bin." in r and gone(home + "Work/one.dat")
@@ -676,7 +680,7 @@ def change(g, say):
     r = run(g, "find letter")
     say("C:\\Home\\letter.txt\n" in r and "C:\\Home\\my letter.txt\n" in r and r.index("Home\\letter.txt") < r.index("my letter")
         and "found." in r, "find by name, the best first", r)
-    r = run(g, "find LETTER my", "find *.log Work", "find txt letter C:\\Home\\", "find zzzqqq", "find", 'find ""')
+    r = run(g, "find LETTER my", "find *.log Work\\", "find txt letter C:\\Home\\", "find zzzqqq", "find", 'find ""')
     say("my letter.txt" in r and "Work\\three.log" in r and "Nothing found." in r and "Say what to look for" in r, "find: words, masks, a folder", r)
     r = run(g, "find Keys", "find id.txt", "find SECRET C:\\", "find Keys C:\\etc")
     say(not re.search(r"\\Keys\.HC|ssh\\id\.txt", r), "find names nothing closed", r)
@@ -688,24 +692,26 @@ def change(g, say):
     r = run(g, "edit letter.txt", "edit new.txt", "edit Notes", "edit C:\\StartOS.HC", "edit Keys.HC", "edit no\\x", "edit", "edit ssh\\x",
             "edit C:\\new.txt")
     say("[editor: C:/Home/letter.txt]" in r and "[editor: C:/Home/new.txt]" in r and "Notes is a folder." in r and r.count("[editor") == 2, "edit", r)
-    r = run(g, "letter.txt", "hello", "HELLO.hc", "wave", "maze", "solitaire", "C:\\Games\\Maze.HC", "Programs\\Demos\\wave", "..\\Games\\maze")
-    say("[editor: C:/Home/letter.txt]" in r and r.count("[program: C:/Home/hello.HC]") == 2 and "[program: C:/Programs/Demos/wave.HC]" in r
-        and r.count("[program: C:/Games/Maze.HC") == 2 and re.search(r"\[program: C:/Games/solitaire/Run\.HC", r, re.I)
-        and "There is no program or file called ..\\Games\\maze." in r,
+    r = run(g, "letter.txt", "hello", "HELLO.hc", "wave", "maze", "solitaire", "C:\\Games\\Maze.HC", "C:\\Programs\\Demos\\wave", "..\\Games\\maze", "Programs\\wave")
+    say("[editor: C:/Home/letter.txt]" in r and r.count("[program: C:/Home/hello.HC]") == 2 and r.count("[program: C:/Programs/Demos/wave.HC]") == 2
+        and r.count("[program: C:/Games/Maze.HC") == 3 and re.search(r"\[program: C:/Games/solitaire/Run\.HC", r, re.I)
+        and "There is no program or file called Programs\\wave." in r,
         "programs: this folder, Programs, Games, Demos; .HC need not be typed", r)
     r = run(g, "cd ..", "StartOS", "once", "StartOS.HC", "cd System", "StartUp\\Once", "Prompt\\MakePrompt")
     say("[program" not in r and r.count("isn't started from here") >= 3, "the system's own files are not started", r)
     r = run(g, "hello world", "hello /w", "Keys", "Keys.HC", "ssh\\id.txt", "..\\etc\\ssh\\Keys", "Notes")
     say("[program" not in r and "[editor" not in r and r.count("takes nothing after it") == 2 and "cd Notes" in r, "and nothing closed is opened", r)
     # a full disk
-    free = g.num("DrvUnused('C')>>9")
-    g.ask(f'CFile *ff=FOpen("C:/Home/fill.BIN","wcsn",{free}-8);FClose(ff);rb="";', seconds=200)
-    r = run(g, "copy big.txt full.txt", "copy Box Full /s")
-    say("isn't enough room on drive C:" in r and gone(home + "full.txt") and "Stopped: 0 of" in r, "a full disk is said, and nothing half is left", r)
+    free = g.num("DrvUnused('C')")
+    g.ask(f'CFile *ff=FOpen("C:/Home/fill.BIN","wsn",{free // 512 - 8});rb="";', seconds=200)
+    r = run(g, "copy big.txt full.txt", "copy big.txt Box")
+    say(r.count("isn't enough room on drive C:") == 2 and gone(home + "full.txt") and gone(home + "Box/big.txt"),
+        "a full disk is said, and nothing half is left", r)
     r = run(g, "copy big.txt letter.txt", yes=True)
-    say(read(g, home + "letter.txt").startswith("Dear you"), "and a file that was to be replaced stays", r)
-    r = run(g, "del fill.BIN", yes=True)
-    say(gone(home + "fill.BIN"), "the big file goes again", r)
+    say("isn't enough room" in r and read(g, home + "letter.txt").startswith("Dear you"), "and a file that was to be replaced stays", r)
+    g.ask('FDiscard(ff);rb="";', seconds=60)
+    now = g.num("DrvUnused('C')")
+    say(now >= free - (1 << 20), "the room comes back", f"{free} before, {now} after")
 
 
 STICK_MB = 200
@@ -742,19 +748,19 @@ def stick(g, say):
     u, c = usb[1], cd[1]
     r = run(g, f"md {u}:\\Stuff", f"copy letter.txt {u}:\\", f"copy Box {u}:\\Box /s", f"type {u}:\\Box\\In\\b.txt", f"md {u}:\\System")
     say(there(g, f"{u}:/letter.txt") and "a needle" in r and not there(g, f"{u}:/System"), "copy and md on a stick", r)
-    r = run(g, f"move {u}:\\letter.txt Back.txt", f"move Back.txt {u}:\\Stuff", f"move {u}:\\Box Home-box", f"move Home-box {u}:\\Stuff", yes=True)
-    say(there(g, f"{u}:/Stuff/Back.txt") and there(g, f"{u}:/Stuff/Home-box/In/b.txt") and not there(g, "C:/Home/Home-box")
+    r = run(g, f"move {u}:\\letter.txt Back.txt", f"move Back.txt {u}:\\Stuff", f"move {u}:\\Box Got-box", f"move Got-box {u}:\\Stuff", yes=True)
+    say(there(g, f"{u}:/Stuff/Back.txt") and there(g, f"{u}:/Stuff/Got-box/In/b.txt") and not there(g, "C:/Home/Got-box")
         and not there(g, "C:/Home/Back.txt") and not there(g, f"{u}:/Box"), "move from one drive to another, files and folders", r)
     r = run(g, f"copy {c}:\\onlyread.txt cd.txt", f"copy letter.txt {c}:\\", f"md {c}:\\x", f"move {c}:\\onlyread.txt y.txt",
             f"del {c}:\\onlyread.txt", f"ren {c}:\\onlyread.txt z", f"edit {c}:\\new.txt", yes=True)
     say(there(g, "C:/Home/cd.txt") and not there(g, "C:/Home/y.txt") and r.count("can't be written to") >= 5,
         "a disk that can't be written to", r)
     # Ctrl-Alt-C's way, without a window: the copy is broken off and its room is free again
-    g.ask('CFile *bf=FOpen("C:/Home/big.BIN","wcsn",100*2048);FClose(bf);rb="";', seconds=120)
+    g.ask(BIG_MAKE, seconds=200)
     g.order(f'Free(rb);rb=CmdpRun("copy big.BIN {u}:\\\\");', 1)
     time.sleep(1.5)
     r = g.answer(1, 200)
-    say("1 file copied." in r, "100 MB go to the stick", r)
+    say("1 file copied." in r, "40 MB go to the stick", r)
     g.ask(f'Del("{u}:/big.BIN");rb="";', seconds=60)
     # Pulled out in the middle
     g.order(f'Free(rb);rb=CmdpRun("copy big.BIN {u}:\\\\\\ncopy letter.txt {u}:\\\\\\nver");', 1)

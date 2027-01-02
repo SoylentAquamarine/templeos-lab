@@ -1,6 +1,6 @@
 # The Command Prompt
 
-**Asked for by Steve, 2 January 2027, 01:21.** A requirement for 0.1.5 since 2 January. Steps 1 and 2 are made. It is the last part of the core (roadmap 16f), before the GUI.
+**Asked for by Steve, 2 January 2027, 01:21.** A requirement for 0.1.5 since 2 January. Steps 1 to 4 are made. It is the last part of the core (roadmap 16f), before the GUI.
 
 A plain window for files and programs, like DOS but much smaller. You type `dir` or `copy a.txt b.txt`, not a program. It is a new thing beside the terminal we have, which stays as it is and gets another name.
 
@@ -70,7 +70,7 @@ One colour on black, a plain font, a blinking underline. No links, no menus in t
 | `del` | To the Recycle Bin. `del` of several files asks once, with the number |
 | `type` | Shows a text file. `/p` a page at a time |
 | `edit` | Opens a file in the editor, or starts a new one |
-| `find` | Looks for words in files |
+| `find` | Finds files by name. `/t` looks for words inside them. The same search as Start > Search later (plan: `docs/SEARCH-INDEX.md` on main) |
 | `drives` | The drives, with name and free space |
 | `cls`, `date`, `time`, `ver`, `mem` | As in DOS. `date` and `time` only show |
 | `help` | The list, each in one line |
@@ -83,7 +83,7 @@ Left for later, when somebody asks: files full of commands (like `.BAT`), `>` an
 
 ### Running things
 
-A word that isn't a command is looked for as a program: first in this folder, then in `C:\Programs`, then in `C:\Games`. `.HC` needn't be typed. `solitaire` starts Solitaire. A path works as well.
+A word that isn't a command is looked for as a program: first in this folder, then in `C:\Programs`, `C:\Games` and `C:\Programs\Demos`. `.HC` needn't be typed. `solitaire` starts Solitaire. A path works as well.
 
 It starts by the same way as a click in Files, so it runs behind the walls (ring 3) and asks the same questions. A file that isn't a program opens in what Files would open it with.
 
@@ -144,10 +144,39 @@ Decided while building. Any of it can change:
 - `cd D:\Music` goes there, drive and all. `C:` goes back to the folder last used on that drive, and `D:letter.txt` is seen from there
 - `dir` shows folders first, then files, by name. Hidden files are left out unless named. `*.*` means everything
 - `cd..`, `cd\`, `dir/w` and `type/p` work without a space
-- Until programs can be run (step 4) the message is `There is no command called "x"`, without "or program". `ls`, `cat`, `clear`, `quit`, `pwd` and `more` get a "Did you mean"
+- `ls`, `cat`, `clear`, `quit`, `pwd` and `more` get a "Did you mean"
 - `type` shows at most 16 MB. A `.DD`, `.HC` or `.HH` file is shown up to its first zero byte (pictures follow there); any other file with a zero byte "isn't a text file". `type` shows the commands of a document as the letters they are
 - PageUp, PageDown and the mouse wheel look back over the last 1000 lines. The window has no scroll bar
 - Tab completes names of files and folders, after `cd` only folders, with quotes where a name has a space
-- Pasting into the window doesn't work at all yet. It has to be decided with step 3, when lines can change things
 
 For step 5: `Host.HC` and `Term.HC` are not loaded in the command-line and safe modes of today. Their checks of paths have to be loaded there too, or be moved to a file of their own.
+
+## As built: steps 3 and 4
+
+`Changes.HC` has `copy`, `move`, `ren`, `del`, `md` and `rd`; `Open.HC` has `edit`, `find` and running things.
+
+Changing files:
+
+- Every path that is changed goes through the walled terminal's checks. A name beginning with `!` is never changed: to `Del` it means every file but that one. The Recycle Bin is left to its own window
+- Replacing asks. Deleting asks too, **also for one file and for an empty folder** (the plan above said one file goes without a question). The question is a small window where No comes first; Enter and Space mean No, and nothing typed or pasted ahead answers it
+- `copy` and `move` of several files ask once, with the number that would be replaced. `ren` never replaces
+- `copy folder there` copies the files in it; with `/s` the folder with all in it. It never merges into a folder of the same name. A folder with keys or passwords in it is not copied or moved
+- The copying is the kernel's. On one drive `move` only moves the name; across drives it copies, compares and then removes
+- Ctrl-C stops between two files, and in the middle of a big one: the room of the unfinished file is given back, and it says how many were done
+
+Pasting (Ctrl-V or Shift-Insert): the first line goes into the line being typed and waits for Enter. Of several lines only the first is taken, and a message says how many were left out.
+
+`find`:
+
+- `find words [folder]` looks for names from the folder we are in, or from the one given, and in the folders in it. The folder must have a `\` or `/` in it (`find letter D:\`), or it counts as a word
+- Every word must be in the name, in any order; `*` and `?` make a word the whole name. The whole name comes first, then names that begin with it, newer before older. 500 are shown
+- `find /t` shows the files that have every word, with the first three lines that have one. Files over 4 MB and files that aren't text are not looked into
+- There is no index yet, so it walks through the folders. The search is one function (`CmdpSearch`) that Start > Search can use
+
+`edit` and running things:
+
+- Both open a window of their own; the prompt doesn't wait. A program runs as from Files (behind walls; with full rights only after the system's question), and its window stays until a key if it wrote something
+- Files of the system, and its start files, are not started from the prompt, and `edit` opens only what may be changed
+- A file that isn't a program opens in what Files uses: the editor (plain under `C:\Documents`), the music player, the old disk reader. A name with a comma is not given to the editor
+
+`dir` says how many names it can't show. Free room that would take reading the whole table of a drive over 16 GB is not counted. The window keeps its menu row: the standard window has no way to leave it out for one window only.
