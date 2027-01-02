@@ -22,6 +22,10 @@ There are always two places for a system, **A** and **B**. One is in use. An upd
 - Settings, `Home`, `Users`, `Logs` and programs stay where they are, on C
 - D, the rescue copy, stays by itself
 
+**One exception to "nothing is changed":** the old dictionary and word list, which had slurs in them (2 January
+2027). The new system replaces them at start-up in the other system and on D: with its own small ones (`ACDOldGone`
+in `ACInit.HC`). The version before works with the small ones too. It can go once no computer has the old files.
+
 ## The record
 
 One disk block, kept twice, in two fixed places that no file uses. It has: a number that goes up, which system is in use, which one is being tried, how far the try is, and a checksum.
