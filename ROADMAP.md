@@ -10,10 +10,6 @@ Steve, 2 January 2027: "put all questions in the roadmap and I will answer them.
 
 **Carried over on 2 January 2027:** accounts to [PROTECTION.md](docs/PROTECTION.md), network to [IPV4-UPGRADE.md](docs/IPV4-UPGRADE.md), hidden files to [ROOT-LAYOUT.md](docs/ROOT-LAYOUT.md), old logs to [LOGGING.md](docs/LOGGING.md), databases to [DATABASE-PROGRAM.md](docs/DATABASE-PROGRAM.md), releases to [VERSIONS.md](docs/VERSIONS.md), sticks to [LIVE-ISO-DEPLOYMENT.md](docs/LIVE-ISO-DEPLOYMENT.md), helpers, tools and the local AI model to [API-WORKER.md](docs/API-WORKER.md), names and programs to their items below.
 
-### Accounts and login (13). These help most
-
-- **Q5. May an ordinary user start old programs that have full rights?** *Suggestion:* only with an administrator's password, each time. **Answer:** **Not answered yet.** "We need to convert those, I think. ... Help me understand that one. Flag that one for later explanation." *So his direction is to convert them for ring 3. The planning chat explains it to him and comes back. Don't build on an answer until then.*
-
 ### Network (15a)
 
 - **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:** **Not answered yet.** He asked for a further explanation. The planning chat gives it and comes back.

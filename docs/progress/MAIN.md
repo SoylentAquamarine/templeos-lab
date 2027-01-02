@@ -19,6 +19,11 @@
 
 ## Log
 
+**2 Jan, 13:13. Terry's examples leave the release (note 70).**
+- All of `Programs/Examples` but our own `Sqlite.HC` goes to a place that no image is built from. Planned for the build after 16, whose tests are running. Nobody converts or repairs them any more
+- His games and programs stay as they are until Steve has decided
+- The CalicOS tools for Claude Code are connected, and helpers without a named model use Sonnet
+
 **2 Jan, 13:12. Answers 19 to 24 are in, and this file is shorter.**
 - *Decided:* the history gets cleaned before the public release, after a plan that Steve has read. Sticks in development computers may be written without asking. Helpers use the cheaper model by default. The CalicOS tools for Claude Code are switched on. The local AI model is only kept for now
 - *To save tokens:* this file holds the newest two days, older days have a file each. 187 KB before, 69 KB now
