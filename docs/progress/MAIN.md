@@ -1,13 +1,13 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 13:30): running again
+## Now (2 Jan 2027, 14:30): build 16 is on two of three computers
 
 **A new session has taken over,** at Steve's word: the core first, idle computers filled with side jobs, each on the cheapest model that can do it, questions in the roadmap.
 
 **In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
 
 **Next**
-1. Build 16: the full series (171 steps) has just begun. In it: the whole Command Prompt, the dictionary of our own, BIOS start repairs, small repairs. Then VirtualBox and all computers. It is meant to become 0.1.5
+1. Build 16: the full series (171), VirtualBox, the MacBook and the HP 17 laptop are done. The HP is left, after its trial starts. In it: the whole Command Prompt, the dictionary of our own, BIOS start repairs, small repairs. It is meant to become 0.1.5
 2. The HP's own starter: trial starts on the real HP. "For good" comes after a look at the results. Then the new loader on the MacBook
 3. After build 16: the compiler's old faults, unit tests as a fixed step, sound under load
 4. Accounts (13): the login screen is in tests. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
@@ -20,6 +20,15 @@
 **Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
 
 ## Log
+
+**2 Jan, 14:30. Build 16 passed everything except on the HP, where it isn't yet.**
+- *Full series:* 170 of 171 passed. The last one, the clock test, had a fault of its own. Corrected, it passed twice with the same image
+- *VirtualBox:* 123 of 124 checks passed, none failed. One can't be tested: VirtualBox's BIOS doesn't start from an NVMe disk
+- *MacBook:* all 10 automatic tests passed. *HP 17 laptop:* all 8 that were asked for. Sound that is heard, mouse and keyboard need a person
+- *The HP's starter:* its new loader passed its whole test (53 checks) in virtual machines. The old one fails there as it did on the HP. The three trial starts wait for Steve ([Q26](../../ROADMAP.md#questions-for-steve))
+- *Accounts, a fault found by the new login test:* for a person without full rights, Ctrl-Alt-L asked for an administrator and then no key worked any more. Repaired on the branch, its tests run. Development mode passes
+- *Sound under load* passed its tests and is merged into the next build's branch
+- *The examples* have left the release, on a branch. What is in their folder no longer gets full rights by itself. Its tests run
 
 **2 Jan, 13:55. First real trial of the HP's own starter: half of it works.**
 - *Works:* the new loader starts CalicOS on the HP, and CalicOS says that the start was good
