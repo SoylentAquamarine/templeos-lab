@@ -10,11 +10,9 @@ Steve, 2 January 2027: "put all questions in the roadmap and I will answer them.
 
 **Carried over on 2 January 2027:** accounts to [PROTECTION.md](docs/PROTECTION.md), network to [IPV4-UPGRADE.md](docs/IPV4-UPGRADE.md), hidden files to [ROOT-LAYOUT.md](docs/ROOT-LAYOUT.md), old logs to [LOGGING.md](docs/LOGGING.md), databases to [DATABASE-PROGRAM.md](docs/DATABASE-PROGRAM.md), releases to [VERSIONS.md](docs/VERSIONS.md), sticks to [LIVE-ISO-DEPLOYMENT.md](docs/LIVE-ISO-DEPLOYMENT.md), helpers, tools and the local AI model to [API-WORKER.md](docs/API-WORKER.md), names and programs to their items below.
 
-### Network (15a)
+### The HP's own starter
 
-- **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:** Yes, but only an administrator can approve it. Steve, 2 January 2027: "I think they have to be administrative." The plain question and No as the usual answer stay as suggested.
-
-- **Q25. May we tell the makers of lwIP about the faults we found in it?** Our new network core is translated from it. *Suggestion:* yes, privately first, as they ask for it. Nothing has been sent. **Answer:** Yes. Steve, 2 January 2027: "Yes, we should follow standard protocol." So privately first, through the channel lwIP names for it (look it up, don't guess). This repository is public: no details of the faults in here until lwIP has dealt with them.
+- **Q26. When can you be near the HP for about half an hour?** Its new starter needs three trial starts. If one hangs, somebody has to press F9 at the HP while it starts and choose CalicOS. *Suggestion:* name a time here, and the trials run only then. Everything else goes on without it. **Answer:**
 
 ### Not questions: only you can do these, when it suits you
 

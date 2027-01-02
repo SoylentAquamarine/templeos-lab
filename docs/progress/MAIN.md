@@ -1,8 +1,8 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 13:17): on hold
+## Now (2 Jan 2027, 13:30): running again
 
-**Steve has put everything on hold** to go on in a new session. Every job is committed on its branch. The list below is where it goes on.
+**A new session has taken over,** at Steve's word: the core first, idle computers filled with side jobs, each on the cheapest model that can do it, questions in the roadmap.
 
 **In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
 
@@ -20,6 +20,12 @@
 **Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
 
 ## Log
+
+**2 Jan, 13:30. The hold is over.**
+- The full series of build 16 goes on, 31 of 171 passed, none failed. The steps that were called "stuck" during the hold had no computer; they start again by themselves
+- *Side jobs without a model:* builds and tests of accounts (the login screen's newest state), sound under load and the repaired installer, and the comparison of the compiler's repairs with the old one
+- *With a model:* the examples leave the release (Sonnet), and the repairs to problem 144 (Codex)
+- Answers 11 and 25 are in the network plan. New: question 26, a time for the HP's trial starts
 
 **2 Jan, 13:17. Everything on hold, at Steve's word, for a change of session.**
 - The full series of build 16 is paused at 12 of 171 passed or a little more, none failed
