@@ -210,7 +210,7 @@ U0 Review()
   Is(AcctPass(3,"four"),ACCTE_OK,"a new password");
   Is(AcctCheck("C","four"),ACCTE_OK,"ends it");
 
-  PutAs("users.txt","CalicOS users 1\r\nnext 90\r\nauto 0\r\nuser 3 administrator on \x05Cleo C\r\nsum by-hand");
+  PutAs("users.txt","CalicOS users 1\r\nnext 90\r\nauto 0\r\nuser 3 administrator on \x05" "Cleo C\r\nsum by-hand");
   Is(AcctCheck("Cleo","four"),ACCTE_OK,"7: saved by an editor, with its cursor, \\r and no end of the last line");
 
   Check(!AcctPut1("users.txt","x"),"9: nobody writes who hasn't got the lock");
