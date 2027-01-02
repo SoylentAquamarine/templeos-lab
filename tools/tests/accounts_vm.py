@@ -36,7 +36,7 @@ U0 Bring()
   Copy("C:/Home/AcB.HC","C:/System/Accounts/Accounts.HC");
   Copy("C:/Home/AcC.HC","C:/System/Accounts/MakeAccounts.HC");
 }
-Bring;
+Bring;;	//Two: the next line is read before the one in front of it has run
 #include "C:/System/Accounts/MakeAccounts"
 DirMk("C:/Home/AcT");
 acct_dir="C:/Home/AcT";
@@ -318,6 +318,9 @@ def unit(image):
     bad = kv.part(image, "accounts", True)
     raw = ROOT / f"build/kern-{image.stem}-accounts/d.raw"
     c = f"{raw}@@{sv.C*512}"
+    for line in sv.run("mtype", "-i", c, "::/Logs/System.log", ok=False).decode("latin-1").split("\n"):
+        if "Compile error" in line:
+            print("  " + line[:300])
     who, lines = people(c, "users.txt"), secrets(c, "secrets.txt")
     good = bool(who and lines) and len(who) == 32 and who["1"] == "Steve" and set(who) == set(lines)
     print("  ok   this program reads 32 people and their secrets" if good else f"  FAIL read from here: {who} {lines and list(lines)}")
