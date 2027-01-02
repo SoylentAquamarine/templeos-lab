@@ -13,7 +13,6 @@
   {"kind": "e-mail address", "path": "System/Network/Ssh/Ssh.HC", "value": "curve25519-sha256@libssh.org", "reason": "Name of a method in the SSH standard, not a mailbox"},
   {"kind": "e-mail address", "path": "System/Network/Ssh/Ssh.HC", "value": "kex-strict-s-v00@openssh.com", "reason": "Name of a method in the SSH standard, not a mailbox"},
   {"kind": "e-mail address", "path": "System/Network/Ssh/Ssh.HC", "value": "kex-strict-c-v00@openssh.com", "reason": "Name of a method in the SSH standard, not a mailbox"},
-  {"kind": "our user", "path": "System/Adam/AutoComplete/ACDefs.DATA", "reason": "The dictionary: the letters are part of an old word"},
   {"kind": "file not in the source", "path": "Kernel.BIN.C", "reason": "The kernel, compiled by the build"},
   {"kind": "file not in the source", "path": "System/Compiler/Compiler.BIN", "reason": "The compiler, compiled by the build"},
   {"kind": "file not in the source", "path": "System/Compiler/Compiler.MAP", "reason": "List of the compiler's functions, written with it"},

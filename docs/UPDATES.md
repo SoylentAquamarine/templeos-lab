@@ -32,7 +32,7 @@ The files are grouped in **parts**:
 Nothing in the running system is changed. The new one is made beside it.
 
 1. **Fetch** the manifest and check its signature. Then fetch the changed files into `C:/Update`
-2. **Build** a complete new system folder there: the fetched files, and copies of the ones that stay. All of `src/` is 37 MB, so this is cheap
+2. **Build** a complete new system folder there: the fetched files, and copies of the ones that stay. All of `src/` is about 13 MB, so this is cheap
 3. **Check every file** against the manifest. One wrong: stop, nothing has happened
 4. **Copy the settings** (`C:/etc`) to one side, because a new version may write them differently
 5. **Restart** into the new system, as a try
@@ -68,7 +68,7 @@ The old system stays on the disk until the next update. "Go back to the version 
 | **A USB stick** | Next | The same files. Works for anyone, without a network |
 | **GitHub** | After TLS (16) | GitHub only answers over HTTPS, which CalicOS can't do yet. Until then people fetch it on another computer and use a stick |
 
-GitHub Pages holds up to 1 GB, with about 100 GB of downloads a month ([its limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)). A few versions of 37 MB fit easily. If it gets too much, GitHub's Releases hold the files.
+GitHub Pages holds up to 1 GB, with about 100 GB of downloads a month ([its limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)). A few versions of 13 MB fit easily. If it gets too much, GitHub's Releases hold the files.
 
 All three have the same files and are checked in the same way.
 

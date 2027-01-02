@@ -303,7 +303,6 @@ System/Adam/AMem.HC
 System/Adam/AMouse.HC
 System/Adam/ARegistry.HC
 System/Adam/ASnd.HC
-System/Adam/AutoComplete/ACDefs.DATA
 System/Adam/AutoComplete/ACDictGen.HC
 System/Adam/AutoComplete/ACFill.HC
 System/Adam/AutoComplete/ACInit.HC

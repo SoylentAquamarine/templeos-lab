@@ -4,4 +4,4 @@ Shows a word from the dictionary and four meanings. Press $FG,2$1$FG$ to $FG,2$4
 
 $FG,2$Esc$FG$ at a question ends the quiz. Shift-Esc ends it from either screen.
 
-It needs the unpacked dictionary, which safe mode leaves out.
+The dictionary is small so far: ten words, with meanings written for CalicOS.

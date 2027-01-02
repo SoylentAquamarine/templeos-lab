@@ -1,0 +1,10 @@
+apple|noun|A round, crunchy fruit that is nice to share at lunch.
+bridge|noun|A way built over water or a road, so that you can walk to the other side.
+cat|noun|A small furry friend who purrs and loves a warm lap.
+garden|noun|A piece of ground where people grow flowers and vegetables.
+island|noun|A piece of land with water all around it.
+lantern|noun|A lamp with a handle, to carry a light with you in the dark.
+music|noun|Sounds put together so that people want to sing, hum or dance.
+river|noun|A long stream of fresh water that flows toward a lake or the sea.
+star|noun|A tiny bright point in the night sky, which is really a faraway sun.
+window|noun|An opening with glass in it, to let in light and let you look out.

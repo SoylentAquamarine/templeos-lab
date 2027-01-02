@@ -9,12 +9,29 @@
 
 U8 m[ROWS_NUM][COLS_NUM];
 
+U0 HideWords()
+{//Write words of the dictionary into the letters, one a row, so there is something to find
+  U8 *dict=acd.word_lst,*s;
+  I64 x,y,len;
+  for (y=0;y<ROWS_NUM && dict;y+=2) {
+    if (*dict++!=ACD_WORD_CHAR) return;
+    len=StrLen(dict);
+    if (len<=COLS_NUM) {
+      x=RandU16%(COLS_NUM-len+1);
+      for (s=dict;*s;s++)
+	m[y][x++]=ToUpper(*s);
+    }
+    dict+=len+3;
+  }
+}
+
 U0 Init()
 {
   I64 x,y;
   for (y=0;y<ROWS_NUM;y++)
     for (x=0;x<COLS_NUM;x++)
       m[y][x]='A'+RandU16%26;
+  HideWords;
 }
 
 U0 Display()

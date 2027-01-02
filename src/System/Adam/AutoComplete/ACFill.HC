@@ -1,48 +1,4 @@
 #help_index "AutoComplete/Dictionary"
-public U8 *ACDDefGet(U8 *st,I64 def_num=1)
-{//MAlloc str holding single dict definition of word.
-  CFile *f;
-  CHashGeneric *tmph;
-  U8 *res=NULL,*buf,*in_ptr,
-	*st2=MStrUtil(st,SUF_TO_UPPER);
-  tmph=HashFind(st2,ac.hash_table,HTT_DICT_WORD);
-  Free(st2);
-  if (tmph) {
-    if (f=FOpen(ACD_DEF_FILENAME,"r")) {
-      buf=MAlloc(ACD_BLK_SIZE*2+1);
-      buf[ACD_BLK_SIZE*2]=0; //terminate
-      FBlkRead(f,buf,tmph->user_data0*ACD_BLK_SIZE/BLK_SIZE,
-	    ACD_BLK_SIZE*2/BLK_SIZE);
-      FClose(f);
-      in_ptr=buf;
-      while (in_ptr<buf+ACD_BLK_SIZE*2) {
-	while (*in_ptr!=ACD_WORD_CHAR && in_ptr<buf+ACD_BLK_SIZE*2)
-	  in_ptr++;
-	if (*in_ptr++==ACD_WORD_CHAR) {
-	  if (!StrICmp(st,in_ptr)) {
-	    while (def_num && *in_ptr!=ACD_WORD_CHAR
-		  && in_ptr<buf+ACD_BLK_SIZE*2) {
-	      if (*in_ptr==ACD_DEF_CHAR) {
-		if (!--def_num)
-		  break;
-		else
-		  in_ptr++;
-	      } else
-		in_ptr++;
-	    }
-	    if (*in_ptr++==ACD_DEF_CHAR) {
-	      res=StrNew(in_ptr);
-	      break;
-	    }
-	  }
-	}
-      }
-      Free(buf);
-    }
-  }
-  return res;
-}
-
 public U8 *ACDDefsGet(U8 *st,I64 *_size=NULL)
 {//MAlloc str with all dict definitions of word.
   CFile *f;
@@ -85,6 +41,21 @@ public U8 *ACDDefsGet(U8 *st,I64 *_size=NULL)
       }
       Free(buf);
     }
+  }
+  return res;
+}
+
+public U8 *ACDDefGet(U8 *st,I64 def_num=1)
+{//MAlloc str holding single dict definition of word.
+  U8 *res=NULL,*defs,*ptr;
+  if (def_num>0 && (defs=ACDDefsGet(st))) {
+    ptr=defs;
+    while (*ptr && !res) {
+      if (*ptr==ACD_DEF_CHAR && !--def_num)
+	res=StrNew(ptr+1);
+      ptr+=StrLen(ptr)+1;
+    }
+    Free(defs);
   }
   return res;
 }
@@ -185,7 +156,8 @@ public U0 ACDDefsPut(CDoc *doc=NULL,U8 *st,I64 num=-1)
 	st2+=StrLen(st2)+1;
       }
       Free(st3);
-    }
+    } else
+      DocPrint(doc,"That word isn't in the dictionary.\n");
   } else {
     while (st2=ACDDefGet(st,++i)) {
       if (i==num)

@@ -208,34 +208,10 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - *Repaired for build 15:* the pieces are joined while they are read. 2 January, 04:58, on the laptop: 17 ranges, 7880 MB in use. All loader tests passed, and the new one fails with the old loader (43 pieces lost, as on the laptop)
 - *Open:* computers that have CalicOS already get the new loader only by a new installation or by hand; the updater doesn't replace it
 
-**130. A computer that starts by BIOS gives up the update record when one of its two copies can't be read.** Medium.
-- *Found:* 2 January, writing tests for BIOS start-up. The menu then starts the boot sector's own kernel, also when B is the active system and A is half overwritten
-- *Repaired on a branch, for the build after 15.* A new installation brings it; the updater doesn't replace the menu
-
-**131. A computer that starts by BIOS can start a system that has just failed or is half written.** High.
-- *Found:* the same tests. When the active B has no usable map, the menu starts A, whatever the record says about A. Nothing writes such records on a BIOS computer today (the updater refuses), so it needs one from a test or from UEFI
-- *Repaired on a branch, for the build after 15:* a message instead
-
-**132. A computer that starts by BIOS doesn't start B when A's map is unusable.** Low.
-- *Found:* the same tests. It starts the boot sector's own kernel although the record is settled and knows B
-- *Repaired on a branch, for the build after 15*
-
 **140. Without a usable picture from UEFI, number 4 of the start menu starts the Command Prompt instead of the Calico C Shell.** Low.
 - *Course:* the loader can only hand over the choice together with the picture
 - *Found:* 2 January, a review by Codex. Read in the source, not seen on a computer
 - *State:* open
-
-**130. A computer that starts by BIOS gives up the update record when one of its two copies can't be read.** Medium.
-- *Found:* 2 January, writing tests for BIOS start-up. The menu then starts the boot sector's own kernel, also when B is the active system and A is half overwritten
-- *Repaired on a branch, for the build after 15.* A new installation brings it; the updater doesn't replace the menu
-
-**131. A computer that starts by BIOS can start a system that has just failed or is half written.** High.
-- *Found:* the same tests. When the active B has no usable map, the menu starts A, whatever the record says about A. Nothing writes such records on a BIOS computer today (the updater refuses), so it needs one from a test or from UEFI
-- *Repaired on a branch, for the build after 15:* a message instead
-
-**132. A computer that starts by BIOS doesn't start B when A's map is unusable.** Low.
-- *Found:* the same tests. It starts the boot sector's own kernel although the record is settled and knows B
-- *Repaired on a branch, for the build after 15*
 
 ### Seen once
 
@@ -367,4 +343,7 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 126 | Beside Linux, one of the two systems started with the wrong time | 2 Jan, HP 17 laptop | For build 15. CalicOS can keep UTC in the clock, and the tool that installs it beside Linux sets that. On the laptop both systems were right to the second | `rtc_utc_vm.py` |
 | 127 | The file check named 82 problems on a partition that install_beside_linux.py had made | 2 Jan, HP 17 laptop | For build 15. On the laptop: 0 problems | `hw_test.py`, storage |
 | 128 | CalicOS showed only one of the HP 17 laptop's two disks: the other one slept | 2 Jan, HP 17 laptop | For build 15. Ports without a link are woken once. On the laptop: 4 ports without a link, and the second disk came after the reset | `raid_mode_vm.py` |
+| 130 | A computer that starts by BIOS gave up the update record when one of its two copies couldn't be read | 2 Jan, writing tests for BIOS start-up | For build 16. A new installation brings it; the updater doesn't replace the menu | `bios_slot.py`, `bios_record_vm.py` |
+| 131 | A computer that starts by BIOS could start a system that had just failed or was half written | 2 Jan, the same tests | For build 16: a message instead. By a new installation | `bios_slot.py` |
+| 132 | A computer that starts by BIOS didn't start B when A's map was unusable | 2 Jan, the same tests | For build 16. By a new installation | `bios_slot.py` |
 | 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10 and 12 to 15 passed on all six machines that VirtualBox can start |
