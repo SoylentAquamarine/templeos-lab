@@ -41,8 +41,8 @@ public I64 AcctNewRun(CAcctNew *n)
       else if (!StrCmp(n->first,n->again)) end=n->ok=TRUE;
       else {
 	n->say="They are not the same. Please type both again.";
-	MemSet(n->first,0,sizeof(n->first));
-	MemSet(n->again,0,sizeof(n->again));
+	MemSet(n->first,0,ACCT_PASS_MAX+1);
+	MemSet(n->again,0,ACCT_PASS_MAX+1);
 	n->second=FALSE;
       }
     } else if (ch==CH_BACKSPACE) {

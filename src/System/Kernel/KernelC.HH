@@ -551,7 +551,6 @@ public extern CJob *TaskMsg(CTask *srv,CTask *master,
 
 #help_index "Keyboard Devices/System;Char/System"
 #help_file "::/System/Help/KeyDev"
-public extern I64 sys_key_hold;
 public extern U0 CtrlAltCBSet(U8 ch,U0 (*fp_hndlr)(I64 sc),
 	U8 *no_shift_desc=NULL,U8 *shift_desc=NULL,Bool in_irq=FALSE);
 public extern U0 KeyDescSet(U8 *fmt,...);

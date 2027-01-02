@@ -254,8 +254,6 @@ U0 CtrlAltDelUp(Bool in_irq)
   if (Bt(&shut_key,4+way)) LBts(&shut_key,8+way);
 }
 
-I64 sys_key_hold=0;	//Not 0: a login screen is up, and the Ctrl-Alt-letter keys do nothing. Restarting still works
-
 U0 CtrlAltDel(I64,Bool in_irq=FALSE)
 {//The first press asks for an orderly restart. A second one, or one before ShutDown.HC is loaded,
 //resets at once as it always did: the way out when the system hangs.

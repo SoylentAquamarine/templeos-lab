@@ -90,7 +90,7 @@ U0 AcctFormTry(CAcctForm *f)
   AcctFormShow(f);
   Sleep(50);	//So that it is seen
   res=AcctCheck(a->name,f->pass,&f->num,&ms);
-  MemSet(f->pass,0,sizeof(f->pass));
+  MemSet(f->pass,0,ACCT_PASS_MAX+1);
   f->say=NULL;
   if (res==ACCTE_OK) {//As the list is now, not as it was when the window opened
     AcctFormLoad(f);
@@ -132,7 +132,7 @@ public I64 AcctFormRun(CAcctForm *f)
 	n=StrLen(f->pass);
 	if (ch==CH_ESC || ch==CH_SHIFT_ESC) {
 	  if (f->kind!=ACCTF_LOGIN) end=TRUE;
-	  MemSet(f->pass,0,sizeof(f->pass));
+	  MemSet(f->pass,0,ACCT_PASS_MAX+1);
 	} else if (ch=='\n') {
 	  if (f->n && n && !left) AcctFormTry(f);
 	} else if (ch==CH_BACKSPACE) {
@@ -151,7 +151,7 @@ public I64 AcctFormRun(CAcctForm *f)
     } catch	//Ctrl-Alt-C, or a disk error
       Fs->catch_except=TRUE;
   }
-  MemSet(f->pass,0,sizeof(f->pass));
+  MemSet(f->pass,0,ACCT_PASS_MAX+1);
   return f->num;
 }
 

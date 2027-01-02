@@ -24,10 +24,10 @@ public U0 AcctLogin()
   I64 i,num;
   CTask *t;
   if (acct_who || !acct_on) {	//By itself, or there are none
-    sys_key_hold=0;
+    *wm_hold=0;
     return;
   }
-  sys_key_hold=1;	//As since the start: Once.HC
+  *wm_hold=1;	//As since the start: Once.HC
   while (!acct_who) {
     try {
       acct_login_seen=FALSE;
@@ -47,6 +47,6 @@ public U0 AcctLogin()
       Fs->catch_except=TRUE;
   }
   FlushMsgs;	//What was typed here while the other window wasn't in front yet
-  sys_key_hold=0;
+  *wm_hold=0;
 }
 ;
