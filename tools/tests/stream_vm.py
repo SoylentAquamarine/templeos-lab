@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Sound handed over in pieces (SoundStreamNew in Drivers/Sound.HC): python3 -B tools/tests/stream_vm.py IMAGE [card...] [--load N] [--hog MS]
+"""Sound handed over in pieces (SoundStreamNew in Drivers/Sound.HC): python3 -B tools/tests/stream_vm.py IMAGE [card...] [--load N] [--hog MS] [--odd KIND]
 
 QEMU records what the sound card plays; every sample must be there, in order, once. About 20 seconds a card.
 --hog MS: a program works MS without giving the others a turn, three times a second. With HDA a few short silences are
-allowed, until CalicOS is far enough ahead. Nothing may come twice or be lost. It goes at most 139 ms ahead: with MS over
-130 there is a silence each time, and the test fails. --load N: N tasks that only count share QEMU's processor while it plays.
+allowed, until CalicOS is far enough ahead. Nothing may come twice or be lost. It goes 139 to 145 ms ahead at most, and wants 12 of them left: when MS
+comes near 125 there is a silence nearly each time, and the test fails. --odd KIND (HDA): the card's place is pretended
+to be wrong now and then, as real cards do: back, zero, beyond (nothing may be heard of it), still (it stands still for
+600 ms: silence only), lag (always 400 frames late: nothing to hear, with --hog silence only). --load N: N tasks that only count share QEMU's processor while it plays.
 On a busy computer QEMU itself throws HDA's sound away. The test tells such a loss from CalicOS's own by the place, says so
 and makes the recording once more, three in all.
 """
@@ -24,6 +26,8 @@ AFTER = b"    //USB hot-plug"
 FRAMES = 200000
 LOAD = 0    # --load N
 HOGS = 0    # --hog MS
+ODD = ""    # --odd KIND
+SRC = "--src" in sys.argv     # The drivers of this tree, not the image's
 BUSY = 1.0  # Seconds QEMU's threads may wait for a processor before a late CalicOS is excused. A quiet computer: see the output
 CARDS = {"ac97": ["-device", "AC97,audiodev=a"], "es1370": ["-device", "ES1370,audiodev=a"],
          "hda": ["-device", "intel-hda", "-device", "hda-duplex,audiodev=a"],
@@ -39,6 +43,20 @@ U0 Hog(I64 us)
     hg_n++;
     Sleep(330);
   }
+}
+'''
+# Two wrong ones in a row: one alone is asked again at once
+ODDS = {"back": "if (od_n%9<2) p=(p-300)&16383;", "zero": "if (od_n%11<2) p=0;", "beyond": "if (od_n%13<2) p+=16384;",
+        "still": "if (cnts.jiffies-od_t>1500) {od_t=cnts.jiffies; od_p=p;}\n  if (od_p>=0 && cnts.jiffies-od_t<600) p=od_p;",
+        "lag": "p=(p-400)&16383;"}
+ODDLY = r'''
+I64 od_n=0,od_t=cnts.jiffies,od_p=-1;
+I64 Odd()
+{
+  I64 p=HdaPlace;
+  od_n++;
+  @@
+  return p;
 }
 '''
 PROGRAM = r'''
@@ -112,7 +130,7 @@ def faults(got, want):
     """What happened to the recording, in frames: (where, how much, "again", "left out" or "of silence")."""
     out, g, w = [], 0, 0
     got = got[:len(want) * 2]
-    while w < len(want) and g + 64 <= len(got) and len(out) < 12:
+    while w < len(want) and g + 4 <= len(got) and len(out) < 12:
         if got[g:g + 4] == want[w:w + 4]:
             g, w = g + 4, w + 4
             continue
@@ -129,6 +147,9 @@ def faults(got, want):
         if k != w:
             out.append((w // 4, abs(k - w) // 4, "again" if k < w else "left out"))
         w = k
+    else:
+        if w < len(want) and len(out) < 12:
+            out.append((w // 4, (len(want) - w) // 4, "left out"))     # The recording ends too early
     return out
 
 
@@ -140,6 +161,9 @@ def run(image, card, hog=0):
     raw = folder / "disk.raw"
     sv.tagged(image, raw)
     c = f"{raw}@@{sv.C*512}"
+    if SRC:
+        for f in ("HDA", "Sound", "ES1370"):
+            sv.run("mcopy", "-o", "-i", c, ROOT / f"src/System/Drivers/{f}.HC", f"::/System/Drivers/{f}.HC")
     program = PROGRAM
     if LOAD:            # The start without load: the sound is the matter here
         program = program.replace("Sleep(1500);\n", 'FileWrite("::/Home/Go.TXT","x",1);\nSleep(6000);\n')
@@ -147,6 +171,9 @@ def run(image, card, hog=0):
     if hog:
         program = HOG + program.replace(begin, f'Spawn(&Hog,{hog * 1000},"Hog");\n' + begin).replace(end, "hg_end=TRUE;\n" + end)
         program = program.replace("//PROBE SAYS", r'CatPrint(st,"hogged %d\n",hg_n);' + "\n//PROBE SAYS")
+    if ODD:
+        program = ODDLY.replace("@@", ODDS[ODD]) + program.replace(begin, "hda_place=&Odd;\n" + begin).replace(end, end + "\nhda_place=&HdaPlace;")
+        program = program.replace("//PROBE SAYS", r'CatPrint(st,"odd %d still %d\n",hda_odd,hda_stalls);' + "\n//PROBE SAYS")
     if card == "hda" and b"HDA_AHEAD" in sv.run("mtype", "-i", c, "::/System/Drivers/HDA.HC", ok=False):
         program = program.replace(begin, "I64 dry=hda_dry;\n" + begin).replace(end, "dry=hda_dry-dry;")
         program = program.replace("//PROBE SAYS", r'CatPrint(st,"dry %d ahead %d\n",dry,hda_ahead);')
@@ -176,7 +203,7 @@ def run(image, card, hog=0):
 
     text = ""
     try:
-        end = time.time() + (150 if LOAD else 60)
+        end = time.time() + 150      # On a full computer the start alone took a minute
         while time.time() < end and "voices" not in text and vm.poll() is None:
             for _ in range(8):
                 say("info status")  # see slot_vm.start
@@ -215,8 +242,13 @@ def run(image, card, hog=0):
     overrun = (folder / "qemu.txt").read_bytes().count(b"hda_audio_overrun")
     what = faults(wav[at:], want) if at >= 0 else [(0, FRAMES, "left out")]
     for line in lines:
-        if line.startswith(("hogged", "dry")):
+        if line.startswith(("hogged", "dry", "odd")):
             print("    ", card, line)
+    if ODD in ("back", "zero", "beyond", "still"):
+        n = re.search(r"^odd (\d+) still (\d+)", text, re.M)
+        seen = n and int(n[2 if ODD == "still" else 1])
+        bad += not seen
+        print("ok  " if seen else "FAIL", card, f"the driver noticed the pretended places ({ODD})")
     if card == "hda":
         print("    ", card, f"QEMU says {overrun} times that it threw sound away. Its threads waited {kept_waiting:.1f} s for a processor")
     if same == FRAMES or bad or card != "hda":
@@ -227,12 +259,13 @@ def run(image, card, hog=0):
     ours = [x for x in what if x[0] % 256 == 0]
     for x in what:
         print("    ", card, f"at {x[0]}: {x[1]} {x[2]}:", "CalicOS" if x in ours else "QEMU")
-    silent = dry and int(dry[1]) and all(x[2] == "of silence" for x in ours)
-    if hog and ours:        # Held up: silence a few times, until it is far enough ahead
-        fine = silent and len(ours) <= 5
-        print("ok  " if fine else "FAIL", card, f"held up for {hog} ms: " + (f"{len(ours)} times silence, nothing twice and nothing lost" if fine else "more than a few short silences"))
+    silent = dry and int(dry[1]) and all(x[2] == "of silence" for x in what)
+    if (hog or ODD == "still") and all(x[2] == "of silence" for x in what):        # Held up, or nobody knows where the card is
+        fine = len(what) <= 5
+        print("ok  " if fine else "FAIL", card, f"{len(what)} times silence, nothing twice and nothing lost" if fine else "more than a few short silences")
         return int(not fine), False
-    if not ours and overrun or hog and not ours:
+    held = (hog or ODD == "still") and all(x[2] == "of silence" for x in ours)
+    if overrun and len(ours) < len(what) and (held or not ours):    # It says so itself: the place alone proves nothing
         print("    ", card, "QEMU lost it, not CalicOS")
         return 0, True
     if silent and kept_waiting > BUSY:
@@ -243,11 +276,11 @@ def run(image, card, hog=0):
 
 
 def main():
-    args, bad = sys.argv[1:], 0
-    for name in ("--load", "--hog"):
+    args, bad = [x for x in sys.argv[1:] if x != "--src"], 0
+    for name in ("--load", "--hog", "--odd"):
         if name in args:
             i = args.index(name)
-            globals()[{"--load": "LOAD", "--hog": "HOGS"}[name]] = int(args[i + 1])
+            globals()[{"--load": "LOAD", "--hog": "HOGS", "--odd": "ODD"}[name]] = args[i + 1] if name == "--odd" else int(args[i + 1])
             del args[i:i + 2]
     image = Path(args[0]).resolve()
     for card in args[1:] or CARDS:
