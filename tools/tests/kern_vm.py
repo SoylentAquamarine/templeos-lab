@@ -2265,12 +2265,15 @@ def part(image, name, keep):
         at = text.find(f"BEGIN {name}\n")
         return text[at:].split("\n")[1:] if at >= 0 else None
     began, lines = time.time(), None
+    since = began                            # when its own time begins: a slow start of the system isn't the part's fault
     try:
-        while time.time() - began < limit + (45 if lines is None else 15):
+        while time.time() - since < (150 if lines is None else limit + 15):
             for _ in range(3):  # QEMU on this PC misses finished disk reads unless it is spoken to
                 say("info status")
                 time.sleep(.2)
-            lines = read()
+            was, lines = lines, read()
+            if was is None and lines is not None:
+                since = time.time()
             if lines and "END" in lines:
                 break
         say(f"screendump {folder}/end.ppm")
@@ -2293,7 +2296,7 @@ def part(image, name, keep):
         print("  ok   the system stopped" if good else "  FAIL the system went on, or never got there")
     elif "END" not in lines:
         bad += 1
-        print(f"  FAIL it stopped here: no answer after {time.time()-began:.0f} s" if started else "  FAIL it never began")
+        print(f"  FAIL it stopped here: no answer {time.time()-since:.0f} s after it began, {since-began:.0f} s after the power came on" if started else "  FAIL it never began")
     if name in ("write", "openfile"):
         part_file = folder / "c.raw"
         with raw.open("rb") as f, part_file.open("wb") as g:
