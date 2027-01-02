@@ -186,21 +186,47 @@ nvi_end:
   nvi_busy=FALSE;
 }
 
+Bool NvIYes(U8 *ask)
+{//YES, then Enter. Esc or Shift-Esc cancels at once, whatever has been typed: GetStr would go on.
+  U8 s[3];
+  I64 ch,n=0;
+  "%s",ask;
+  while (TRUE) {
+    ch=GetChar(,FALSE);
+    if (ch==CH_ESC || ch==CH_SHIFT_ESC) {
+      "\n";
+      return FALSE;
+    }
+    if (ch=='\n')
+      break;
+    if (ch==CH_BACKSPACE) {
+      if (n) {
+	n--;
+	"%c",CH_BACKSPACE;
+      }
+    } else if (ch>=CH_SPACE) {
+      if (n<3)
+	s[n]=ch;
+      n++;
+      if (ch=='$$')
+	"$$$$";
+      else
+	"%c",ch;
+    }
+  }
+  "\n";
+  return n==3 && !MemCmp(s,"YES",3);
+}
+
 public U0 NvInstall(Bool sure=FALSE)
 {//Start the copy in its own task. ERASES the start of the NVMe. sure: don't ask.
-  U8 *reply;
   if (nvi_busy) {
     "Already running\n";
     return;
   }
-  if (!sure) {
-    reply=GetStr("This ERASES the NVMe disk. Type YES to go on: ");
-    if (StrCmp(reply,"YES")) {
-      Free(reply);
-      "Cancelled. Nothing was changed.\n";
-      return;
-    }
-    Free(reply);
+  if (!sure && !NvIYes("This ERASES the NVMe disk. Type YES to go on: ")) {
+    "Cancelled. Nothing was changed.\n";
+    return;
   }
   nvi_erased=FALSE;
   nvi_busy=TRUE;

@@ -46,7 +46,6 @@ U0 CalicInstall()
 {
   I64 nv=0,sata=0,nsata=0,ch;
   CBlkDev *stick=NULL;
-  U8 *reply;
   if (nvi_usb)
     stick=NvIFind(nvi_usb);
   "\n$$WW,1$$$$BLUE$$Install CalicOS$$FG$$\n\n";
@@ -92,13 +91,10 @@ U0 CalicInstall()
   else
     InsShow("SATA",NvIFind(nvi_ahci0),sata);
   "\n$$RED$$Everything on that disk will be erased, Windows or Linux included.$$FG$$\n";
-  reply=GetStr("Type YES to install: ");
-  if (StrCmp(reply,"YES")) {
-    Free(reply);
+  if (!NvIYes("Type YES to install: ")) {
     "Cancelled. Nothing was changed.\n";
     return;
   }
-  Free(reply);
   if (ch=='N')
     NvRelayout;
   else
