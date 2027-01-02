@@ -57,3 +57,9 @@ Each can be used by itself.
 6. [ ] Example and help
 
 **Tests:** the same actions here and in the original SQLite on Linux must give databases with the same contents, and the original's `integrity_check` says ok. Damaged files, a full disk, power cuts, and a table with a million rows.
+
+## SQLite for programs behind walls
+
+Steve, 2 January 2027, on the questions in the roadmap.
+
+- **May a program behind walls keep a database (SQLite)?** *Suggestion:* yes, only in its own folder, and with a limit on its size. **Answer:** As suggested. "Exactly, yes."

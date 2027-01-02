@@ -8,37 +8,20 @@ An item is ticked only when it works and is tested. Each one gets a design first
 
 Steve, 2 January 2027: "put all questions in the roadmap and I will answer them." Every open question is here. Write the answer behind "Answer:". "As suggested" is enough, also for a whole group. Claude Code reads the answers when it pulls, moves them to the plan they belong to, and takes the question out. No work stands still because of these, but the first two groups come first.
 
+**Carried over on 2 January 2027:** accounts to [PROTECTION.md](docs/PROTECTION.md), network to [IPV4-UPGRADE.md](docs/IPV4-UPGRADE.md), hidden files to [ROOT-LAYOUT.md](docs/ROOT-LAYOUT.md), old logs to [LOGGING.md](docs/LOGGING.md), databases to [DATABASE-PROGRAM.md](docs/DATABASE-PROGRAM.md), releases to [VERSIONS.md](docs/VERSIONS.md), names and programs to their items below.
+
 ### Accounts and login (13). These help most
 
-- **Q1. Does a new installation ask for a first account?** *Suggestion:* once, with an equally large "Later" button. Never after an update. **Answer:** As suggested.
-- **Q2. The only administrator forgets the password. May a CalicOS stick set a new one?** *Suggestion:* yes, as long as the disk isn't encrypted. Whoever has the computer and a stick can read that disk anyway. **Answer:** Yes. "Disk encryption has to be the level where you intend to not have it unlocked. Aside from that, it has to be able to act like a C64 with user accounts. So easily resetting the administrator password through the USB stick is ideal."
-- **Q3. How short may a password be?** *Suggestion:* any length, with a friendly hint below 8 characters. Never empty: automatic login is there for that. **Answer:** "I would say 8 characters." *So at least 8, and a shorter one is refused. This differs from the suggestion.*
-- **Q4. Do the Command Prompt start and the safe modes ask for a password?** *Suggestion:* yes, and the Calico C Shell for an administrator's. **Answer:** "Yes, user level for the command prompt and administrator level for the C shell."
 - **Q5. May an ordinary user start old programs that have full rights?** *Suggestion:* only with an administrator's password, each time. **Answer:** **Not answered yet.** "We need to convert those, I think. ... Help me understand that one. Flag that one for later explanation." *So his direction is to convert them for ring 3. The planning chat explains it to him and comes back. Don't build on an answer until then.*
-- **Q6. What becomes of `C:/Home`?** *Suggestion:* it becomes the first person's folder, and moves to `C:/Users/NAME` later. **Answer:** "There should be a default user folder similar to Windows", with the default settings of the desktop and everything a user can change. "When a user account is created, a copy of the default user folder is made. ... But they're not hard links, so any changes to the default user folder don't backwards change previously deployed stuff." *So `C:/Users/Default`, copied for real each time. What is in `C:/Home` today goes to the first person, as suggested: he was told so and didn't object.*
-- **Q7. The usual settings:** the HP and the MacBook log in by themselves; a guest gets no internet; the screen locks after 10 minutes, except on test computers. *Suggestion:* yes to all three. **Answer:** Yes to all three, with this: "Right now, all of the computers automatically log in just because we're in developer mode. So being in development mode bypasses everything. So we're not going to worry about that." *From the planning chat: one switch for development mode, off in every image that other people get, and a test that checks it.*
 
 ### Network (15a)
 
-- **Q8. How many connections (TCP) at a time?** *Suggestion:* 4 as usual, and up to 16 by a setting. Each one takes memory. **Answer:** "Yes, and that has to be customizable in the control panel, default at 4."
-- **Q9. Does CalicOS go on ignoring pings?** *Suggestion:* yes, with a setting to answer them. **Answer:** As suggested. "I like that." For later: a discovery protocol of our own, see [PARTNERS.md](docs/PARTNERS.md).
-- **Q10. SSH to CalicOS: how long does it wait?** *Suggestion:* 120 seconds for the login, and 300 seconds for a computer that has vanished. **Answer:** As suggested. "Standard defaults are good."
 - **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:** **Not answered yet.** He asked for a further explanation. The planning chat gives it and comes back.
 
 - **Q25. May we tell the makers of lwIP about the faults we found in it?** Our new network core is translated from it. *Suggestion:* yes, privately first, as they ask for it. Nothing has been sent. **Answer:**
 
-### Files and programs
-
-- **Q12. Which things in the root of C are hidden?** *Suggestion:* `Boot`, `EFI`, the kernel files, `mach_kernel` and `RecycleBin`. Not `System`: that people can read it is the point of CalicOS. **Answer:** As suggested. "Let's make it clean and tidy and as close to the original intention as we can."
-- **Q13. May the old `C:/Logs` go** on the HP and the MacBook? The new logs are in use. The old ones can hold text that somebody typed. You wanted to be asked once more on the day. *Suggestion:* yes. **Answer:** **Yes, they may be deleted** on the HP and the MacBook. "I don't care about those. Those are two developer systems that are up to the whims of the gods."
-- **Q14. May a program behind walls keep a database (SQLite)?** *Suggestion:* yes, only in its own folder, and with a limit on its size. **Answer:** As suggested. "Exactly, yes."
-- **Q15. What is the chat program called?** "Yarn" is only its working name. **Answer:** **Calico Chat.**
-- **Q16. What is the new music player called?** **Answer:** **Calico Amp.** It is the player for MP3 files.
-- **Q17. May the finished programs from the second session come into CalicOS** (the Atari 2600 first, then Commodore disks, then the video work)? *Suggestion:* yes, after 0.1.5. **Answer:** Yes, after 0.1.5. "It is ready to be checked over and incorporated." *So each one is looked through and tested first.*
-
 ### Releases and GitHub
 
-- **Q18. May the image of 0.1.5 be uploaded to GitHub's Releases page** when all its tests have passed? Nobody is told about it until you say so. *Suggestion:* yes, after the check for keys and private things. **Answer:** **No, not yet.** "I want to make it more of an official presence rather than limp into existence. I want to unveil a little bit, so let's stay private, prepare for that, but we have to prepare for a couple of things to be in place before we hit the go button." *So nothing is uploaded, not even quietly. Everything is made ready: the image and its check for private things, the download page, the change log. Before it: a new video with pictures from the screen and descriptions, which he makes with another session. He gives the word himself.*
 - **Q19. The old dictionary with the slurs is gone from the next build, but GitHub still has it in the history.** Taking it out means rewriting the whole history: every commit gets a new number, and every copy has to be fetched again. *Suggestion:* leave it. **Answer:**
 
 ### Hardware
@@ -599,9 +582,10 @@ Steve, 30 December 2026: someone puts CalicOS on an older computer and should en
 
 Steve, 30 December 2026: programs we write ourselves in Calico C, from the start, because that is easier or more fun than converting one. Programs that already have their own item, such as the browser, email and the editor, stay there.
 
-- [ ] **Screen savers, chat over IRC, Solitaire, Minesweeper, the desktop cat, eyes, news and weather:** see [Fun from the first minute](#fun-from-the-first-minute).
+- [ ] **Screen savers, chat over IRC, Solitaire, Minesweeper, the desktop cat, eyes, news and weather:** see [Fun from the first minute](#fun-from-the-first-minute). **The chat program is called Calico Chat** (Steve, 2 January 2027). The player for MP3 files is **Calico Amp**.
 - [ ] **A window for databases, for our SQLite** (Steve, 31 December 2026: "Make it nice, make it robust, make it do the standard features"). After the core system and the games. Look at tables like a spreadsheet, change them, run SQL, bring in and take out CSV. Needs the controls of 16b. See [docs/DATABASE-PROGRAM.md](docs/DATABASE-PROGRAM.md)
 - [ ] **Atari 800, Commodore 64 and Commodore 128 as modules** (Steve, 30 December 2026), each with a switch in the Control Panel. First their disks: open an image like a folder, and copy its files to Documents as ordinary files, without any emulator. Then the computers themselves, in a window. Later the ZX Spectrum, TRS-80, Tandy 1000 and others people miss, files first, and kept simple. See [docs/OLD-COMPUTERS.md](docs/OLD-COMPUTERS.md)
+- [ ] **Bring in the finished programs of the second session, after 0.1.5** (Steve, 2 January 2027: "It is ready to be checked over and incorporated."). The Atari 2600 first, then Commodore disks, then the video work. Each one is looked through and tested first.
 - [ ] **Atari 2600 emulator.** CalicOS is taking the place of Steve's Batocera game box, so it should be fun to use. The console is three chips: a small processor (6507), the picture and sound chip (TIA), and a chip with 128 bytes of memory, timers and the joystick ports (RIOT). The best-known emulator, [Stella](https://github.com/stella-emu/stella), is large and in C++, so writing our own is less work than converting it
   1. [ ] The processor, checked with free 6502 test programs
   2. [ ] The picture, drawn line by line at the right moment. This is the hard part: games change the picture while it is being drawn

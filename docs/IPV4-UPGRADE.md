@@ -88,3 +88,11 @@ Roadmap item 15b. A small, modern VPN protocol, built into Linux. [How it works]
 For each phase, add unit tests, independent packet captures and interoperability tests against Linux and, where useful, lwIP. Test malformed/overlapping fragments, loss, duplication, reordering, MTU changes, checksum errors, resource exhaustion, concurrent sessions and firewall behavior. Verify existing DHCP, DNS, ping and SSH regressions in VMs and on supported physical NICs. Use isolated networks until security gates pass. Record results, memory/CPU costs and known limitations; make each phase independently reviewable and reversible.
 
 Priority: IPv4 correctness and bounded resources first, then advanced TCP, socket compatibility, and optional security protocols. No IPv6 work.
+
+## What Steve answered
+
+Steve, 2 January 2027, on the questions in the roadmap.
+
+- **How many connections (TCP) at a time?** *Suggestion:* 4 as usual, and up to 16 by a setting. Each one takes memory. **Answer:** "Yes, and that has to be customizable in the control panel, default at 4."
+- **Does CalicOS go on ignoring pings?** *Suggestion:* yes, with a setting to answer them. **Answer:** As suggested. "I like that." For later: a discovery protocol of our own, see [PARTNERS.md](PARTNERS.md).
+- **SSH to CalicOS: how long does it wait?** *Suggestion:* 120 seconds for the login, and 300 seconds for a computer that has vanished. **Answer:** As suggested. "Standard defaults are good."

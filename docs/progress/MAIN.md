@@ -1,6 +1,6 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 13:10)
+## Now (2 Jan 2027, 13:11)
 
 **In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
 
@@ -18,6 +18,12 @@
 **Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
 
 ## Log
+
+**2 Jan, 13:11. Steve answered questions 1 to 18, all but 5 and 11.**
+- Each answer is in its plan now, and the question is out of the roadmap. The helpers for accounts and network have them
+- *Different from what was suggested:* a password has at least 8 characters, and the image of 0.1.5 is not uploaded until Steve gives the word
+- *New from the answers:* one switch for development mode, off in every image for other people, with a test for it
+- *My mistake:* the question about the old `C:/Logs` said that the folder was out of use. The new logs are still written into it. So nothing is deleted before they have moved to `C:/System/Logs`
 
 **2 Jan, 13:10. The Command Prompt is complete, and so is the translation of the new network core.**
 - *Command Prompt:* all seven steps, and ten repairs from a review by Codex, each with its test. Start > Command Prompt stands where Terminal stood; the old Terminal is the Calico C Shell, in Start > Development. Not yet on a real computer
