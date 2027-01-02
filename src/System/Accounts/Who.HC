@@ -58,6 +58,7 @@ U0 AcctFormShow(CAcctForm *f)
   I64 i,left=f->until-cnts.jiffies;
   CAcct *a;
   DocClear;
+  if (f->kind==ACCTF_ADMIN) "\n An administrator has to allow this:";
   "\n %Q\n\n",f->text;
   if (!f->n) {
     " $$RED$$%s$$FG$$\n\n",AcctErr(AcctStateErr(f->list));
@@ -174,19 +175,16 @@ public Bool AcctYes(U8 *what)
 {//May this be done? Somebody has clicked Yes already. An administrator who is logged in needs no more than that; for
 //anybody else an administrator types the password here, and the person stays logged in. Called by AcctMay (DocPopUp.HC)
   CAcctForm *f;
-  U8 *st;
   Bool res=FALSE;
   if (acct_who && acct_who_level==ACCTL_ADMIN) return TRUE;
   if (Unattended("an administrator's password")) return FALSE;
-  st=MStrPrint("An administrator has to allow this: %s",what);
-  f=AcctFormNew(ACCTF_ADMIN,st);
+  f=AcctFormNew(ACCTF_ADMIN,what);
   PopUpPrint("WinTallNew;WinTitle(\"Administrator\");DocPut->flags|=DOCF_SIZE_MIN;AcctFormRun(0x%X);",f);
   if (f->num && f->level==ACCTL_ADMIN) {
     res=TRUE;
     LogPut(LP_PERMISSION,LL_NOTE,"Accounts: %s allowed: %s",f->who,what);
   }
   AcctFormDel(f);
-  Free(st);
   return res;
 }
 

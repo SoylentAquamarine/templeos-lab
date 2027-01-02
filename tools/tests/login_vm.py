@@ -281,7 +281,11 @@ def login(image):
     m.keys("ret", wait=2)
     m.keys("esc")
     check(m.until(lambda s: s["ans"] == 20, 10), f"the next time he is asked again, and Esc is a no {m.state().get('ans')}")
-    log = m.read("Logs/Security.log") + m.read("Logs/System.log")
+    log, end = b"", time.time() + 40  # The log is written now and then
+    while b"Steve allowed" not in log and time.time() < end:
+        m.say("info status")
+        time.sleep(1)
+        log = m.read("Logs/Security.log") + m.read("Logs/System.log")
     check(b"Steve allowed" in log and b"cat nap" not in log, "the log names him, and no password")
     m.keys("ctrl-alt-t", wait=2)
     check(m.state().get("terms", 0) > 0, "Ctrl-Alt-T works again")
@@ -400,7 +404,7 @@ def users(image):
     m.picture("6-person")
     choose(6)  # Close, password, name, administrator, off, by itself, remove
     m.picture("7-remove")
-    m.keys("right", "ret", wait=.8)
+    m.keys("ret", wait=.8)  # Yes is the marked one
     time.sleep(3)
     check(b"Ann" not in m.read("etc/users.txt") and b"secret 2 " not in m.read("etc/secrets.txt"), "Ann is removed")
     check(b"user 1 administrator on Bob Bob" in m.read("etc/users.txt"), "and Bob is not")
