@@ -176,6 +176,7 @@ U0 CmdpEnter(CCmdp *c)
   CmdpSetLine(c,"");
   c->hist_at=c->hist_n;
   CmdpRunLine(c,line);
+  CmdpWatchEnd(c);
   while (*s==CH_SPACE) s++;
   if (*s && c->lines>1) {//An empty line behind what a command did. Not after cls
     if (c->col) CmdpPut(c,"\n");
@@ -184,6 +185,60 @@ U0 CmdpEnter(CCmdp *c)
   Free(line);
   CmdpPromptSet(c);
   c->typing=TRUE;
+}
+
+U0 CmdpInsert(CCmdp *c,I64 ch)
+{//One letter into the line being typed
+  I64 k;
+  if (ch==CH_SHIFT_SPACE) ch=CH_SPACE;
+  if (ch>=CH_SPACE && ch!=127 && c->in_n<CMDP_IN-1) {
+    for (k=c->in_n+1;k>c->in_pos;k--) c->in[k]=c->in[k-1];	//From the end: the two overlap
+    c->in[c->in_pos++]=ch;
+    c->in_n++;
+  }
+}
+
+U8 *CmdpClipText()
+{//The clipboard as plain text, lines ended by \n: only its letters, nothing that does anything. Free it
+  CDoc noreg *doc=sys_clip_doc;
+  CDocEntry *e;
+  Bool noreg unlock=DocLock(doc);
+  U8 *res=NULL,*d,*st;
+  I64 n=1;
+  try {
+    for (e=doc->head.next;e!=doc;e=e->next) {
+      n++;
+      if (e->de_flags&DOCEF_TAG && e->tag) n+=StrLen(e->tag);
+    }
+    d=res=MAlloc(n);
+    for (e=doc->head.next;e!=doc;e=e->next)
+      if (e->type_u8==DOCT_NEW_LINE) *d++='\n';
+      else if (e->type_u8==DOCT_TAB) *d++=CH_SPACE;
+      else if (e->de_flags&DOCEF_TAG && (st=e->tag))
+	while (*st) *d++=*st++;
+    *d=0;
+  } catch
+    if (unlock) DocUnlock(doc);
+  if (unlock) DocUnlock(doc);
+  return res;
+}
+
+U0 CmdpPaste(CCmdp *c)
+{//The first line goes into the line being typed, and waits there for Enter. Nothing pasted runs by itself
+  U8 *text=CmdpClipText(),*s;
+  I64 more=0;
+  Bool words=FALSE;
+  if (!text) return;
+  for (s=text;*s && *s!='\n';s++) CmdpInsert(c,*s);
+  for (;*s;s++)	//Lines with something on them behind the first
+    if (*s=='\n') words=FALSE;
+    else if (!words && *s>CH_SPACE) {
+      words=TRUE;
+      more++;
+    }
+  if (more==1) CmdpPut(c,"Only the first line was pasted. One more line was left out.\n");
+  else if (more) CmdpPrint(c,"Only the first line was pasted. %d more lines were left out.\n",more);
+  Free(text);
 }
 
 U0 CmdpKeyDo(CCmdp *c,I64 ch,I64 sc)
@@ -198,6 +253,10 @@ U0 CmdpKeyDo(CCmdp *c,I64 ch,I64 sc)
     return;
   }
   c->back=0;
+  if (ch==CH_CTRLV && !(sc&SCF_SHIFT) || k==SC_INS && sc&SCF_SHIFT && !(sc&(SCF_CTRL|SCF_ALT))) {
+    CmdpPaste(c);	//As in the editor
+    return;
+  }
   switch (ch) {
     case 0:
       switch (k) {
@@ -246,12 +305,7 @@ U0 CmdpKeyDo(CCmdp *c,I64 ch,I64 sc)
       }
       break;
     default:
-      if (ch==CH_SHIFT_SPACE) ch=CH_SPACE;
-      if (ch>=CH_SPACE && ch!=127 && c->in_n<CMDP_IN-1) {
-	for (k=c->in_n+1;k>c->in_pos;k--) c->in[k]=c->in[k-1];	//From the end: the two overlap
-	c->in[c->in_pos++]=ch;
-	c->in_n++;
-      }
+      CmdpInsert(c,ch);
   }
 }
 
@@ -283,6 +337,7 @@ public U0 CmdPromptHere()
   CmdpGreet(c);
   CmdpPromptSet(c);
   c->typing=TRUE;
+  c->task=Fs;
   Fs->user_data=c;
   Fs->draw_it=&CmdpDraw;
   cmdp_front=c;
@@ -320,13 +375,14 @@ public U0 CmdPrompt()
 
 //================================ Without a window
 
-public U8 *CmdpRun(U8 *lines)
+public U8 *CmdpRun(U8 *lines,Bool yes=FALSE)
 {//What the window would show after these lines, typed into a new prompt in C:/Home, with no window: for
-//tests. No waiting at /p. Free it
+//tests. No waiting at /p. Every question is written down and answered with yes. Nothing is started. Free it
   CCmdp *c=CmdpNew;
   U8 *res,*s=lines,*e,*one;
   Bool old_silent=Silent(ON);
   c->headless=TRUE;
+  c->yes=yes;
   CmdpPromptSet(c);
   while (*s && !c->quit) {
     for (e=s;*e && *e!='\n';e++);

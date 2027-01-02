@@ -4,5 +4,7 @@ Cd(__DIR__);;
 #include "Screen"
 #include "Language"
 #include "Commands"
+#include "Changes"
+#include "Open"
 #include "Window"
 Cd("..");;

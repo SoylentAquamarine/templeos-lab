@@ -101,13 +101,17 @@ U0 CmdpGoTo(CCmdp *c,U8 *path)
 
 //================================ Words for numbers
 
+#define CMDP_COUNT_MAX	0x2000000	//Sectors, 16 GB. Counting the free room of more takes too long
+
 I64 CmdpFree(CDrv *dv)
-{//Bytes free, or -1 if we can't say
+{//Bytes free, -1 if we can't say, -2 if it would take reading the whole FAT of a big drive
   I64 res=-1;
   if (dv->fs_type!=FSt_FAT32 && dv->fs_type!=FSt_REDSEA) return -1;
   try {
     if (dv->fs_type==FSt_FAT32 && dv->fat_bits!=12 && dv->fat_bits!=16 && dv->fis && dv->fis->free_clus!=0xFFFFFFFF)
       res=dv->fis->free_clus*dv->spc*BLK_SIZE;
+    else if (dv->size>CMDP_COUNT_MAX)
+      res=-2;
     else
       res=DrvUnused(Drv2Let(dv));
   } catch
@@ -129,26 +133,6 @@ U0 CmdpStamp(CCmdp *c,CDate t)
 }
 
 //================================ Lists of files
-
-Bool CmdpMatch(U8 *mask,U8 *name)
-{//* and ?, without regard to capital letters. Nothing else means anything
-  U8 *star=NULL,*back;
-  while (*name) {
-    if (*mask=='*') {
-      star=++mask;
-      back=name;
-    } else if (*mask=='?' || *mask && ToUpper(*mask)==ToUpper(*name)) {
-      mask++;
-      name++;
-    } else if (star) {
-      mask=star;
-      name=++back;
-    } else
-      return FALSE;
-  }
-  while (*mask=='*') mask++;
-  return !*mask;
-}
 
 U8 *CmdpLeaf(CDirEntry *de)
 {
@@ -188,6 +172,46 @@ CDirEntry **CmdpList(CCmdp *c,U8 *dir,U8 *mask,CDirEntry **_list,I64 *_n,Bool hi
   return res;
 }
 
+Bool CmdpWild(U8 *name)
+{
+  return StrOcc(name,'*') || StrOcc(name,'?');
+}
+
+Bool CmdpSplit(CCmdp *c,U8 *name,U8 **_dir,U8 **_mask)
+{//Music/*.txt as the folder and the mask. FALSE: it can't be, and that was said. Free both
+  U8 *st=StrNew(name),*s,*dir=NULL,*mask;
+  for (s=st;*s;s++)
+    if (*s=='\\') *s='/';
+  if (s=StrLastOcc(st,"/")) {
+    mask=StrNew(s+1);
+    s[1]=0;
+  } else if (st[1]==':') {
+    mask=StrNew(st+2);
+    st[2]=0;
+  } else {
+    mask=StrNew(st);
+    StrCpy(st,".");
+  }
+  if (CmdpWild(st)) CmdpPut(c,"* and ? can only be in the last part of a name.\n");
+  else if (!(dir=CmdpAbs(c,st))) CmdpRefused(c,name);
+  else if (!CmdpIsDir(dir)) {
+    s=CmdpShow(st);
+    if (StrLen(s)>1 && s[StrLen(s)-1]=='\\') s[StrLen(s)-1]=0;
+    CmdpPrint(c,"There is no folder called %s.\n",s);
+    Free(s);
+    Free(dir);
+    dir=NULL;
+  }
+  Free(st);
+  if (!dir) {
+    Free(mask);
+    mask=NULL;
+  }
+  *_dir=dir;
+  *_mask=mask;
+  return dir!=NULL;
+}
+
 //================================ dir
 
 U0 CmdpDirLong(CCmdp *c,CDirEntry **a,I64 n,U8 *dir)
@@ -215,6 +239,7 @@ U0 CmdpDirLong(CCmdp *c,CDirEntry **a,I64 n,U8 *dir)
   if (folders==1) CmdpPrint(c,"%15d folder ",folders);
   else CmdpPrint(c,"%15d folders",folders);
   if (free>=0) CmdpPrint(c," %14,d bytes free",free);
+  else if (free==-2) CmdpPut(c,"    (free room not counted on a big drive)");
   CmdpPut(c,"\n");
 }
 
@@ -241,9 +266,22 @@ U0 CmdpDirWide(CCmdp *c,CDirEntry **a,I64 n)
   }
 }
 
+I64 CmdpUnusable(U8 *dir)
+{//How many names in the folder CalicOS can't use here (another system made them)
+  U8 *all=R3Join(dir,"*");
+  CDirEntry *list=FilesFind(all),*de;
+  I64 n=0;
+  Free(all);
+  for (de=list;de;de=de->next)
+    if (StrCmp(de->name,".") && StrCmp(de->name,"..") && !(de->attr&RS_ATTR_HIDDEN) &&
+	  !R3PathOk(de->name)) n++;
+  DirTreeDel(list);
+  return n;
+}
+
 U0 CmdpDir(CCmdp *c,CCmdpLine *a)
 {
-  U8 *path=NULL,*dir=NULL,*mask=NULL,*name=".",*st,*s,*show;
+  U8 *path=NULL,*dir=NULL,*mask=NULL,*name=".",*show;
   CDirEntry de,*list=NULL,**ar;
   I64 n;
   Bool hidden=FALSE;
@@ -252,31 +290,8 @@ U0 CmdpDir(CCmdp *c,CCmdpLine *a)
     return;
   }
   if (a->argc) name=a->argv[0];
-  if (StrOcc(name,'*') || StrOcc(name,'?')) {//Split off the last part
-    st=StrNew(name);
-    for (s=st;*s;s++)
-      if (*s=='\\') *s='/';
-    if (s=StrLastOcc(st,"/")) {
-      mask=StrNew(s+1);
-      s[1]=0;
-    } else if (st[1]==':') {
-      mask=StrNew(st+2);
-      st[2]=0;
-    } else {
-      mask=StrNew(st);
-      StrCpy(st,".");
-    }
-    if (StrOcc(st,'*') || StrOcc(st,'?')) CmdpPut(c,"* and ? can only be in the last part of a name.\n");
-    else if (!(dir=CmdpAbs(c,st))) CmdpRefused(c,name);
-    else if (!CmdpIsDir(dir)) {
-      s=CmdpShow(st);
-      if (StrLen(s)>1 && s[StrLen(s)-1]=='\\') s[StrLen(s)-1]=0;
-      CmdpPrint(c,"There is no folder called %s.\n",s);
-      Free(s);
-      Free(dir);
-      dir=NULL;
-    }
-    Free(st);
+  if (CmdpWild(name)) {
+    CmdpSplit(c,name,&dir,&mask);
   } else if (!(path=CmdpAbs(c,name))) CmdpRefused(c,name);
   else if (CmdpIsDir(path)) {
     dir=StrNew(path);
@@ -296,6 +311,11 @@ U0 CmdpDir(CCmdp *c,CCmdpLine *a)
     if (!n && StrCmp(mask,"*") && StrCmp(mask,"*.*")) CmdpPrint(c,"No file here fits %s.\n",mask);
     else if (Bt(&a->switches,'w'-'a')) CmdpDirWide(c,ar,n);
     else CmdpDirLong(c,ar,n,dir);
+    if (!hidden && !c->stop) {
+      n=CmdpUnusable(dir);
+      if (n==1) CmdpPut(c,"1 name can't be used here and isn't shown.\n");
+      else if (n) CmdpPrint(c,"%d names can't be used here and aren't shown.\n",n);
+    }
     Free(ar);
     DirTreeDel(list);
   }
@@ -387,6 +407,7 @@ U0 CmdpDrives(CCmdp *c,CCmdpLine *a)
       Fs->catch_except=TRUE;
     CmdpPrint(c,"%c:     %-6s %-8s",l,kind,fs);
     if (free>=0) CmdpPrint(c,"%20,d bytes free",free);
+    else if (free==-2) CmdpPrint(c,"%31s","(not counted)  ");
     else CmdpPrint(c,"%31s","");
     if (model) CmdpPrint(c,"  %s",model);
     CmdpPut(c,"\n");

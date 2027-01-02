@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""The Command Prompt (docs/COMMAND-PROMPT.md, steps 1 and 2) in QEMU:
-python3 -B tools/tests/prompt_vm.py IMAGE [lang] [fuzz] [window] [--src]
+"""The Command Prompt (docs/COMMAND-PROMPT.md, steps 1 to 4) in QEMU:
+python3 -B tools/tests/prompt_vm.py IMAGE [lang] [fuzz] [window] [change] [stick] [--src]
 
 lang: every command, right and wrong, through CmdpRun (the window's own path for a typed line, without a
 window): names with spaces, quotes, dollar signs, percents and semicolons, very long lines, closed files.
-fuzz: 300 random lines from a fixed seed. Nothing is run, written or lost.
+fuzz: 300 random lines from a fixed seed, half with yes to every question. Nothing closed or of the system
+changes.
 window: keys typed into the window: starting it from the terminal, typing, earlier lines, Tab, Ctrl-C,
-/p, exit. Screen pictures are left in build/prompt-window.
+/p, exit, pasting, the questions, edit, a program, Ctrl-C in a copy. Screen pictures are left in
+build/prompt-window.
+change: copy, ren, move, del, md, rd, find, edit and programs, with what is closed, and a full disk.
+stick: a USB stick and a CD: between drives, a disk that can't be written to, a stick pulled out.
 Without names all of them, one after another; each takes a few minutes and they can run side by side.
 --src: the files of the prompt from this checkout instead of the image's.
 """
 import random
+import struct
 import re
 import sys
 import time
@@ -22,10 +27,15 @@ from tools.qtype import key  # noqa: E402
 from tools.tests import slot_vm as sv, ssh_guest as sg  # noqa: E402
 
 SRC = ("System/Prompt/MakePrompt.HC", "System/Prompt/Screen.HC", "System/Prompt/Language.HC",
-       "System/Prompt/Commands.HC", "System/Prompt/Window.HC", "System/Ring3/Term.HC", "System/StartUp/Once.HC")
+       "System/Prompt/Commands.HC", "System/Prompt/Changes.HC", "System/Prompt/Open.HC",
+       "System/Prompt/Window.HC", "System/Ring3/Term.HC", "System/StartUp/Once.HC")
 KEYS = {"$": "shift-4", "~": "shift-grave_accent", "|": "shift-backslash", "^": "shift-6", "@": "shift-2",
         "?": "shift-slash", "`": "grave_accent", "\t": "tab"}
-COMMANDS = ("cd", "C:", "cls", "date", "dir", "drives", "exit", "help", "mem", "time", "type", "ver")
+COMMANDS = ("cd", "C:", "cls", "date", "dir", "drives", "exit", "help", "mem", "time", "type", "ver",
+            "copy", "del", "md", "move", "rd", "ren", "edit", "find")
+
+sys.path.insert(0, str(ROOT / "tools"))
+from calicos_compress import compress  # noqa: E402
 
 BIG = "".join(f"line {i:04d} of the big file\r\n" for i in range(1, 401))
 FILES = {
@@ -42,8 +52,21 @@ FILES = {
     "Home/ssh/id.txt": b"SECRET-ssh\n",
     "Home/Keys.HC": b"SECRET-keys\n",
     "etc/ssh/Keys.HC": b"SECRET-etc\n",
+    "Home/Work/one.dat": b"one\n",
+    "Home/Work/two.dat": b"two\n",
+    "Home/Work/three.log": b"three\n",
+    "Home/Bang/!bang.txt": b"bang\n",
+    "Home/Bang/other.txt": b"other\n",
+    "Home/Box/a.txt": b"a\n",
+    "Home/Box/In/b.txt": b"b: a needle in a box\n",
+    "Home/packed.txt.Z": compress(b"packed text, packed text, packed text\n" * 20),
+    "Home/hello.HC": b'"hello from a program\\n";\n',
+    "Programs/Demos/wave.HC": b'"wave\\n";\n',
+    "Home/Ring3/Files/CommandLine/made.txt": b"made by a program\n",
 }
-DIRS = ("Home/Notes", "Home/Notes/Older", "Home/My Things", "Home/ssh", "Home/Empty", "etc", "etc/ssh")
+DIRS = ("Home/Notes", "Home/Notes/Older", "Home/My Things", "Home/ssh", "Home/Empty", "etc", "etc/ssh", "Home/Work",
+        "Home/Bang", "Home/Box", "Home/Box/In", "Programs/Demos", "Home/Ring3", "Home/Ring3/Files",
+        "Home/Ring3/Files/CommandLine")
 
 
 class Guest(sg.Guest):
@@ -51,21 +74,21 @@ class Guest(sg.Guest):
         if name in SRC:     # The folder may be new to the image, and an old packed file must go
             sv.run("mmd", "-i", self.c, "::/System/Prompt", ok=False)
             sv.run("mdel", "-i", self.c, f"::/{name}.Z", ok=False)
-        elif name.startswith(("Home/", "etc/")):
+        elif name.startswith(("Home/", "etc/", "Programs/")):
             parts = name.split("/")[:-1]
             for i in range(1, len(parts) + 1):
                 sv.run("mmd", "-D", "s", "-i", self.c, "::/" + "/".join(parts[:i]), ok=False)
         super().put(name, data)
 
 
-def guest(image, part, src):
+def guest(image, part, src, args=()):
     folder = ROOT / "build" / f"prompt-{part}"
     folder.mkdir(parents=True, exist_ok=True)
     extra = [(n, (ROOT / "src" / n).read_bytes()) for n in SRC] if src else []
     extra += list(FILES.items())
     extra.append(("Home/Fuzz.TXT", "".join(x + "\n" for x in fuzz_lines()).encode("latin-1")))
     extra += [(d + "/x.tmp", b"") for d in DIRS if not any(n.startswith(d + "/") for n in FILES)]
-    g = Guest(image, folder, extra=extra)
+    g = Guest(image, folder, extra=extra, args=args)
     return g
 
 
@@ -100,9 +123,16 @@ class Check:
             print("      " + str(text)[-1200:].replace("\n", "\n      "), flush=True)
 
 
-def run(g, *lines, seconds=60):
-    """What a new prompt shows after these lines."""
-    return g.ask(f"Free(rb);rb=CmdpRun({lit(chr(10).join(lines))});", seconds=seconds)
+def run(g, *lines, seconds=60, yes=False):
+    """What a new prompt shows after these lines. Every question is answered with yes, and written down."""
+    return g.ask(f"Free(rb);rb=CmdpRun({lit(chr(10).join(lines))},{int(yes)});", seconds=seconds)
+
+
+def read(g, path):
+    """A file's text, or None."""
+    if not there(g, path):
+        return None
+    return g.ask(f"Free(rb);rb=FileRead({lit(path)});")
 
 
 def there(g, path):
@@ -120,19 +150,21 @@ CDirEntry *tl=FilesFind("C:/Home/*",FUF_RECURSE);rb=StrNew("");TreeSay(tl);DirTr
 def lang(g, say):
     r = run(g, "help")
     say(all(re.search(rf"^  {re.escape(c)} ", r, re.M) for c in ("cd", "cls", "date", "dir", "drives", "exit", "help", "mem", "time",
-                                                           "type", "ver")) and "C:  D:" in r, "help lists every command", r)
-    say(not re.search(r"^  (copy|move|ren|del|md|rd|edit|find|shutdown|restart|shell|desktop) ", r, re.M),
+                                                           "type", "ver", "copy", "del", "md", "move", "rd", "ren", "edit",
+                                                           "find")) and "C:  D:" in r, "help lists every command", r)
+    say(not re.search(r"^  (shutdown|restart|shell|desktop) ", r, re.M),
         "and none of a later step", r)
     r = run(g, "help dir", "cd /?", "DIR /?", "help C:", "help d:", "help chdir")
     say("Type:     dir [name] [/w] [/p]" in r and "Example:  dir *.txt /p" in r and r.count("Goes to a folder") == 2
         and r.count("Goes to another drive") == 2 and "Also:     chdir" in r, "help name and name /?", r)
-    r = run(g, "help copy", "help dri", "help a b")
-    say('There is no help for "copy"' in r and "Did you mean help dir?" in r and "one command at a time" in r.replace("\n", " "), "help for what isn't there", r)
-    r = run(g, "dri", "DIT", "tpye x", "hepl", "ls", "quit", "copy a b", "zzzzzz")
-    say(all(f'There is no command called "{w}". Did you mean {m}?' in r for w, m in
+    r = run(g, "help shutdown", "help dri", "help a b")
+    say('There is no help for "shutdown"' in r and "Did you mean help dir?" in r and "one command at a time" in r.replace("\n", " "), "help for what isn't there", r)
+    r = run(g, "dri", "DIT", "tpye x", "hepl", "ls", "quit", "shutdown", "zzzzzz")
+    say(all(f'There is no command or program called "{w}". Did you mean {m}?' in r for w, m in
             (("dri", "dir"), ("DIT", "dir"), ("tpye", "type"), ("hepl", "help"), ("ls", "dir"), ("quit", "exit"))),
         "did you mean", r)
-    say('There is no command called "copy".' in r and 'There is no command called "zzzzzz".\nType help for the list.' in r,
+    say('There is no command or program called "shutdown".' in r
+        and 'There is no command or program called "zzzzzz".\nType help for the list.' in r,
         "no suggestion: where the list is", r)
     r = run(g, 'Dir;', 'Copy("a","b");')
     say("without brackets or semicolons" in r.replace("\n", " "), "Calico C is not taken, and said so", r)
@@ -227,7 +259,8 @@ def lang(g, say):
 def fuzz_lines():
     rnd = random.Random(20270102)
     words = list(COMMANDS) + ["..", ".", "\\", "/w", "/p", "/?", "/x", "Notes", "letter.txt", "big.txt", "*.txt", "?", "C:", "D:", "Q:", "etc",
-                              "ssh", "Keys.HC", "::", "~", "copy", "del", "a b"]
+                              "ssh", "Keys.HC", "::", "~", "copy", "del", "a b", "move", "ren", "md", "rd", "edit", "find", "/s", "/t",
+                              "..\\etc", "C:\\", "C:\\System", "C:\\*", "Work", "*.dat", "hello", "!x"]
     odd = "abcXYZ019 \"\"'$$%%;;\\\\//..::**??~#()[]{}<>|&^=+-,!@`_\t"
 
     def line():
@@ -245,14 +278,22 @@ def fuzz_lines():
     return [line() for _ in range(300)]
 
 
+def kept(g):
+    """The system's files and what is closed, with their sizes, as one text."""
+    return g.ask("""U0 KeptSay(U8 *mask,I64 flags) {CDirEntry *l=FilesFind(mask,flags),*de;U8 *s;for (de=l;de;de=de->next)
+if (*de->name!='.') {s=MStrPrint("%s%s %d\\n",rb,de->full_name,de->size);Free(rb);rb=s;}DirTreeDel(l);}
+rb=StrNew("");KeptSay("C:/*",FUF_JUST_FILES);KeptSay("C:/System/*",FUF_RECURSE|FUF_FLATTEN_TREE|FUF_JUST_FILES);
+KeptSay("C:/Home/Keys.HC",0);KeptSay("C:/Home/ssh/*",0);KeptSay("C:/etc/ssh/*",0);""", seconds=90)
+
+
 def fuzz(g, say):
     lines = fuzz_lines()
     run(g, "dir", "help")
-    before = tree(g)
+    before = kept(g)
     bad, n = [], 0
     for x in lines:
         try:
-            r = run(g, x, "ver", seconds=30)
+            r = run(g, x, "cd C:\\Home", "ver", seconds=90, yes=len(bad) == 0 and n % 2 == 1)
         except Exception as e:  # noqa: BLE001
             bad.append((x, repr(e)))
             break
@@ -262,7 +303,9 @@ def fuzz(g, say):
         if "SECRET" in r or r.startswith("EXCEPTION") or "That didn't work" in r or not ended and "CalicOS Command Prompt, version" not in r:
             bad.append((x, r[-400:]))
     say(n == 300 and not bad, f"{n} random lines: each answered, no secret, no crash", bad[:5])
-    say(tree(g) == before, "no file came, went or changed")
+    after = kept(g)
+    say(after == before, "with half the questions answered yes: no system file and nothing closed came, went or changed",
+        sorted(set(before.splitlines()) ^ set(after.splitlines()))[:20])
     # All of them again inside the guest, three times: what the later rounds keep is lost memory. Counted
     # there, as every order from here leaves a little behind in the guest
     g.ask("""U0 FzRound() {U8 *all=FileRead("C:/Home/Fuzz.TXT"),*s=all,*e;while (*s) {for (e=s;*e && *e!='\\n';e++);
@@ -416,7 +459,7 @@ def window(g, say):
     w.shot("long")
     w.type("\n")
     t = w.until(lambda t: t.endswith("C:\\Home>"))
-    say('There is no command called "rem"' in t, "a line longer than the window", t)
+    say('There is no command or program called "rem"' in t, "a line longer than the window", t)
     t = w.line('dri', "Did you mean dir?")
     say("Did you mean dir?" in t, "a wrong word, typed", t)
     w.line('FileWrite("C:/Home/RAN.TXT","x",1);', "brackets or semicolons")
@@ -446,9 +489,284 @@ def window(g, say):
     g.key("shift-esc")
     time.sleep(2)
     say(w.text() == "", "Shift-Esc while a command waits closes it")
+    # Pasting
+    w.type("CmdPrompt;\n")
+    w.until(lambda t: t.endswith("C:\\Home>"), 30)
+    clip = 'DocDel(sys_clip_doc);sys_clip_doc=DocNew;DocPrint(sys_clip_doc,"%s",{});rb="";'
+    g.ask(clip.format(lit("md Pasted\n")))
+    g.key("ctrl-v")
+    t = w.until(lambda t: t.endswith(">md Pasted"))
+    time.sleep(1)
+    say(t.endswith("C:\\Home>md Pasted") and not there(g, "C:/Home/Pasted") and "Only the first" not in t,
+        "a pasted line waits for Enter", t[-300:])
+    w.clear_line()
+    g.ask(clip.format(lit("md One\nmd Two\nmd Three\n")))
+    g.key("shift-insert")
+    t = w.until(lambda t: t.endswith(">md One"))
+    time.sleep(1)
+    say("2 more lines were left out." in t and t.endswith(">md One") and not there(g, "C:/Home/One") and not there(g, "C:/Home/Two"),
+        "of several pasted lines only the first, and it is said", t[-400:])
+    w.type("\n")
+    w.until(lambda t: t.endswith("C:\\Home>"))
+    say(there(g, "C:/Home/One") and not there(g, "C:/Home/Two"), "Enter runs that one")
+    # The question, by hand
+    def asked(line):
+        w.type(line + "\n")
+        time.sleep(3)
+    asked("rd One")
+    w.shot("question")
+    g.key("ret")
+    t = w.until(lambda t: "Nothing was changed." in t)
+    say("Nothing was changed." in t and there(g, "C:/Home/One"), "the question: Enter means No", t[-300:])
+    asked("rd One")
+    g.key("right", "ret")
+    w.until(lambda t: t.endswith("C:\\Home>"))
+    time.sleep(1)
+    say(not there(g, "C:/Home/One"), "Yes, chosen by hand, does it")
+    g.ask(clip.format(lit("y\n")))
+    asked("del hello.HC")
+    g.key("ctrl-v")
+    time.sleep(1)
+    say(there(g, "C:/Home/hello.HC"), "pasting does not answer a question")
+    g.key("esc")
+    w.until(lambda t: "Nothing was deleted." in t)
+    say(there(g, "C:/Home/hello.HC"), "Esc is No")
+    # New windows
+    w.type("edit letter.txt\n")
+    time.sleep(4)
+    w.shot("edit")
+    say((g.folder / "edit.ppm").stat().st_size > 0, "edit opens a window (see edit.ppm)")
+    g.key("shift-esc")
+    time.sleep(2)
+    w.type("hello\n")
+    time.sleep(6)
+    w.shot("program")
+    say(w.text().endswith(">"), "a program starts in a window of its own (see program.ppm)", w.text()[-300:])
+    g.key("spc")
+    time.sleep(2)
+    # Ctrl-C in the middle of a big copy
+    g.ask('CFile *bf=FOpen("C:/Home/big.BIN","wcsn",100*2048);FClose(bf);rb="";', seconds=120)
+    free = g.num("DrvUnused('C')")
+    w.type("copy big.BIN big2.BIN\n")
+    g.key("ctrl-c")
+    t = w.until(lambda t: t.endswith("C:\\Home>"), 120)
+    stopped = "^C" in t.split("copy big.BIN")[-1]
+    time.sleep(2)
+    say(stopped and not there(g, "C:/Home/big2.BIN") and g.num("DrvUnused('C')") == free,
+        "Ctrl-C in the middle of one big file: stopped, said, and its room is free again", t[-400:])
 
 
-PARTS = {"lang": lang, "fuzz": fuzz, "window": window}
+def change(g, say):
+    home = "C:/Home/"
+
+    def gone(path):
+        return not there(g, path)
+
+    # md, and what may not be made
+    r = run(g, "md New", "mkdir New\\Deeper", "md New", "md letter.txt", "md no\\such", "md *", "md", "md a b")
+    say(there(g, home + "New/Deeper") and r.count("is there already") == 2 and "The folder it should be in isn't there." in r, "md", r)
+    r = run(g, "md C:\\Made", "md C:\\System\\Made", "md C:\\Boot\\Made", "md ..\\etc\\Made", "md ssh\\Made", "md Keys.x",
+            "md \\Made", "md Ring3", "md RecycleBin", "md C:\\RecycleBin\\x", 'md "!x"', "md Once.HC")
+    say(all(gone(x) for x in ("C:/Made", "C:/System/Made", "C:/Boot/Made", "C:/etc/Made", "C:/Home/ssh/Made", "C:/Home/Keys.x",
+                              "C:/Home/!x")), "md: nothing is made in the system's folders or under closed names", r)
+    # copy
+    r = run(g, "copy letter.txt New", "copy letter.txt New\\l2.txt", "copy hello.HC")
+    say(read(g, home + "New/letter.txt") == read(g, home + "letter.txt") and there(g, home + "New/l2.txt")
+        and r.count("1 file copied.") == 2 and "copied onto itself" in r and "[asks" not in r, "copy: into a folder and under a new name, without a question", r)
+    r = run(g, 'copy "my letter.txt" New\\l2.txt')
+    say("[asks: copy over a file |" in r and "Nothing was changed." in r and read(g, home + "New/l2.txt").startswith("Dear you"),
+        "copy over a file asks, and No keeps it", r)
+    r = run(g, 'copy "my letter.txt" New\\l2.txt', yes=True)
+    say("[asks: copy over a file |" in r and read(g, home + "New/l2.txt") == "the one with a space\n", "and yes replaces it", r)
+    r = run(g, "copy nothing x", "copy letter.txt no\\such", "copy letter.txt Notes\\Older\\x\\y", "copy", "copy a b c", "copy Keys.HC k.txt",
+            "copy ssh\\id.txt id.txt", "copy ..\\etc\\ssh\\Keys.HC k.txt", "copy letter.txt C:\\x.txt", "copy letter.txt C:\\System",
+            "copy letter.txt ::/System/StartUp/Once.HC", "copy letter.txt Keys.new", "copy letter.txt Once.HC", "copy letter.txt ssh",
+            "copy letter.txt Q:\\x", "copy letter.txt \"!x\"", yes=True)
+    say("There is no file called nothing." in r and r.count("Nothing can be changed there") >= 3 and gone("C:/x.txt")
+        and gone(home + "k.txt") and gone(home + "id.txt") and gone(home + "Keys.new") and gone(home + "Once.HC")
+        and gone("C:/System/letter.txt") and gone(home + "!x"), "copy: closed and system places, and what is wrong", r)
+    r = run(g, "copy Work\\*.dat New\\Deeper")
+    say("2 files copied." in r and there(g, home + "New/Deeper/one.dat") and gone(home + "New/Deeper/three.log"), "copy by a mask", r)
+    r = run(g, "copy Work New\\Deeper")
+    say(r.count("[asks:") == 1 and "replace 2 there" in r and "Nothing was changed." in r and gone(home + "New/Deeper/three.log"),
+        "copy of a folder's files: one question for what would be replaced, No changes nothing", r)
+    r = run(g, "copy Work New\\Deeper", yes=True)
+    say("3 files copied." in r and there(g, home + "New/Deeper/three.log"), "and yes copies all", r)
+    r = run(g, "copy *.nothing New", "copy Work\\* letter.txt", "copy Work\\* Work", "copy Wo* New /s")
+    say("No file fits" in r and "to put them in" in r and "there already" in r and "the name of one folder" in r, "copy by a mask: what is wrong", r)
+    r = run(g, "copy Box Boxed /s")
+    say("2 files copied." in r and read(g, home + "Boxed/In/b.txt") == "b: a needle in a box\n", "copy /s with the folders in it", r)
+    r = run(g, "copy Box Boxed /s", "copy Box Boxed\\In /s")
+    say(there(g, home + "Boxed/Box/a.txt") and there(g, home + "Boxed/In/Box/In/b.txt"), "copy /s into a folder there is", r)
+    r = run(g, "copy Box Boxed /s", "copy Box Box\\In /s", "copy Box C:\\Boxed /s", "copy ..\\Home H /s", "copy ..\\etc E /s", "copy . X /s", yes=True)
+    say("needs a new name" in r and "into itself" in r and "keys or passwords" in r and gone("C:/Boxed") and gone(home + "H")
+        and gone(home + "E"), "copy /s: refused where it should be", r)
+    r = run(g, "copy packed.txt New\\plain.txt", "type New\\plain.txt", "copy packed.txt New", "type New\\packed.txt")
+    say(r.count("packed text, packed text, packed text") >= 2, "a packed file is copied and reads the same", r[:800])
+    r = run(g, "copy Ring3\\Files\\CommandLine\\made.txt New\\made.txt")
+    say(g.num(f'DocWalled({lit(home + "New/made.txt")})') != 0, "what a program wrote stays marked in its copy", r)
+    # ren
+    r = run(g, "ren New\\l2.txt two.txt", "ren New\\two.txt TWO.txt", "dir New\\*two*")
+    say(there(g, home + "New/TWO.txt") and gone(home + "New/l2.txt") and " TWO.txt" in r, "ren, also only the capitals", r)
+    r = run(g, "ren New\\TWO.txt letter.txt", "ren New\\TWO.txt ..\\x", "ren New\\TWO.txt C:x", "ren *.txt x", "ren nothing x",
+            "ren New\\TWO.txt Keys.x", "ren New\\TWO.txt ssh", 'ren New\\TWO.txt "!x"', "ren ssh open", "ren Keys.HC k.txt",
+            "ren ..\\System Sys", "ren C:\\StartOS.HC x", "ren . x", yes=True)
+    say(there(g, home + "New/TWO.txt") and "called letter.txt already" in r and "takes only a new name" in r and there(g, home + "ssh/id.txt")
+        and there(g, home + "Keys.HC") and gone("C:/Sys") and there(g, "C:/StartOS.HC"), "ren replaces nothing and stays in bounds", r)
+    r = run(g, "ren packed.txt p2.txt", "type p2.txt")
+    say("packed text" in r and there(g, home + "p2.txt"), "ren of a packed file keeps it readable", r[:400])
+    r = run(g, "ren Boxed Box2", "ren Box2 box2")
+    say(there(g, home + "box2/In/b.txt") and gone(home + "Boxed"), "ren of a folder", r)
+    # move
+    r = run(g, "move New\\TWO.txt New\\Deeper", "move New\\Deeper\\TWO.txt .")
+    say(there(g, home + "TWO.txt") and gone(home + "New/Deeper/TWO.txt") and r.count("1 file moved.") == 2, "move, on one drive", r)
+    r = run(g, "move TWO.txt letter.txt")
+    say("[asks: move a file over another |" in r and there(g, home + "TWO.txt") and read(g, home + "letter.txt").startswith("Dear you"),
+        "move over a file asks, and No keeps both", r)
+    r = run(g, "move TWO.txt New\\plain.txt", yes=True)
+    say(gone(home + "TWO.txt") and read(g, home + "New/plain.txt") == "the one with a space\n", "and yes replaces it", r)
+    r = run(g, "move New\\Deeper\\*.dat box2", "dir box2")
+    say("2 files moved." in r and there(g, home + "box2/two.dat") and gone(home + "New/Deeper/two.dat"), "move by a mask", r)
+    r = run(g, "move box2 New\\Deeper", "dir New\\Deeper")
+    say("1 folder moved." in r and there(g, home + "New/Deeper/box2/In/b.txt") and gone(home + "box2"), "move of a folder", r)
+    r = run(g, "cd New\\Deeper", "move ..\\Deeper ..\\..\\Elsewhere", "rd ..\\Deeper", "ren ..\\Deeper x")
+    say(r.count("You are in that folder") >= 2 and there(g, home + "New/Deeper"), "the folder we are in is not moved away", r)
+    r = run(g, "move ssh open", "move Keys.HC New", "move ..\\etc New", "move letter.txt C:\\", "move ..\\StartOS.HC .",
+            "move New New\\Deeper", "move C:\\ x", "move Box", yes=True)
+    say(there(g, home + "ssh/id.txt") and there(g, home + "Keys.HC") and there(g, home + "letter.txt") and there(g, "C:/StartOS.HC")
+        and "into itself" in r, "move stays in bounds", r)
+    # del
+    r = run(g, "del New\\letter.txt")
+    say("[asks: move this file to the Recycle Bin |" in r and "Nothing was deleted." in r and there(g, home + "New/letter.txt"),
+        "del asks, and No keeps it", r)
+    r = run(g, "del New\\letter.txt", yes=True)
+    say("1 file is in the Recycle Bin." in r and gone(home + "New/letter.txt"), "yes: into the Recycle Bin", r)
+    say("letter.txt" in g.ask('CDirEntry *b=BinRead(\'C\'),*e;rb=StrNew("");for(e=b;e;e=e->next){U8 *z=MStrPrint("%s %s\\n",rb,e->name);Free(rb);rb=z;}BinFree(b);'),
+        "and it can be put back from there")
+    r = run(g, "del Work\\*.dat", yes=True)
+    say("move 2 files that fit" in r and "2 files are in the Recycle Bin." in r and gone(home + "Work/one.dat")
+        and there(g, home + "Work/three.log"), "del by a mask: one question with the number", r)
+    r = run(g, 'del "Bang\\!bang.txt"', yes=True)
+    say(there(g, home + "Bang/other.txt") and there(g, home + "Bang/!bang.txt") and "Nothing can be changed" in r,
+        "a name that begins with ! is never a mask for Del", r)
+    r = run(g, "del Bang\\*", yes=True)
+    say(there(g, home + "Bang/!bang.txt") and there(g, home + "Bang/other.txt"), "and a mask with such a file changes nothing", r)
+    r = run(g, "del New", "del nothing", "del", "del a b", "del *.nothing", "del Keys.HC", "del ssh\\id.txt", "del ssh\\*",
+            "del ..\\etc\\ssh\\Keys.HC", "del C:\\StartOS.HC", "del C:\\*", "del ..\\System\\*", "del /q x", yes=True)
+    say(there(g, home + "Keys.HC") and there(g, home + "ssh/id.txt") and there(g, "C:/etc/ssh/Keys.HC") and there(g, "C:/StartOS.HC")
+        and "rd removes an empty folder" in r and "del has no /q." in r, "del stays in bounds", r)
+    r = run(g, "erase New\\plain.txt", yes=True)
+    say(gone(home + "New/plain.txt"), "erase is del", r)
+    # rd
+    r = run(g, "rd New", "rd letter.txt", "rd nothing", "rd ssh", "rd C:\\System", "rd C:\\", "rd ..\\etc", yes=True)
+    say("isn't empty" in r and there(g, home + "New") and there(g, home + "ssh/id.txt") and there(g, "C:/System"), "rd takes only an empty folder", r)
+    r = run(g, "md Gone", "rd Gone")
+    say("[asks: move this empty folder" in r and there(g, home + "Gone"), "rd asks, and No keeps it", r)
+    r = run(g, "rmdir Gone", yes=True)
+    say(gone(home + "Gone"), "yes: it is gone", r)
+    # names beyond ASCII
+    u = "Gr\x81\xe1e"    # CalicOS's own letters
+    r = run(g, f"md {u}", f"copy letter.txt {u}\\{u}.txt", f"ren {u}\\{u}.txt \x84.txt", f"type {u}\\\x84.txt", f"dir {u}")
+    say("Dear you" in r and "\x84.txt" in r, "names beyond ASCII", r)
+    r = run(g, f"del {u}\\\x84.txt", f"rd {u}", yes=True)
+    say(gone(home + u), "and they go again", r)
+    r = run(g, "dir")
+    say("1 name can't be used here" in r, "dir says how many names it can't show", r[-400:])
+    # find
+    r = run(g, "find letter")
+    say("C:\\Home\\letter.txt\n" in r and "C:\\Home\\my letter.txt\n" in r and r.index("Home\\letter.txt") < r.index("my letter")
+        and "found." in r, "find by name, the best first", r)
+    r = run(g, "find LETTER my", "find *.log Work", "find txt letter C:\\Home\\", "find zzzqqq", "find", 'find ""')
+    say("my letter.txt" in r and "Work\\three.log" in r and "Nothing found." in r and "Say what to look for" in r, "find: words, masks, a folder", r)
+    r = run(g, "find Keys", "find id.txt", "find SECRET C:\\", "find Keys C:\\etc")
+    say(not re.search(r"\\Keys\.HC|ssh\\id\.txt", r), "find names nothing closed", r)
+    r = run(g, 'find /t "a needle"', "find /t needle box dir", "find /t SECRET", "find /t SECRET C:\\Home", "find /t zzzqqq")
+    say("b.txt\n  1: b: a needle in a box" in r and "SECRET-" not in r and "Nothing found." in r, "find /t looks inside, never in closed files", r)
+    r = run(g, 'find /t "letter this"', "find /t letter this")
+    say(r.count("this is a letter.") == 1, "find /t: a quoted part stays together, words may stand in any order", r)
+    # edit and programs: without a window only said
+    r = run(g, "edit letter.txt", "edit new.txt", "edit Notes", "edit C:\\StartOS.HC", "edit Keys.HC", "edit no\\x", "edit", "edit ssh\\x",
+            "edit C:\\new.txt")
+    say("[editor: C:/Home/letter.txt]" in r and "[editor: C:/Home/new.txt]" in r and "Notes is a folder." in r and r.count("[editor") == 2, "edit", r)
+    r = run(g, "letter.txt", "hello", "HELLO.hc", "wave", "maze", "solitaire", "C:\\Games\\Maze.HC", "Programs\\Demos\\wave", "..\\Games\\maze")
+    say("[editor: C:/Home/letter.txt]" in r and r.count("[program: C:/Home/hello.HC]") == 2 and "[program: C:/Programs/Demos/wave.HC]" in r
+        and r.count("[program: C:/Games/Maze.HC") == 2 and re.search(r"\[program: C:/Games/solitaire/Run\.HC", r, re.I)
+        and "There is no program or file called ..\\Games\\maze." in r,
+        "programs: this folder, Programs, Games, Demos; .HC need not be typed", r)
+    r = run(g, "cd ..", "StartOS", "once", "StartOS.HC", "cd System", "StartUp\\Once", "Prompt\\MakePrompt")
+    say("[program" not in r and r.count("isn't started from here") >= 3, "the system's own files are not started", r)
+    r = run(g, "hello world", "hello /w", "Keys", "Keys.HC", "ssh\\id.txt", "..\\etc\\ssh\\Keys", "Notes")
+    say("[program" not in r and "[editor" not in r and r.count("takes nothing after it") == 2 and "cd Notes" in r, "and nothing closed is opened", r)
+    # a full disk
+    free = g.num("DrvUnused('C')>>9")
+    g.ask(f'CFile *ff=FOpen("C:/Home/fill.BIN","wcsn",{free}-8);FClose(ff);rb="";', seconds=200)
+    r = run(g, "copy big.txt full.txt", "copy Box Full /s")
+    say("isn't enough room on drive C:" in r and gone(home + "full.txt") and "Stopped: 0 of" in r, "a full disk is said, and nothing half is left", r)
+    r = run(g, "copy big.txt letter.txt", yes=True)
+    say(read(g, home + "letter.txt").startswith("Dear you"), "and a file that was to be replaced stays", r)
+    r = run(g, "del fill.BIN", yes=True)
+    say(gone(home + "fill.BIN"), "the big file goes again", r)
+
+
+STICK_MB = 200
+
+
+def stick_args(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    stick, cd = folder / "stick.img", folder / "cd.iso"
+    stick.unlink(missing_ok=True)
+    with open(stick, "wb") as f:
+        f.truncate((STICK_MB + 2) << 20)
+    # One partition, FAT32
+    mbr = bytearray(512)
+    mbr[446:462] = struct.pack("<B3sB3sII", 0, b"\0\2\0", 0x0C, b"\xfe\xff\xff", 2048, STICK_MB * 2048)
+    mbr[510:512] = b"\x55\xaa"
+    with open(stick, "r+b") as f:
+        f.write(mbr)
+    sv.run("mkfs.fat", "-F", "32", "-s", "1", "--offset=2048", stick, str(STICK_MB * 1024))
+    (folder / "cdfiles").mkdir(exist_ok=True)
+    (folder / "cdfiles" / "onlyread.txt").write_text("on a CD\n")
+    sv.run("xorriso", "-as", "mkisofs", "-quiet", "-J", "-R", "-o", cd, folder / "cdfiles")
+    return ["-cdrom", str(cd), "-device", "qemu-xhci", "-drive", f"if=none,id=stick,format=raw,cache=unsafe,file={stick}",
+            "-device", "usb-storage,id=us,drive=stick"]
+
+
+def stick(g, say):
+    time.sleep(8)
+    r = run(g, "drives")
+    usb = re.search(r"^([A-Z]): +USB ", r, re.M)
+    cd = re.search(r"^([A-Z]): +CD ", r, re.M)
+    say(usb and cd, "the stick and the CD have letters", r)
+    if not (usb and cd):
+        return
+    u, c = usb[1], cd[1]
+    r = run(g, f"md {u}:\\Stuff", f"copy letter.txt {u}:\\", f"copy Box {u}:\\Box /s", f"type {u}:\\Box\\In\\b.txt", f"md {u}:\\System")
+    say(there(g, f"{u}:/letter.txt") and "a needle" in r and not there(g, f"{u}:/System"), "copy and md on a stick", r)
+    r = run(g, f"move {u}:\\letter.txt Back.txt", f"move Back.txt {u}:\\Stuff", f"move {u}:\\Box Home-box", f"move Home-box {u}:\\Stuff", yes=True)
+    say(there(g, f"{u}:/Stuff/Back.txt") and there(g, f"{u}:/Stuff/Home-box/In/b.txt") and not there(g, "C:/Home/Home-box")
+        and not there(g, "C:/Home/Back.txt") and not there(g, f"{u}:/Box"), "move from one drive to another, files and folders", r)
+    r = run(g, f"copy {c}:\\onlyread.txt cd.txt", f"copy letter.txt {c}:\\", f"md {c}:\\x", f"move {c}:\\onlyread.txt y.txt",
+            f"del {c}:\\onlyread.txt", f"ren {c}:\\onlyread.txt z", f"edit {c}:\\new.txt", yes=True)
+    say(there(g, "C:/Home/cd.txt") and not there(g, "C:/Home/y.txt") and r.count("can't be written to") >= 5,
+        "a disk that can't be written to", r)
+    # Ctrl-Alt-C's way, without a window: the copy is broken off and its room is free again
+    g.ask('CFile *bf=FOpen("C:/Home/big.BIN","wcsn",100*2048);FClose(bf);rb="";', seconds=120)
+    g.order(f'Free(rb);rb=CmdpRun("copy big.BIN {u}:\\\\");', 1)
+    time.sleep(1.5)
+    r = g.answer(1, 200)
+    say("1 file copied." in r, "100 MB go to the stick", r)
+    g.ask(f'Del("{u}:/big.BIN");rb="";', seconds=60)
+    # Pulled out in the middle
+    g.order(f'Free(rb);rb=CmdpRun("copy big.BIN {u}:\\\\\\ncopy letter.txt {u}:\\\\\\nver");', 1)
+    time.sleep(1.5)
+    g.monitor("device_del us")
+    r = g.answer(1, 200)
+    say("1 file copied." not in r.split("ver")[0] and "CalicOS Command Prompt, version" in r, "a stick pulled out in the middle: said, and the prompt goes on", r)
+    r = run(g, "dir", "copy letter.txt after.txt", f"dir {u}:")
+    say("1 file copied." in r and there(g, "C:/Home/after.txt"), "and C: works as before", r[-600:])
+
+
+PARTS = {"lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick}
 
 
 def main():
@@ -459,7 +777,7 @@ def main():
     for part in parts:
         print(f"-- {part}", flush=True)
         t0 = time.time()
-        g = guest(image, part, src)
+        g = guest(image, part, src, stick_args(ROOT / "build" / f"prompt-{part}") if part == "stick" else ())
         try:
             PARTS[part](g, say)
         except Exception as e:  # noqa: BLE001

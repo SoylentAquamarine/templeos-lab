@@ -20,7 +20,11 @@ class CCmdp
   I64	cols,rows;	//The size of what shows it
   I64	back;		//How many rows up we look
   Bool	headless,	//Nobody looks: no waiting for keys
-	quit,stop,paging;
+	yes,		//and then this is the answer to every question
+	quit,stop,paging,
+	copying;	//A file is being copied: Ctrl-C is looked for (Changes.HC)
+  CTask	*task,		//The window's,
+	*watch;		//and the one that looks beside it while a command copies
   I64	page_rows;	//Rows since the last pause of /p
   I64	keys_n,key_ch[CMDP_KEYS],key_sc[CMDP_KEYS];
   Bool	typing;		//The input line is shown

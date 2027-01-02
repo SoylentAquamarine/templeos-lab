@@ -23,6 +23,8 @@ class CCmdpCmd
   U0	(*fp)(CCmdp *c,CCmdpLine *a);
 };
 
+extern U0 CmdpProgram(CCmdp *c,CCmdpLine *a);	//Open.HC: the word isn't a command
+
 CCmdpCmd cmdp_cmds[CMDP_CMDS];
 I64 cmdp_cmds_n=0;
 
@@ -125,7 +127,7 @@ CCmdpLine *CmdpParse(U8 *line,U8 **_why)
 	if (w[i]=='/' || w[i]=='\\' || w[i]=='.') {
 	  n=w[i];
 	  w[i]=0;
-	  if (CmdpFind(w) && (n!='.' || !StrICmp(w,"cd") || !StrICmp(w,"chdir") || !StrICmp(w,"dir"))) {
+	  if (CmdpFind(w) && !CmdpIsDrive(w) && (n!='.' || !StrICmp(w,"cd") || !StrICmp(w,"chdir") || !StrICmp(w,"dir"))) {
 	    w[i]=n;
 	    rest=StrNew(w+i);
 	    w[i]=0;
@@ -159,6 +161,47 @@ CCmdpLine *CmdpParse(U8 *line,U8 **_why)
     return NULL;
   }
   return a;
+}
+
+Bool CmdpMatch(U8 *mask,U8 *name)
+{//* and ?, without regard to capital letters. Nothing else means anything
+  U8 *star=NULL,*back;
+  while (*name) {
+    if (*mask=='*') {
+      star=++mask;
+      back=name;
+    } else if (*mask=='?' || *mask && ToUpper(*mask)==ToUpper(*name)) {
+      mask++;
+      name++;
+    } else if (star) {
+      mask=star;
+      name=++back;
+    } else
+      return FALSE;
+  }
+  while (*mask=='*') mask++;
+  return !*mask;
+}
+
+Bool CmdpWordFits(U8 *word,U8 *name)
+{//One word of a search: a part of the name, or with * or ? the whole name
+  if (StrOcc(word,'*') || StrOcc(word,'?')) return CmdpMatch(word,name);
+  return StrFind(word,name,SFF_IGNORE_CASE)!=NULL;
+}
+
+I64 CmdpNameRank(U8 **words,I64 n,U8 *name)
+{//How well a name fits all the words, in any order: 0 it is the word, 1 it begins with it, 2 it has them. -1: no
+  I64 i,len;
+  for (i=0;i<n;i++)
+    if (!CmdpWordFits(words[i],name)) return -1;
+  if (n==1) {
+    len=StrLen(words[0]);
+    if (!StrNICmp(name,words[0],len)) {
+      if (!name[len] || name[len]=='.') return 0;
+      return 1;
+    }
+  }
+  return 2;
 }
 
 I64 CmdpDistance(U8 *a,U8 *b)
@@ -201,7 +244,7 @@ U8 *CmdpMeant(U8 *word)
 U0 CmdpUnknown(CCmdp *c,U8 *word)
 {
   U8 *meant=CmdpMeant(word);
-  CmdpPrint(c,"There is no command called \"%s\".",word);
+  CmdpPrint(c,"There is no command or program called \"%s\".",word);
   if (meant) CmdpPrint(c," Did you mean %s?",meant);
   CmdpPut(c,"\n");
   if (StrOcc(word,'(') || StrOcc(word,';'))
@@ -268,7 +311,7 @@ U0 CmdpRunLine(CCmdp *c,U8 *line)
   try {
     if (CmdpIsDrive(a->word)) m=CmdpFind("C:");
     else m=CmdpFind(a->word);
-    if (!m) CmdpUnknown(c,a->word);
+    if (!m) CmdpProgram(c,a);	//A program or a file by that name, or CmdpUnknown
     else if (Bt(&a->switches,CMDPf_HELP)) CmdpHelpOne(c,m);
     else {
       bad=-1;
