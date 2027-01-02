@@ -16,16 +16,19 @@ Every message sends the whole conversation again, at a lower price as long as it
 | Memory files (3, AGENTS.md is one) | 6,400 |
 | System prompt | 3,200 |
 
-So about 42,000 are there before the first word, and the conversation is three times that.
+So about 42,000 were there before the first word, and the conversation was three times that. *At 15:45 it stood at 266,800. After the connectors were turned off, a new session began with 33,300.*
 
 ## The system
 
 **1. One session for one milestone.** Steve starts a new one with each version (note 72). In between, offer him a fresh start when a big job is finished and the conversation is over about 200,000 tokens.
 
-**2. The state is in files, so that a new session starts cheaply.** It reads, in this order, and nothing else until a job needs it:
-1. "Now" in [MAIN.md](progress/MAIN.md), at most 40 lines: what runs, what is next, what waits for Steve
-2. `tools/notes.sh`, which shows only what is new
-3. The one item in [ROADMAP.md](../ROADMAP.md) that is next, and the plan it points to
+**2. The state is in files, so that a new session starts cheaply.** It reads these, in this order, and nothing else until a job needs it. Together they are about 7,000 tokens:
+1. "Now" in [MAIN.md](progress/MAIN.md), at most 40 lines: what runs, what is next. Read 40 lines, not the file
+2. [ROADMAP.md](../ROADMAP.md), the whole page. It is short on purpose
+3. `tools/notes.sh`, which shows only what is new
+4. This page, once in a session
+
+Then the plan of the one line it works on, and there only the part it needs.
 
 **3. Files stay short.**
 
@@ -34,7 +37,7 @@ So about 42,000 are there before the first word, and the conversation is three t
 | AGENTS.md | What every helper needs, under 50 lines | A page in `docs/` that it names |
 | MAIN.md | "Now", and the log of today and yesterday | `LOG-YEAR-MONTH-DAY.md`, by the overseeing session, each morning |
 | NOTES.md | Notes that are open | [NOTES-OLDER.md](progress/NOTES-OLDER.md), by the planning chat |
-| ROADMAP.md | The order of work | [ROADMAP-BACKGROUND.md](ROADMAP-BACKGROUND.md), by the planning chat |
+| ROADMAP.md | The goal, what is left, questions, rules. One page, under 120 lines | [ROADMAP-ITEMS.md](ROADMAP-ITEMS.md), by the planning chat. A finished line is taken out, its item there is ticked |
 
 **4. Helpers keep the noise out of the main conversation.** What prints much (tests, logs, long searches, web pages) goes to a helper or a script, and only the result comes back. A helper gets its job, the files it may touch and the few lines it needs. It answers in at most ten lines and writes the rest into a file.
 

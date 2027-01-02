@@ -19,10 +19,10 @@ Read docs/TEST-TOOLS.md before you run any of them. In short:
 ## Spend few tokens
 
 - Every message sends the whole conversation again. Keep output small: long output goes into a file, show its end.
-- Find the place with `git grep -n`, then read those lines. Don't read ROADMAP.md, docs/progress/NOTES.md or docs/progress/MAIN.md from end to end. In MAIN.md, "Now" at the top is enough.
+- Find the place with `git grep -n`, then read those lines. Never read docs/progress/MAIN.md, NOTES-OLDER.md, docs/ROADMAP-ITEMS.md or docs/ROADMAP-BACKGROUND.md from end to end.
 - Helpers: work from your job's text. Don't read notes or the roadmap unless it names a place in them. Answer with the result in a few lines.
 - Don't wait for a build or a test by looking again and again. Let it wake you.
-- The overseeing session also follows docs/TOKENS.md.
+- The overseeing session starts with: the first 40 lines of docs/progress/MAIN.md, ROADMAP.md, `tools/notes.sh`, docs/TOKENS.md. Then it works.
 
 ## Notes
 
