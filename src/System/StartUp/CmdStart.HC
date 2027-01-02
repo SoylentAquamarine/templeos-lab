@@ -30,7 +30,8 @@ U0 OnceCommandPrompt(Bool usb)
   } catch
     PutExcept;
   if (!ok)
-    "$$RED$$\nThe Command Prompt couldn't start; see above. This is the Calico C Shell instead.$$FG$$\n"
+    "$$RED$$\nThe Command Prompt couldn't start. This is the Calico C Shell instead.$$FG$$\n"
+	  "To see what is wrong with it, type #include \"::/System/Prompt/MakePrompt\";\n"
 	  "Type Help; for help.\n";
 }
 if (sys_boot_blk!=3)

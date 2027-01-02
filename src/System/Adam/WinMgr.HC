@@ -1550,7 +1550,7 @@ U0 WinWindowMenu(CTask *task)
 //The desktop owns its hit testing. Never run desktop code across a menu wait.
 U0 (*wmDeskDraw)(CTask *task,CDC *dc)=NULL;
 I64 (*wmDeskHit)(I64 x,I64 y,CTask **button)=NULL;
-U8 *wmDeskItems[3]={"Terminal","Files","CalicOS Tools"};
+U8 *wmDeskItems[4]={"Command Prompt","Calico C Shell","Files","CalicOS Tools"};
 U8 *wmIconItems[2]={"Open","Help"};
 
 Bool WinDesktopMenu(CTask *task)
@@ -1564,7 +1564,7 @@ Bool WinDesktopMenu(CTask *task)
     return TRUE;
   }
   if (icon< -1) return FALSE;
-  if (icon<0) i=WinContextMenu(wmDeskItems,3);
+  if (icon<0) i=WinContextMenu(wmDeskItems,4);
   else i=WinContextMenu(wmIconItems,2);
   if (i>=0 && TaskValidate(task) && task->task_num==num && task->draw_it==wmDeskDraw) {
     TaskMsg(task,0,MSG_WIN_CONTEXT,icon,i,0);

@@ -1,6 +1,6 @@
 $WW,1$$FG,5$$TX+CX,"Packet capture"$$FG$
 
-Capture only authorized traffic. Frames can contain passwords and private data. Protect exported files. Use one trusted CPU 0 terminal for the whole session.
+Capture only authorized traffic. Frames can contain passwords and private data. Protect exported files. Use one trusted CPU 0 shell window for the whole session.
 
 There is also a window for all of this: the $LK,"Packet Viewer",A="FI:::/System/Help/PacketView.DD"$.
 

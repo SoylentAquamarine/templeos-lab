@@ -281,7 +281,7 @@ U8 *DevNewFile()
 public U0 DevNew()
 {//What the + opens: choose what this tab will be.
   U8 *file=NULL;
-  switch (PopUpPickLst("New program\0Open a file\0Terminal\0List of files at the left\0")) {
+  switch (PopUpPickLst("New program\0Open a file\0Calico C Shell\0List of files at the left\0")) {
     case 0:
       file=DevNewFile;
       break;
@@ -289,7 +289,7 @@ public U0 DevNew()
       file=PopUpPickFile("C:/Home");
       break;
     case 2:
-      WinTitle("Terminal");
+      WinTitle("Calico C Shell");
       DocClear;
       TermStart;
       return;			//Only with full rights: to the prompt
@@ -396,7 +396,7 @@ public U0 Develop()
 {//Open the development window.
   U8 *look=WinNewLook;
   if (!TaskValidate(dev_keeper)) dev_keeper=Spawn(&DevKeeper,,"Develop");
-  User("WinBorder(ON);WinTitle(\"Terminal\");%sWinSize(4,76,6,50);WinTabs(%d);DocClear;Cd(\"C:/Home\");DevFirst;TermStart;\n",
+  User("WinBorder(ON);WinTitle(\"Calico C Shell\");%sWinSize(4,76,6,50);WinTabs(%d);DocClear;Cd(\"C:/Home\");DevFirst;TermStart;\n",
 	look,WT_DEVELOP);
   Free(look);
 }

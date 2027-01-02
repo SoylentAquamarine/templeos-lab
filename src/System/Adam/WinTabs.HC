@@ -369,7 +369,7 @@ U0 WTNew(CTask *with)
       dir=MStrPrint("%C:%s",Drv2Let(with->cur_dv),with->cur_dir);
     else
       dir=StrNew("::/Home");
-    User("WinBorder(ON);WinTitle(\"Terminal\");%sWinTabJoin(0x%X);DocClear;Cd(\"%$$Q\");TermStart;\n",look,with,dir);
+    User("WinBorder(ON);WinTitle(\"Calico C Shell\");%sWinTabJoin(0x%X);DocClear;Cd(\"%$$Q\");TermStart;\n",look,with,dir);
   } catch
     Fs->catch_except=TRUE;
   Free(dir);

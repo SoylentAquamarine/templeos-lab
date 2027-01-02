@@ -1,6 +1,6 @@
-$WW,1$$FG,5$$TX+CX,"Terminal"$$FG$
+$WW,1$$FG,5$$TX+CX,"Calico C Shell"$$FG$
 
-Start > Terminal, or $FG,2$<CTRL-ALT-t>$FG$. Type a line of $LK,"Calico C",A="FI:::/System/Help/HolyC.DD"$ and it runs. What you make in one line is there in the next, until you close the window or type $FG,2$exit$FG$.
+Start > Development > Calico C Shell, or $FG,2$<CTRL-ALT-t>$FG$. Type a line of $LK,"Calico C",A="FI:::/System/Help/HolyC.DD"$ and it runs. What you make in one line is there in the next, until you close the window or type $FG,2$exit$FG$.
 
 What you type runs apart from the system. A mistake ends only its line.
 
@@ -32,8 +32,8 @@ $FG,2$R3App("My.HC");$FG$ starts a program in a window of its own.
 
 Write the commands for folders, windows and reports with plain text in quotes, and nothing else on the line. Inside a function they don't work.
 
-$FG,5$Terminal with full rights$FG$
+$FG,5$With full rights$FG$
 
-Start > System > Terminal with full rights, $FG,2$<CTRL-ALT-SHIFT-t>$FG$, or type $FG,2$TermFull;$FG$. It is yellow. What you type there is a part of the system and can change or delete everything, so it asks first. You need it for drives and partitions, hardware, the system's own files, $FG,2$Sql$FG$, and replacing text in many files.
+Start > System > Calico C Shell, full rights, $FG,2$<CTRL-ALT-SHIFT-t>$FG$, or type $FG,2$TermFull;$FG$. It is yellow. What you type there is a part of the system and can change or delete everything, so it asks first. You need it for drives and partitions, hardware, the system's own files, $FG,2$Sql$FG$, and replacing text in many files.
 
-In safe mode the terminal always has full rights, and says so.
+In safe mode the shell always has full rights, and says so.
