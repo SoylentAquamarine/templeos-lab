@@ -511,6 +511,10 @@ U0 MdHand(I64)
       DocBottom(md_t->put_doc);
       TaskMsg(md_t,0,MSG_KEY_DOWN,'q',0x10,0);
       TaskMsg(md_t,0,MSG_KEY_DOWN,'\n',SC_ENTER,0);
+    } else if (md_what==10) {//What its menu types is read
+      for (i=0;i<1000 && md_in!=2;i++) Sleep(10);
+      MdTake;
+      for (i=0;i<md_num;i++) MdClick(md_t,i);
     } else if (md_what==3) {//It doesn't read, and ends
       MdWait(3);
       MdTake;
@@ -645,6 +649,7 @@ U0 MdAll()
     FlushMsgs;
   }
   md_k=0;
+  MdPart("types",10,"::/Programs/MenuW/Run.HC");
   md_key=-1;
   MdOwns;
   fp_r3_sys=md_old;
@@ -679,6 +684,8 @@ def menu_part(image):
         "MenuC": "U8 *m[%d]={%s};\nI64 i;\n" % (len(CODES), ",".join(f'"x {{y({x},0,0);}}"' for x in CODES))
                  + 'U8 *r=CAlloc(32);\nfor (i=0;i<%d;i++) {\n  r[i]=\'n\';\n  if (!R3Sys(R3S_WIN,R3W_MENU,m[i])) {\n    r[i]=\'y\';\n'
                    '    R3Sys(R3S_WIN,R3W_MENU_POP);\n  }\n}\nFileWrite("codes.TXT",r,StrLen(r));\n' % len(CODES),
+        "MenuW": "R3Sys(R3S_WIN,R3W_MENU,\"x {a(,'a');b(,CH_SPACE);c(,'B');d(,CH_CTRLV);e(,'\\n');}\");\n"
+                 'U8 *s=GetStr;\nFileWrite("typed.TXT",s,StrLen(s));\n',
         "MenuQ": st + 'PopUpOk("Is it my turn?\\n");\n'}
     once = sv.run("mtype", "-i", c, "::/System/StartUp/Once.HC")
     assert once.count(HOOK) == 1
@@ -718,7 +725,11 @@ def menu_part(image):
     for case, want in (("the system's menu", {"ClipCut", "ClipCopy", "ClipPaste", "EdFindReplace", "EdGoToLine", "EdLineDel", "EdInsWidgetWiz", "EdCodeTools", "PopUpFile", "AdamFile"}),
                        ("a menu with full rights", {"FileMgr", "ClipPaste", "a key"})):
         did = {x[4] for x in log if x[1] == case and x[0] in ("KEY", "PRESSED")}
+        if "FullRightsAsk" in did:
+            did.add("AdamFile")  # Shift-F5 asks first, unless the cursor is on a link to one of the system's files
         check(f"{case} does what it did", want <= did, str(sorted(want - did)))
+    got = get("::/Home/Ring3/Files/MenuW/typed.TXT").strip("\0")
+    check("its menu types into what it reads", got == "a B", repr(got))
     got = get("::/Home/Ring3/Files/MenuC/codes.TXT").strip("\0")
     check("only messages that there are make a menu", got == "yyynnnnn", repr(got))
     check("a message's number that is none harms nobody", any(x[0] == "LIVES" for x in log), str([x for x in log if x[0] == "FAULT"]))
