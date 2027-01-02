@@ -1,6 +1,7 @@
 test_apiworker
 test_calicos_mcp
 test_capture
+test_codegen
 test_diskcheck
 test_diskmgr
 test_efiapi
