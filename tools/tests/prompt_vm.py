@@ -881,8 +881,8 @@ def review(g, say):
     put("report.txt", "two")
     r = run(g, "del\\Home\\report.txt", yes=True)
     say(exact("del/Home/report.txt") and exact("report.txt"), "a path that begins with a command's name deletes nothing", r)
-    r = run(g, "dir/w", "cd..", "cd\\Home")
-    say("[Notes]" in r and r.endswith("C:\\Home>cd\\Home\n"), "dir/w, cd.. and cd\\Home still do their work", r[-400:])
+    r = run(g, "dir/w", "cd..", "cd\\Home", "cd")
+    say("[Notes]" in r and "C:\\Home>cd\nC:\\Home\n" in r, "dir/w, cd.. and cd\\Home still do their work", r[-400:])
 
     put("Rv/plain.txt", "plain words")
     r = run(g, "ren Rv\\plain.txt p.txt.Z", "move Rv\\plain.txt Rv\\q.txt.Z", "type Rv\\plain.txt")
