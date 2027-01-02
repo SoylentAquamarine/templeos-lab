@@ -199,8 +199,8 @@ A document can hold buttons, links and macros: text that runs when somebody clic
 
 | Where the document is | A click in it |
 |---|---|
-| `C:/System`, `C:/Programs`, `C:/Games`, and the personal menu and start files in `C:/Home` | Works as always, without a question. Programs in ring 3 can't write there |
-| Anywhere else: the rest of `C:/Home`, `C:/Documents`, a stick, another drive | Is looked at first, see below |
+| `C:/System`, `C:/Programs/Examples`, and the personal menu and start files in `C:/Home` | Works as always, without a question. Programs in ring 3 can't write there |
+| Anywhere else: the rest of `C:/Programs` and `C:/Games`, where people put what they got elsewhere, the rest of `C:/Home`, `C:/Documents`, a stick, another drive | Is looked at first, see below |
 | Written by a program in ring 3 | It opens as plain text, as before |
 
 One's own documents are in the second row. Nobody can tell a letter that the person wrote from one that was copied off a stick.
