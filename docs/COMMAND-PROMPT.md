@@ -124,10 +124,10 @@ Number 2 in the start menu, today "Command line, for experts", becomes **Command
 
 ## Steps
 
-1. [x] The language: taking a line apart, the table, `help`, messages. Tested in QEMU with many lines, wrong ones and random ones too (`tools/tests/prompt_vm.py`, parts `lang` and `fuzz`). There is no test on the host yet
+1. [x] The language: taking a line apart, the table, `help`, messages. Tested on the host (`tools/tests/test_prompt_lang.py`) and in QEMU with many lines, wrong ones and random ones too (`tools/tests/prompt_vm.py`, parts `lang` and `fuzz`)
 2. [x] The window with `dir`, `cd`, `type`, `cls`, `drives`, `ver`, `exit`: only reading. Also `C:`, `date`, `time`, `mem`. Tested in QEMU (`prompt_vm.py`, part `window`); not on the HP or the MacBook
-3. [ ] What changes files: `copy`, `move`, `ren`, `del`, `md`, `rd`. Full disk, disk without writing, names beyond ASCII, stick pulled out in the middle
-4. [ ] `edit`, `find`, and running programs
+3. [x] What changes files: `copy`, `move`, `ren`, `del`, `md`, `rd`. Full disk, disk without writing, names beyond ASCII, stick pulled out in the middle. Tested in QEMU (`prompt_vm.py`, parts `change`, `stick`, `window`); not on the HP or the MacBook
+4. [x] `edit`, `find`, and running programs. Tested in QEMU (parts `change` and `window`). That the editor's and a program's windows open was only looked at in a picture; not every kind of file was opened
 5. [ ] The start menu's number 2 and both kinds of safe mode, from UEFI and BIOS, on SATA, NVMe and USB
 6. [ ] Today's Terminal gets its new name everywhere, with menus and help
 7. [ ] A help page, an attack (names with quotes, `$`, very long lines), then the HP and the MacBook
@@ -162,6 +162,7 @@ Changing files:
 - `copy` and `move` of several files ask once, with the number that would be replaced. `ren` never replaces
 - `copy folder there` copies the files in it; with `/s` the folder with all in it. It never merges into a folder of the same name. A folder with keys or passwords in it is not copied or moved
 - The copying is the kernel's. On one drive `move` only moves the name; across drives it copies, compares and then removes
+- What may not be changed is what the walled terminal may not: that includes files ending in `.HC`, `.BIN` or `.IN` right in `C:\Home`, and names there that begin like a start file (`Home...`, `Once...`, `Registry...`), folders too
 - Ctrl-C stops between two files, and in the middle of a big one: the room of the unfinished file is given back, and it says how many were done
 
 Pasting (Ctrl-V or Shift-Insert): the first line goes into the line being typed and waits for Enter. Of several lines only the first is taken, and a message says how many were left out.

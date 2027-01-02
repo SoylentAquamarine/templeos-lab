@@ -720,11 +720,9 @@ def change(g, say):
 
     # Broken off in the middle of one big file, as Ctrl-C does it: nothing of it stays
     g.ask(BIG_MAKE, seconds=200)
-    g.ask('CTask *bt=Fs;rb="";')
+    g.ask('U0 Brk(CTask *t) {while (!t->fs_wr) Sleep(1);LBts(&t->task_flags,TASKf_PENDING_BREAK);}rb="";')
     free = g.num("DrvUnused('C')")
-    g.order('while (!bt->fs_wr) Sleep(1);LBts(&bt->task_flags,TASKf_PENDING_BREAK);', 0)
-    r = run(g, "copy big.dat big2.dat", "ver", seconds=120)
-    g.answer(0, 60)
+    r = g.ask(f'Spawn(&Brk,Fs,"Brk",,Fs);Free(rb);rb=CmdpRun({lit(chr(10).join(["copy big.dat big2.dat", "ver"]))});', seconds=120)
     say("Stopped: 0 of 1 files were copied." in r and "^C" in r and gone(home + "big2.dat") and "CalicOS Command Prompt, version" in r,
         "broken off in the middle of a file: said, and the prompt goes on", r)
     say(g.num("DrvUnused('C')") >= free - (1 << 20), "and the room of the unfinished file is free again")
