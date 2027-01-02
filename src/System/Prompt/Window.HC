@@ -7,6 +7,7 @@
 CCmdp *cmdp_front=NULL;		//The one that was started last, and its task: CmdpScreenText
 CTask *cmdp_front_task=NULL;
 I64 cmdp_front_num;
+Bool cmdp_drawn=FALSE;	//A prompt has drawn itself: CmdpBoot waits for that
 
 //================================ The picture
 
@@ -66,6 +67,7 @@ U0 CmdpDraw(CTask *task,CDC *dc)
     row+=r;
   }
   Free(tail);
+  cmdp_drawn=TRUE;
 }
 
 //================================ Earlier lines and Tab
@@ -364,6 +366,26 @@ public U0 CmdPromptHere()
   Silent(old_silent);
   CmdpTabEnd(c);
   CmdpDel(c);
+}
+
+public Bool CmdpBoot()
+{//The Command Prompt on the whole screen, when the computer starts without a desktop (StartUp/Once.HC).
+//FALSE: it didn't come up, and its window is gone again
+  CTask *task;
+  I64 i,num;
+  cmdp_drawn=FALSE;
+  task=User("WinBorder(OFF);WinHorz(0,TEXT_COLS-1);WinVert(0,TEXT_ROWS-1);DocClear;CmdPromptHere;Exit;\n");
+  num=task->task_num;
+  for (i=0;i<1500 && !cmdp_drawn;i++)	//15 s at the most
+    Sleep(10);
+  Sleep(500);	//It has to live on
+  if (cmdp_drawn && TaskValidate(task) && task->task_num==num && cmdp_front_task==task)
+    return TRUE;
+  if (TaskValidate(task) && task->task_num==num) {
+    task->draw_it=NULL;
+    Kill(task);
+  }
+  return FALSE;
 }
 
 public U0 CmdPrompt()
