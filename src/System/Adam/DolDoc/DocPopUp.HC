@@ -394,7 +394,7 @@ pw_done:
 }
 
 //Of C:/Programs/Examples: those that do the same behind walls. Why the others don't: docs/ring3/STILL-RING-0.md
-#define PW_EXAMPLES	"Asm/BuzzFizz\0Asm/DivByHand\0Asm/MulByHand\0Asm/PutDec\0DateTime\0Define\0Exceptions\0Graphics/3DPoly\0Graphics/BSpline\0Graphics/Bounce\0Graphics/Box\0Graphics/Collision\0Graphics/CommonAncestor\0Graphics/Elephant\0Graphics/Extents\0Graphics/Life\0Graphics/Lines\0Graphics/LowPassFilter\0Graphics/MathAudioDemo\0Graphics/MouseDemo\0Graphics/NetOfDots\0Graphics/Pick\0Graphics/Pick3D\0Graphics/PredatorPrey\0Graphics/RotateTank\0Graphics/ScrollBars\0Graphics/Shadow\0Graphics/Slider\0Graphics/SpritePlot\0Graphics/SpritePlot3D\0Graphics/Symmetry\0KeyBitMap\0NullCase\0Print\0RadixSort\0ScrnCodes\0Snd/OhGreat\0SubIntAccess\0SubSwitch\0Templates/Game1\0Templates/Registry1\0"
+#define PW_EXAMPLES	"Asm/BuzzFizz\0Asm/DivByHand\0Asm/MulByHand\0Asm/PutDec\0DateTime\0Define\0Exceptions\0Graphics/3DPoly\0Graphics/BSpline\0Graphics/Bounce\0Graphics/Box\0Graphics/Collision\0Graphics/CommonAncestor\0Graphics/Elephant\0Graphics/Extents\0Graphics/Life\0Graphics/Lines\0Graphics/LowPassFilter\0Graphics/MathAudioDemo\0Graphics/MouseDemo\0Graphics/NetOfDots\0Graphics/Pick\0Graphics/Pick3D\0Graphics/PredatorPrey\0Graphics/RotateTank\0Graphics/ScrollBars\0Graphics/Shadow\0Graphics/Slider\0Graphics/SpritePlot\0Graphics/SpritePlot3D\0Graphics/Symmetry\0KeyBitMap\0MsgLoop\0NullCase\0Print\0RadixSort\0RandDemo\0ScrnCodes\0Snd/OhGreat\0SubIntAccess\0SubSwitch\0Templates/Game1\0Templates/Registry1\0"
 Bool ProgExample(U8 *st)
 {//Is this example, a name in C:/Programs/Examples, one for ring 3? st is cut
   if (IsDotZ(st)) st[StrLen(st)-2]=0;

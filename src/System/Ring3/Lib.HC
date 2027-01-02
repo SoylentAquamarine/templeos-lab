@@ -70,10 +70,37 @@ U0 R3Yield()
   R3Sys(24);
 }
 
+Bool R3Link(U8 *st,U8 **_from,U8 **_to,U8 **_next)
+{//Is this a link for a document: $$LK, its words between quotes, where it goes, $$? Where its words are, and what follows
+  if (st[1]!='L' || st[2]!='K' || st[3]!=',' && st[3]!='+' && st[3]!='-') return FALSE;
+  st+=3;
+  while (*st && *st!='"' && *st!='$$') st++;
+  if (*st++!='"') return FALSE;
+  *_from=st;
+  while (*st && *st!='"' && *st!='$$') st++;
+  if (*st!='"') return FALSE;
+  *_to=st;
+  while (*st && *st!='$$') st++;
+  if (!*st) return FALSE;
+  *_next=st+1;
+  return TRUE;
+}
 U0 R3Puts(U8 *st)
-{//Text to the program's output
-  U8 *end=st;
-  while (*end) end++;
+{//Text to the program's output. The window takes no links from a program: of one, only the words are sent
+  U8 *end=st,*from,*to,*next;
+  while (*end)
+    if (*end!='$$') end++;
+    else if (end[1]=='$$') end+=2;
+    else if (R3Link(end,&from,&to,&next)) {
+      if (end>st) R3Sys(1,1,st,end-st);
+      if (to>from) R3Sys(1,1,from,to-from);
+      st=end=next;
+    } else {
+      next=end+1;
+      while (*next && *next!='$$' && *next!=' ' && *next!='\n') next++;
+      if (*next=='$$') end=next+1;	//A color: its second $$ begins nothing
+      else end++;
+    }
   R3Sys(1,1,st,end-st);
 }
 
