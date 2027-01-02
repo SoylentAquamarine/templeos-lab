@@ -866,6 +866,38 @@ def review(g, say):
         and read(g, home + "TwinTo/a.txt") == "the old one",
         "a.txt and a.txt.Z are not moved or copied into one another", r + tree(g))
 
+    # In a window
+    w = Window(g, say)
+    time.sleep(2)
+    g.key("ctrl-alt-t")
+    time.sleep(6)
+    w.type("CmdPrompt;\n")
+    w.until(lambda t: t.endswith("C:\\Home>"), 30)
+    clip = 'DocDel(sys_clip_doc);sys_clip_doc=DocNew;DocPrint(sys_clip_doc,"%s",{});rb="";'
+    put("a.txt", "a")
+    put("a.txt.bak", "bak")
+    g.ask(clip.format(lit("del " + " " * 1014 + "a.txt.bak")))
+    w.type("ty")
+    g.key("ctrl-v")
+    time.sleep(2)
+    t = w.text()
+    say("Nothing was pasted." in t and t.endswith(">ty"), "a paste that doesn't fit is refused, and the line stays", t[-300:])
+    w.clear_line()
+    g.key("ctrl-v")
+    time.sleep(2)
+    w.type("\n")
+    time.sleep(2)
+    say(exact("a.txt") and exact("a.txt.bak"), "and no cut-off line is carried out", w.text()[-300:])
+    w.clear_line()
+    g.ask(clip.format(lit("type " + " " * 1012 + "lett")))
+    g.key("ctrl-v")
+    time.sleep(2)
+    g.key("tab")
+    time.sleep(2)
+    t = w.text()
+    say(t.endswith(" lett"), "Tab doesn't cut a name off at the end of the line", t[-100:])
+    w.clear_line()
+
 
 PARTS = {"attack": attack, "lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick,
          "review": review}
