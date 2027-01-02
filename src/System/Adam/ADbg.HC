@@ -1,7 +1,7 @@
 #help_index "Debugging/Dump"
 Bool ClassRep2(CDoc *doc,U8 *_d,U8 *class_name=lastclass,
 	I64 depth,I64 max_depth,Bool dynamic,I64 types=HTT_CLASS,I64 offset=0)
-{//See $LK,"::/Programs/Examples/LastClass.HC"$.
+{
   I64 i,j,stars,*ptr;
   U8 st40[48];
   CMemberLst *ml;

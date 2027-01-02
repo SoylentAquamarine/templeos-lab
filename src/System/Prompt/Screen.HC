@@ -156,7 +156,9 @@ U0 CmdpPut(CCmdp *c,U8 *s)
       } else if (ch==CH_SHIFT_SPACE) ch=CH_SPACE;
       else if (ch<CH_SPACE || ch==127) ch='.';
       while (n--) {
-	if (c->col>=CMDP_W-1) CmdpEnded(c);
+	//With /p a line that wraps may not run over the page: it is ended where the page is full
+	if (c->col>=CMDP_W-1 || c->paging && !c->headless && c->rows>1 && c->col==c->cols*(c->rows-1-c->page_rows))
+	  CmdpEnded(c);
 	line=CmdpLineAt(c,c->lines-1);
 	line[c->col++]=ch;
 	line[c->col]=0;

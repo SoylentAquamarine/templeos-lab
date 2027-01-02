@@ -35,11 +35,13 @@ Bool SuggestSpelling(U8 *word)
   I64 len=StrLen(pf),
 	num_cols=Fs->win_width/16,
 	col=0;
+  Bool found=FALSE;
   if (len)
     while (*dict) {
       wf=SuggestMatchForm(dict+1);
       if (!StrNCmp(pf,wf,len)) {
 	"%16s",dict+1;
+	found=TRUE;
 	if (++col>=num_cols) {
 	  col=0;
 	  '\n';
@@ -49,6 +51,7 @@ Bool SuggestSpelling(U8 *word)
       dict+=StrLen(dict+1)+4;
     }
   Free(pf);
+  if (len && !found) "No word in the dictionary is like that one.";
   '\n';
   return ToBool(len);
 }

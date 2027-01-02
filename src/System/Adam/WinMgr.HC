@@ -219,6 +219,9 @@ U0 WinCalcIdles()
 
 extern Bool WFHelpKey(I64 sc);
 extern Bool WTKey(I64 sc);
+I64 wm_hold_none=0,*wm_hold=&wm_hold_none;	//The kernel's sys_key_hold. The seed kernel has none
+CHashExport *wm_hold_sym=HashFind("sys_key_hold",adam_task->hash_table,HTT_EXPORT_SYS_SYM);;
+if (wm_hold_sym) wm_hold=wm_hold_sym->val;;
 U0 WinKeys()
 {//Route each event in order. A GUI release can change who gets the next key.
   I64 sc,code;
@@ -238,7 +241,7 @@ U0 WinKeys()
     else if (top) {
       if (!(sc&SCF_KEY_UP))
         TaskMsg(wmTopTask,0,MSG_KEY_DOWN,ScanCode2Char(sc),sc,0);
-    } else if (!WFHelpKey(sc) && !WTKey(sc)) {
+    } else if (*wm_hold==1 || !WFHelpKey(sc) && !WTKey(sc)) {
       code=MSG_KEY_DOWN;
       if (sc&SCF_KEY_UP) code=MSG_KEY_UP;
       if (sys_focus_task)
@@ -1550,7 +1553,7 @@ U0 WinWindowMenu(CTask *task)
 //The desktop owns its hit testing. Never run desktop code across a menu wait.
 U0 (*wmDeskDraw)(CTask *task,CDC *dc)=NULL;
 I64 (*wmDeskHit)(I64 x,I64 y,CTask **button)=NULL;
-U8 *wmDeskItems[3]={"Terminal","Files","CalicOS Tools"};
+U8 *wmDeskItems[4]={"Command Prompt","Calico C Shell","Files","CalicOS Tools"};
 U8 *wmIconItems[2]={"Open","Help"};
 
 Bool WinDesktopMenu(CTask *task)
@@ -1564,7 +1567,7 @@ Bool WinDesktopMenu(CTask *task)
     return TRUE;
   }
   if (icon< -1) return FALSE;
-  if (icon<0) i=WinContextMenu(wmDeskItems,3);
+  if (icon<0) i=WinContextMenu(wmDeskItems,4);
   else i=WinContextMenu(wmIconItems,2);
   if (i>=0 && TaskValidate(task) && task->task_num==num && task->draw_it==wmDeskDraw) {
     TaskMsg(task,0,MSG_WIN_CONTEXT,icon,i,0);

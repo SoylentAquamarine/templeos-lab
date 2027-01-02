@@ -2,7 +2,7 @@ $WW,1$$FG,5$$TX+CX,"Command Line Overview"$$FG$
 
 The cmd line feeds into the $LK,"Calico C",A="FI:::/System/Help/HolyC.DD"$ compiler line-by-line as you type.  A stmt outside a function executes immediately.  Remember to add a semicolon.$WW,1$
 
-The usual $LK,"terminal",A="FI:::/System/Help/Terminal.DD"$ runs your lines apart from the system. Some things on this page need the one with full rights: type $FG,2$TermFull;$FG$.
+The usual $LK,"Calico C Shell",A="FI:::/System/Help/Terminal.DD"$ runs your lines apart from the system. Some things on this page need the one with full rights: type $FG,2$TermFull;$FG$.
 
 To move a file to the Recycle Bin, type $FG,2$Del("old.txt");$FG$ by itself. For a whole folder use $FG,2$DelTree("work");$FG$. In a program both delete for good. See $LK,"File Utils",A="FI:::/System/Help/FileUtils.DD"$ for the exact command forms and permanent deletion.
 
@@ -39,7 +39,7 @@ If a file is not found, $FG,2$.Z$FG$ is added or removed and a search is done, a
 
 You can place macros in your $LK,"PersonalMenu",A="FI:~/PersonalMenu.DD"$ for $LK,"Cd",A="MN:Cd"$() commands.  $FG,2$<CTRL-m>$FG$ to access your menu.
 
->$FG,2$Find("needle","/Programs/Examples/*.HC.Z;*.DD.Z;");$FG$ See $LK,"File Utils",A="FI:::/System/Help/FileUtils.DD"$.
+>$FG,2$Find("needle","/Programs/*.HC.Z;*.DD.Z;");$FG$ See $LK,"File Utils",A="FI:::/System/Help/FileUtils.DD"$.
 
 $LK,"Cmd Line Routines",A="HI:Cmd Line (Typically)"$
 

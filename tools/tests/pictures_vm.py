@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from tools.tests import attic  # noqa: E402
 from tools.tests.ssh_guest import Guest  # noqa: E402
 
 M = 0x7fffffff
@@ -496,7 +497,8 @@ def main():
         if old == folder or not Path("/proc", old.name.split("-")[1]).exists():
             shutil.rmtree(old, ignore_errors=True)
     folder.mkdir(parents=True)
-    t = Test(Path(sys.argv[1]).resolve(), folder)
+    image = attic.image(Path(sys.argv[1]).resolve(), folder / "examples.raw")  # "shipped" checks their pictures too
+    t = Test(image, folder)
     try:
         for part in parts:
             print("==", part, flush=True)
@@ -507,6 +509,7 @@ def main():
     finally:
         t.stop()
         (folder / "disk.raw").unlink(missing_ok=True)
+        image.unlink(missing_ok=True)
     print(f"{t.failed} failed" if t.failed else f"all {t.said} passed" if t.said else "nothing was tested")
     return 1 if t.failed or not t.said else 0
 

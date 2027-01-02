@@ -36,7 +36,7 @@
 
 * $FG,2$64-bit pointers$FG$.  All memory, even more than 4Gig, can be directly accessed by all ring 0 tasks on all cores at all times.
 
-* $FG,2$Ring 0$FG$, the highest CPU privileged mode, for the system and for your own code in a terminal with full rights.  No off-limits insts there.
+* $FG,2$Ring 0$FG$, the highest CPU privileged mode, for the system and for your own code in the Calico C Shell with full rights.  No off-limits insts there.
 
 * $FG,2$2D/3D$FG$ graphics library
 
@@ -48,7 +48,7 @@
 
 * $LK,"Files",A="FI:::/System/Help/Explorer.DD"$ with a Recycle Bin, and the older File Manager, $FG,2$<CTRL-d>$FG$.
 
-* A $LK,"development window",A="FI:::/System/Help/Develop.DD"$: files, code, output and terminal in tabs.
+* A $LK,"development window",A="FI:::/System/Help/Develop.DD"$: files, code, output and a Calico C Shell in tabs.
 
 * $LK,"SQLite",A="FI:::/System/Help/Sqlite.DD"$ databases.
 

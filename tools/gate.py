@@ -7,8 +7,9 @@ Checks that the tree is clean, merges main into the branch (stops at a conflict 
 build, runs the tests side by side through fleet.py, and ends with READY or NOT READY, the commit and the build.
 LIST: "short", "full" or names, joined by commas. A name is a file in tools/tests without .py ("smoke" is
 tools/qemu/smoke.py); words after a colon are its arguments: "shell_fuzz:--seed 51". shutdown_vm and log_vm
-without arguments are split into parts. For
-ssh_client_vm write "+" for the commas of --only. --reuse: don't build again if this commit's image is there. --no-merge: leave main out.
+without arguments are split into parts. "units" is every test_*.py at once, without a virtual machine; "short" and
+"full" run it. For ssh_client_vm write "+" for the commas of --only. --reuse: don't build again if this commit's
+image is there. --no-merge: leave main out.
 Each test's output is in WORKTREE/build/gate/. Exit 0: READY, 1: NOT READY, 2: no tests were run.
 """
 import argparse
@@ -24,11 +25,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-SHORT = "smoke,ccfix_vm,kern_vm,shell_vm,ring3_vm,doc_vm,allow_vm,bin_vm"
+SHORT = "units,smoke,ccfix_vm,kern_vm,shell_vm,ring3_vm,doc_vm,allow_vm,bin_vm"
 # What was run for build 9, by hand (the longest first, so that the computers stay busy to the end),
 # and what came since. A .py file in tools/tests that is not here, in BY_HAND or in HELPERS is named by gate (unit
 # tests, test_*.py, aside), so that none is forgotten
-FULL = ["shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for p in
+FULL = ["units", "shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for p in
         ("run+bad+copy+put", "card+use+large", "left+dead+cable", "screen+term+end")),
         "smoke", "ccfix_vm", "kern_vm", "shell_vm", "ring3_vm", "calls_fuzz_vm", "press_vm", "esc_vm", "doc_vm", "allow_vm", "pick_vm",
         "song_vm", "efi_vm", "efi_slot", "bios_slot", "safe_vm", "bin_vm", "parts_vm", "ring3_core_vm", "ring3_disk_vm", "net_vm",
@@ -37,11 +38,12 @@ FULL = ["shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for
         "shell_fuzz:--constants", "shell_fuzz:--after-errors",
         "usb_plug_vm", "term_vm", "ring3_lines_vm", "dotdot_vm",
         *(f"worker_vm:--only {p}" for p in ("off+kinds+soak+ring3", "asks+asksfree", "log+page+switch+refuse", "debugger+record", "crash")), "video_vm", "disk_error_vm", "clock_vm",
-        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
-        "pad_vm", "boot_vm", "popup_vm", "high_screen_vm", "battery_vm", "last_block_vm", "prompt_vm", "packetview_vm", "macros_vm", "pictures_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
+        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", *(f"login_vm:{p}" for p in
+        ("none auto login", "damaged lost broken killed", "users text nostart dev")), "accounts_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
+        "pad_vm", "boot_vm", "hc_vm", "bios_record_vm", "popup_vm", "high_screen_vm", "battery_vm", "last_block_vm", "prompt_vm", "packetview_vm", "macros_vm", "pictures_vm", "ring3_examples_vm", "dictionary_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
 BY_HAND = {"vbox_vm", "arch_beside_vm", "raid_mode_vm", "update_vm"}      # VirtualBox, an Arch image, a kernel of its own, the key
 # Files in tools/tests that are no tests: used by tests, or tools. (test_*.py are unit tests: no virtual machine)
-HELPERS = {"apiworker_fake_api", "exfat_reference", "hfs_reference",                      # used by test_*.py
+HELPERS = {"attic", "apiworker_fake_api", "exfat_reference", "hfs_reference",                      # used by test_*.py
            "ext_partitions", "ext_reference",                                              # used by make_ext_images.sh
            "power_cut", "slot_rec", "ssh_bad_server", "ssh_guest", "usb_fault_stick", "usb_pad", "vbox_mouse",  # by tests
            "slot_rec_vectors", "worker_jobs"}                                              # tools: cases, jobs
@@ -75,7 +77,7 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
                       ["wakes", "family", "texts", "orphans"],
                       ["longwait", "longbreak", "order"], ["dead", "seth", "popjob", "servant", "gone", "dyingap"],
                       ["uncaught", "uncaughtbad", "uncaughtdoc", "uncaughtlock", "diskerr", "onebit"],
-                      ["openfile", "locks", "services"], ["trial", "soundes", "soundhda", "soundvio"],
+                      ["ownspawn", "ownjob", "owntext"], ["openfile", "locks", "services"], ["trial", "soundes", "soundhda", "soundvio"],
                       ["spawn", "spawncpu", "nospawn", "notext", "shortmem", "negative", "stkgrow", "heapend", "crashplace", "lasttext", "newfilter"]], set(), 1)}
 
 

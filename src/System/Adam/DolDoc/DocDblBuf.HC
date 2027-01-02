@@ -33,7 +33,7 @@ public CDoc *DocBorder(CTask *task=NULL)
 }
 
 public CDoc *DocDblBufStart(CTask *task=NULL)
-{//See $LK,"::/Programs/Examples/Spy.HC"$
+{
   Bool unlock_ddoc;
   CDoc *pdoc=DocPut(task),*ddoc=DocDisplay(task),*res;
   if (!pdoc || !ddoc || pdoc!=ddoc)
@@ -63,7 +63,7 @@ public CDoc *DocDblBufStart(CTask *task=NULL)
 }
 
 public Bool DocDblBufEnd(CTask *task=NULL)
-{//See $LK,"::/Programs/Examples/Spy.HC"$
+{
   Bool res=FALSE;
   CDoc *pdoc=DocPut(task),*ddoc=DocDisplay(task);
   if (pdoc && ddoc && pdoc!=ddoc) {//Double buffering?
@@ -80,7 +80,7 @@ public Bool DocDblBufEnd(CTask *task=NULL)
 }
 
 public Bool DocDblBufSwap(CTask *task=NULL)
-{//See $LK,"::/Programs/Examples/Spy.HC"$
+{
   Bool res=FALSE;
   CDoc *pdoc=DocPut(task),*ddoc=DocDisplay(task);
   if (pdoc && ddoc && pdoc!=ddoc) {//Double buffering?

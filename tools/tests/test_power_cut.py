@@ -131,7 +131,9 @@ class PowerCut(unittest.TestCase):
     def test_interrupt(self):
         ready = self.work / "ready"
         code = f"import time; open({str(ready)!r}, 'w').close(); time.sleep(6)"
-        with subprocess.Popen([sys.executable, "-B", pc.__file__, *self.runner(code)]) as child:
+        # What a shell starts in the background ignores Ctrl-C, and its children would too
+        with subprocess.Popen([sys.executable, "-B", pc.__file__, *self.runner(code)],
+                              preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL)) as child:
             try:
                 for _ in range(100):
                     if ready.exists():

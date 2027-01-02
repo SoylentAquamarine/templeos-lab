@@ -53,7 +53,7 @@ U0 KeyMapCtrlAltFamily(Bool no_shift,Bool shift)
   if (no_shift) KeyMapKeyPrint(SC_DELETE+SCF_CTRL+SCF_ALT+no_shift_f,
 	  &Reboot,"Cmd /Reboot");
   if (no_shift) KeyMapKeyPrint(SC_ESC+SCF_CTRL+SCF_ALT+no_shift_f,
-	  &User,"Cmd /Terminal Window");
+	  &User,"Cmd /Calico C Shell");
   if (no_shift) KeyMapKeyPrint(SC_TAB+SCF_CTRL+SCF_ALT+no_shift_f,
 	  &WinToTop,"Cmd /Next Focus Task");
 

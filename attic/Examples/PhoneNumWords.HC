@@ -11,6 +11,7 @@ U0 PhoneNumWords(U8 *num)
   I64 ch;
   U8 *_num=StrNew(num),*dst=_num,
 	*dict=acd.word_lst,*st,*src;
+  Bool found=FALSE;
   while (*num) {
     if ('0'<=*num<='9')
       *dst++=*num;
@@ -39,6 +40,7 @@ U0 PhoneNumWords(U8 *num)
 	  *src=ch;
 	  "$$GREEN$$%s$$FG$$",dict;
 	  "%s\n",src+StrLen(st);
+	  found=TRUE;
 	}
 	src++;
       }
@@ -47,6 +49,7 @@ U0 PhoneNumWords(U8 *num)
     dict+=StrLen(dict)+3;
   }
   Free(_num);
+  if (!found) "No word in the dictionary fits that number.\n";
   '\n';
 }
 

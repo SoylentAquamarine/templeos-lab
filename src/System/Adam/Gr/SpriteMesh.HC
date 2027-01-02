@@ -967,7 +967,6 @@ If head points to a mesh, it will load it.
 
 Returns a newly malloced mesh or NULL.
 
-See $LK,"::/Programs/Examples/Graphics/SpritePlot3D.HC"$.
 $WW,0$*/
   CCtrl *c=CtrlFindUnique(Fs,CTRLT_VIEWING_ANGLES);
   CViewAngles *s,*old_s;

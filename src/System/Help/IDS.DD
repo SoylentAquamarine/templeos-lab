@@ -1,12 +1,12 @@
 $WW,1$$FG,5$$TX+CX,"Passive intrusion detection"$$FG$
 
-Off at boot. On a network you are authorized to monitor, run in a CPU 0 terminal
+Off at boot. On a network you are authorized to monitor, run in a CPU 0 shell window
 
 $FG,2$IDS(60);$FG$
 
 The network must be on. The desktop does that at each start, or type $FG,2$NetUp;$FG$
 
-IDS watches for 1 to 86400 seconds (default 60). During the watch try $FG,2$Ping("10.77.0.2");$FG$ in another terminal on the lab network. IDS needs exclusive capture access. Finish any previous capture and use CapClear in its owning terminal first. IDS clears its own capture on return. It never sends packets or changes firewall decisions.
+IDS watches for 1 to 86400 seconds (default 60). During the watch try $FG,2$Ping("10.77.0.2");$FG$ in another shell window on the lab network. IDS needs exclusive capture access. Finish any previous capture and use CapClear in its owning window first. IDS clears its own capture on return. It never sends packets or changes firewall decisions.
 
 $FG,5$Rules$FG$
 

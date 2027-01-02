@@ -27,8 +27,7 @@ def managed_paths():
         if not file.is_file() or not (name.startswith(("Games/", "Programs/", "System/", "Tools/"))
                                       or name.removesuffix(".Z") in STARTUP):
             continue
-        # ACInit.HC unpacks the dictionary on the writable drive at startup.
-        if name in packed and name != "System/Adam/AutoComplete/ACDefs.DATA":
+        if name in packed:
             name += ".Z"
         paths.add(name)
     return paths

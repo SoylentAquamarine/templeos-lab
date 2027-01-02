@@ -304,7 +304,7 @@ U0 Pressed(I64 n)
 I64 MdRun(CDoc *doc,CDocEntry *doc_e,Bool exited,I64 *_has_action=NULL)
 {
   U8 *st="a key";
-  no_warn doc;
+  if (doc->cmd_U8=='\n') st="Enter";
   if (exited) st="Esc";
   if (doc_e->de_flags&(DOCEF_LINK|DOCEG_STARTS|DOCEF_LEFT_EXP)) MdNote("PRESSED",st);
   if (_has_action) *_has_action=FALSE;
@@ -332,6 +332,7 @@ I64 MdSys(CR3Proc *p,I64 *f)
   if (f[0]==R3S_WIN && f[3]==R3W_ASK) wait=2;
   if (f[0]==R3S_SLEEP && md_what!=1) wait=3;
   if (wait) md_in=wait;
+  if (wait==2 && md_what==2 && md_k==2) Sleep(300);	//Once slowly: a key that was left over would be seen here
   res=(*md_old)(p,f);
   if (md_what!=1) md_in=0;	//GetMsg of a program asks again and again
   if (wait==1 && res==MSG_KEY_DOWN) md_got++;
@@ -555,6 +556,7 @@ U0 MdPart(U8 *name,I64 what,U8 *prog)
   md_key=-1;
   DocClear;
   md_at=NULL;
+  FlushMsgs;	//The case before may have ended at its 'q'. The person's Enter behind it would press the entry here
   MdPut;
   md_go=TRUE;
   md_stage=3;

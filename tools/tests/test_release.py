@@ -43,12 +43,31 @@ def array(b):
 class Quick(unittest.TestCase):
     def test_no_exceptions_for_secrets(self):
         private = {k: ["-"] for k in release_check.KINDS} | {"salt": ["x"], "sshkey": []}
-        for kind in ("private key", "our address", "our update key, PRIVATE half"):
+        for kind in ("private key", "development mode", "our address", "our update key, PRIVATE half"):
             with self.assertRaises(release_check.CannotCheck):
                 release_check.Checker(private, [dict(kind=kind, path="*", reason="x")])
         with self.assertRaises(release_check.CannotCheck):
             release_check.Checker(private, [dict(kind="log", path="*")])
         release_check.Checker(private, json.loads(release_check.ALLOW.read_text()))
+
+    def test_development_mode(self):
+        """The switch is found by its name whatever is in it, by its line wherever it is, and CalicOS looks for that line."""
+        private = {k: ["-"] for k in release_check.KINDS} | {"salt": ["x"], "sshkey": []}
+        c = release_check.Checker(private, json.loads(release_check.ALLOW.read_text()))
+        for path in ("etc/Developer.TXT", "ETC/DEVELOPER.TXT", "etc/Developer.TXT.Z", "etc/users.txt", "etc/secrets.bak", "Accounts.TXT"):
+            self.assertTrue(c.name("C:/" + path, path), path)
+        self.assertFalse(c.name("C:/etc/Settings.TXT", "etc/Settings.TXT"))
+        source = (release_check.ROOT / "src/System/Accounts/DevMode.HC").read_text()
+        line = source.split('#define DEV_LINE\t"')[1].split("\\n")[0].replace("%s", "on").encode()
+        self.assertIn('#define DEV_FILE\t"::/etc/Developer.TXT"', source)
+        c.contents("C:/x", "x", line)
+        c.contents("C: deleted", None, line)
+        self.assertEqual({p for k, _, p in c.finds if k == "development mode"}, {"C:/etc/Developer.TXT", "C:/ETC/DEVELOPER.TXT",
+                         "C:/etc/Developer.TXT.Z", "C:/x", "C: deleted"})
+        c = release_check.Checker(private, [])
+        for f in (release_check.ROOT / "src").rglob("*"):   # Nothing of our own looks like the switch
+            if f.is_file():
+                self.assertNotIn(b"development mode 1: on", f.read_bytes(), f)
 
     def test_change_log(self):
         text = "# Changelog\n\n## 0.1.50\nno\n\n## 0.1.5, today\nNew: a cat\n\nKnown problems: none\n\n## 0.1.4\nold\n"
@@ -81,6 +100,8 @@ class Quick(unittest.TestCase):
 
 @unittest.skipUnless(IMAGE, "RELEASE_IMAGE names no image")
 class Planted(unittest.TestCase):
+    # release_check takes the source from git: which files an image may have
+    @unittest.skipUnless((Path(__file__).resolve().parents[2] / ".git").exists(), "needs the git tree")
     def test_each_kind(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("RELEASE_TMP")) as d:
             self.plant(Path(d))
@@ -126,7 +147,8 @@ class Planted(unittest.TestCase):
         }
         names = {"Temp/Keys.HC": "name of a key file", "Temp/id_ed25519": "name of a key file", "Temp/x.log": "log",
                  "Temp/game.atr": "Atari disk", "Temp/tune.mod": "song", "Temp/letter.pdf": "picture, document or archive",
-                 "Temp/odd.txt": "file not in the source", "Users/me.txt": "personal file"}
+                 "Temp/odd.txt": "file not in the source", "Users/me.txt": "personal file",
+                 "etc/Developer.TXT": "development mode", "etc/users.bak": "accounts"}
 
         def mt(cmd, part, *args):
             subprocess.run([cmd, "-i", f"{image}@@{starts[part]}", *map(str, args)], check=True, capture_output=True,
@@ -134,6 +156,7 @@ class Planted(unittest.TestCase):
 
         want = set()
         mt("mmd", 0, "::/Users")
+        subprocess.run(["mmd", "-D", "s", "-i", f"{image}@@{starts[0]}", "::/etc"], capture_output=True)
         for name, kind in names.items():
             (d / "n").write_bytes(b"nothing here")
             mt("mcopy", 0, d / "n", "::/" + name)

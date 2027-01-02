@@ -19,7 +19,7 @@ U0 ICNot(CIntermediateCode *tmpi,I64 rip)
   } else {
     ICMov(tmpi,MDF_REG+RT_I64,REG_RAX,0,
 	  tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip);
-    ICTest(tmpi,REG_RAX);
+    ICTestVal(tmpi,tmpi->arg1.type,REG_RAX);
   }
   ICU24(tmpi,0xC0940F);   //SETZ AL
   ICU32(tmpi,0xC0B60F48); //MOVZX RAX,AL
@@ -32,9 +32,13 @@ U0 ICAndAnd(CIntermediateCode *tmpi,I64 rip)
   I64 r2;
   ICMov(tmpi,MDF_REG+RT_I64,REG_RCX,0,
 	tmpi->arg2.type,tmpi->arg2.reg,tmpi->arg2.disp,rip);
-  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.reg==REG_RAX) {
+  if (tmpi->arg2.type.raw_type==RT_F64)
+    ICU24(tmpi,0xC90348); //ADD RCX,RCX: -0.0 is zero, its top bit is only the sign
+  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.reg==REG_RAX || tmpi->arg1.type.raw_type==RT_F64) {
     ICMov(tmpi,MDF_REG+RT_I64,REG_RDX,0,
 	  tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip);
+    if (tmpi->arg1.type.raw_type==RT_F64)
+      ICU24(tmpi,0xD20348); //ADD RDX,RDX
     r2=REG_RDX;
   } else
     r2=tmpi->arg1.reg;
@@ -53,9 +57,13 @@ U0 ICOrOr(CIntermediateCode *tmpi,I64 rip)
   I64 i=0x48,r2;
   ICMov(tmpi,MDF_REG+RT_I64,REG_RCX,0,
 	tmpi->arg2.type,tmpi->arg2.reg,tmpi->arg2.disp,rip);
-  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.reg==REG_RAX) {
+  if (tmpi->arg2.type.raw_type==RT_F64)
+    ICU24(tmpi,0xC90348); //ADD RCX,RCX: -0.0 is zero, its top bit is only the sign
+  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.reg==REG_RAX || tmpi->arg1.type.raw_type==RT_F64) {
     ICMov(tmpi,MDF_REG+RT_I64,REG_RDX,0,
 	  tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip);
+    if (tmpi->arg1.type.raw_type==RT_F64)
+      ICU24(tmpi,0xD20348); //ADD RDX,RDX
     r2=REG_RDX;
   } else
     r2=tmpi->arg1.reg;
@@ -77,9 +85,13 @@ U0 ICXorXor(CIntermediateCode *tmpi,I64 rip)
   I64 r2;
   ICMov(tmpi,MDF_REG+RT_I64,REG_RCX,0,
 	tmpi->arg2.type,tmpi->arg2.reg,tmpi->arg2.disp,rip);
-  if (!(tmpi->arg1.type&MDF_REG)) {
+  if (tmpi->arg2.type.raw_type==RT_F64)
+    ICU24(tmpi,0xC90348); //ADD RCX,RCX: -0.0 is zero, its top bit is only the sign
+  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.type.raw_type==RT_F64) {
     ICMov(tmpi,MDF_REG+RT_I64,REG_RDX,0,
 	  tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip);
+    if (tmpi->arg1.type.raw_type==RT_F64)
+      ICU24(tmpi,0xD20348); //ADD RDX,RDX
     r2=REG_RDX;
   } else
     r2=tmpi->arg1.reg;
@@ -99,9 +111,34 @@ U0 ICXorXor(CIntermediateCode *tmpi,I64 rip)
 	MDF_REG+RT_I64,REG_RAX,0,rip);
 }
 
+Bool ICFEqu(CIntermediateCode *tmpi,Bool value,I64 rip)
+{//== and != of two F64: the same bits, or both zero. Sets the zero flag, and RAX to 0 for a value.
+//Leaves arg2 in RCX. FALSE if the bits alone are enough: no F64, or a constant that isn't zero.
+  CICArg *arg1=&tmpi->arg1,*arg2=&tmpi->arg2;
+  if (!(tmpi->ic_flags&ICF_USE_F64) || tmpi->ic_flags&(ICF_PUSH_CMP|ICF_POP_CMP) ||
+	arg1->type&MDF_IMM && arg1->disp<<1 || arg2->type&MDF_IMM && arg2->disp<<1)
+    return FALSE;
+  ICMov(tmpi,MDF_REG+RT_I64,REG_RCX,0,arg2->type,arg2->reg,arg2->disp,rip);
+  ICMov(tmpi,MDF_REG+RT_I64,REG_RDX,0,arg1->type,arg1->reg,arg1->disp,rip);
+  if (value)
+    ICZero(tmpi,REG_RAX);
+  ICU24(tmpi,0xD13B48);	//CMP RDX,RCX
+  ICU16(tmpi,0x0674);	//JE over the next two
+  ICU24(tmpi,0xD10B48);	//OR  RDX,RCX
+  ICU24(tmpi,0xD20348);	//ADD RDX,RDX
+  return TRUE;
+}
+
 U0 ICCmp(CIntermediateCode *tmpi,I64 us,I64 is,I64 rip)
 {
   I64 r1,d1,r2,i=0x48,j=tmpi->arg2.disp,op;
+  if ((is==0x74 || is==0x75) && ICFEqu(tmpi,TRUE,rip)) {
+    ICU16(tmpi,0x300+is);
+    ICU24(tmpi,0xC0FF48);
+    ICMov(tmpi,tmpi->res.type,tmpi->res.reg,tmpi->res.disp,
+	  MDF_REG+RT_I64,REG_RAX,0,rip);
+    return;
+  }
   if (tmpi->arg2.type&MDF_IMM && I32_MIN<=j<=I32_MAX) {
     if (!(tmpi->ic_flags&(ICF_POP_CMP|ICF_PUSH_CMP)) &&
 	  tmpi->arg1.type&MDF_DISP && //TODO
@@ -529,7 +566,9 @@ U0 ICCmpAndBranch(CIntermediateCode *tmpi,Bool has_res,I64 rip,
     is=us;
 
   j=arg2->disp;
-  if (arg2->type&MDF_IMM && I32_MIN<=j<=I32_MAX) {
+  if (!has_res && (is.u8[2]==0x74 || is.u8[2]==0x75) && ICFEqu(tmpi,FALSE,rip2)) {
+    //The zero flag is set
+  } else if (arg2->type&MDF_IMM && I32_MIN<=j<=I32_MAX) {
 //In memory it is compared in its own size, so the constant has to fit
     if (!has_res && (arg1->type&MDF_REG || arg1->type&MDG_DISP_SIB_RIP &&
 	  ICConstFits(arg1->type.raw_type,j))) {
@@ -644,18 +683,14 @@ U0 ICCmpAndBranch(CIntermediateCode *tmpi,Bool has_res,I64 rip,
 
   rip+=tmpi->ic_cnt;
   lb=OptLabelFwd(tmpi->ic_data);
-  short_jmp=ToBool(tmpi->ic_flags&ICF_SHORT_JMP);
-  if (!buf && lb->addr!=INVALID_PTR) {
-    i=lb->addr-(rip+2);
-    if (lb->flags&CMF_POP_CMP) {
-      if(tmpi->ic_flags&ICF_PUSH_CMP)
-	i+=4;
-      else
-	i+=8;
-    }
-    if (I8_MIN<=i<=I8_MAX)
-      short_jmp=TRUE;
+  i=lb->addr-(rip+2);
+  if (lb->flags&CMF_POP_CMP) {
+    if(tmpi->ic_flags&ICF_PUSH_CMP)
+      i+=4;
+    else
+      i+=8;
   }
+  short_jmp=ICShortJmp(tmpi,i,buf);
 
   if (short_jmp) {
     tmpi->ic_flags|=ICF_SHORT_JMP;
@@ -700,21 +735,17 @@ U0 ICTestAndBranch(CIntermediateCode *tmpi,I64 rip,I64 is,U8 *buf,I64 rip2)
     } else {
       ICMov(tmpi,MDF_REG+RT_I64,REG_RAX,0,
 	    tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip2);
-      ICTest(tmpi,REG_RAX);
+      ICTestVal(tmpi,tmpi->arg1.type,REG_RAX);
     }
   } else
-    ICTest(tmpi,tmpi->arg1.reg);
+    ICTestVal(tmpi,tmpi->arg1.type,tmpi->arg1.reg);
 
   rip+=tmpi->ic_cnt;
   lb=OptLabelFwd(tmpi->ic_data);
-  short_jmp=ToBool(tmpi->ic_flags&ICF_SHORT_JMP);
-  if (!buf && lb->addr!=INVALID_PTR) {
-    i=lb->addr-(rip+2);
-    if (lb->flags&CMF_POP_CMP)
-      i+=8;
-    if (I8_MIN<=i<=I8_MAX)
-      short_jmp=TRUE;
-  }
+  i=lb->addr-(rip+2);
+  if (lb->flags&CMF_POP_CMP)
+    i+=8;
+  short_jmp=ICShortJmp(tmpi,i,buf);
 
   if (short_jmp) {
     tmpi->ic_flags|=ICF_SHORT_JMP;
@@ -740,14 +771,10 @@ U0 ICFlagBranch(CIntermediateCode *tmpi,I64 rip,I64 is,U8 *buf)
 
   rip+=tmpi->ic_cnt;
   lb=OptLabelFwd(tmpi->ic_data);
-  short_jmp=ToBool(tmpi->ic_flags&ICF_SHORT_JMP);
-  if (!buf && lb->addr!=INVALID_PTR) {
-    i=lb->addr-(rip+2);
-    if (lb->flags&CMF_POP_CMP)
-      i+=8;
-    if (I8_MIN<=i<=I8_MAX)
-      short_jmp=TRUE;
-  }
+  i=lb->addr-(rip+2);
+  if (lb->flags&CMF_POP_CMP)
+    i+=8;
+  short_jmp=ICShortJmp(tmpi,i,buf);
 
   if (short_jmp) {
     tmpi->ic_flags|=ICF_SHORT_JMP;

@@ -31,7 +31,7 @@ $FG,5$Windows$FG$
 
 Drag the title to move a window and its border to change the size. A double-click on the title makes it large. The menus File, Tools and Help are below the title. In a window with text, Tools has $FG,2$Larger Text$FG$ and other colours. $FG,2$Use for New Windows$FG$ keeps your choice.
 
-In Terminal, + opens another tab. $FG,2$<CTRL-TAB>$FG$ goes to the next tab and the small x closes one.
+In the Calico C Shell, + opens another tab. $FG,2$<CTRL-TAB>$FG$ goes to the next tab and the small x closes one.
 
 $FG,5$Colours$FG$
 

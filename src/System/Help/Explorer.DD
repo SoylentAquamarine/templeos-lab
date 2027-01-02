@@ -1,6 +1,6 @@
 $WW,1$$FG,5$$TX+CX,"Files"$$FG$
 
-Open $FG,2$My Computer$FG$ on the desktop, choose Files in the Start menu, or run $FG,2$Explorer;$FG$ in a terminal. Each desktop Files window has its own folder, history and pending copy or move.
+Open $FG,2$My Computer$FG$ on the desktop, choose Files in the Start menu, or run $FG,2$Explorer;$FG$ in the Calico C Shell. Each desktop Files window has its own folder, history and pending copy or move.
 
 $FG,5$Finding a file$FG$
 Click a drive letter or type its uppercase letter. Click the address line or press Ctrl-L to edit the folder path. Try ::/System/Help. Esc accepts a form and Shift-Esc cancels it.
@@ -21,11 +21,11 @@ New dir (d) creates a folder here. Rename (r or F2) takes a single new name. On 
 $FG,5$The Recycle Bin$FG$
 Open it on the desktop. It shows what was deleted on all the drives, and below the list where the selected one was. Double-click one, or choose Put back (o), and it returns to its old place. If another file has its name by now, both stay and this one gets a number. Delete removes one for good and Empty (e) all of them, after a question.
 
-Hidden files: Files leaves them out and says how many there are. View > Show hidden files (w) shows them, with gray names, until you switch it off. File > Hide or show (y) hides the selected file or folder, or shows it again. A hidden file works as before: programs find it by its name, and it is copied, moved and deleted together with its folder. In a terminal $FG,2$Dir$FG$ counts them, $FG,2$Dir("*",TRUE);$FG$ lists them, and $FG,2$FileHide("Name");$FG$ hides one. Hiding is for order, it doesn't protect anything.
+Hidden files: Files leaves them out and says how many there are. View > Show hidden files (w) shows them, with gray names, until you switch it off. File > Hide or show (y) hides the selected file or folder, or shows it again. A hidden file works as before: programs find it by its name, and it is copied, moved and deleted together with its folder. In the Calico C Shell $FG,2$Dir$FG$ counts them, $FG,2$Dir("*",TRUE);$FG$ lists them, and in the shell with full rights (Start > System > C Shell with full rights) $FG,2$FileHide("Name");$FG$ hides one. Hiding is for order, it doesn't protect anything.
 
 Each drive keeps its own deleted files in a hidden folder, RecycleBin, so deleting makes no room until you empty it.
 
-In Terminal or over SSH, give one $LK,"delete command",A="FI:::/System/Help/FileUtils.DD"$ on a line of its own. Del("Letter.DD"); moves a file here. DelTree("Drafts"); moves a folder with everything in it. DelGood and DelTreeGood delete for good. Programs, including files run with F5 or #include, still delete for good.
+In the Calico C Shell or over SSH, give one $LK,"delete command",A="FI:::/System/Help/FileUtils.DD"$ on a line of its own. Del("Letter.DD"); moves a file here. DelTree("Drafts"); moves a folder with everything in it. DelGood and DelTreeGood delete for good. Programs, including files run with F5 or #include, still delete for good.
 
 Select a file or folder. Click Copy (Ctrl-C or Ctrl-Insert) or Move (Ctrl-X). Check the pending name on the status line. Open the destination in this same window and choose Paste (Ctrl-V or Shift-Insert). Moving removes the original after copying. A folder merge or file overwrite requires confirmation. Cancel stops the transfer. Files already copied can remain in the destination.
 

@@ -24,15 +24,15 @@ A whole drive, the settings, the system's own folders or keys.
 
 $FG,5$What still runs with full access$FG$
 
-The system itself, what you type in a $LK,"terminal with full rights",A="FI:::/System/Help/Terminal.DD"$, what SSH runs, and the examples in C:/Programs/Examples. They can read and change everything.
+The system itself, what you type in a $LK,"Calico C Shell with full rights",A="FI:::/System/Help/Terminal.DD"$, what SSH runs, and what is in C:/Programs/Examples. They can read and change everything.
 
 With F5, your own program runs apart from the system. If it needs more than that, a window asks whether to run it with full rights. Say yes only if you trust it.
 
 It has a folder of its own for its files. If it looks for a file elsewhere, and there is one, a window asks whether it may read the files in that folder. A yes is for this folder, without the folders inside it, until the program ends. It can't change anything there: what it writes goes into its own folder. After three times no, it isn't asked again until you start it anew. If you say no, or there is no such file, it says at the end where it looked.
 
-$FG,5$The terminal$FG$
+$FG,5$The Calico C Shell$FG$
 
-What you type in the $LK,"terminal",A="FI:::/System/Help/Terminal.DD"$ runs apart from the system too.
+What you type in the $LK,"Calico C Shell",A="FI:::/System/Help/Terminal.DD"$ runs apart from the system too.
 
 While you type, the gray AutoComplete window offers names: first those you made in this window, then what programs in ring 3 have. $FG,2$<CTRL-F1>$FG$ takes the first one. $FG,2$Man("Dir");$FG$ shows a function, $FG,2$Help;$FG$ the help.
 

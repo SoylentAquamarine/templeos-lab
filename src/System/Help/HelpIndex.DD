@@ -88,26 +88,14 @@ $ID,-2$$TR,"Programmer help"$
 $ID,2$$LK,"Guidelines",A="FI:::/System/Help/GuideLines.DD"$
 $LK,"Calico C",A="FI:::/System/Help/HolyC.DD"$
 $LK,"Graphics",A="FI:::/System/Help/GraphicsOverview.DD"$
-$LK,"DolDoc Documents",A="FI:::/Programs/Examples/DolDoc/FileRead.HC"$
-$LK,"Lectures/AndNotMod.HC",A="FI:::/Programs/Examples/Lectures/AndNotMod.HC"$
-$LK,"Lectures/FixedPoint.HC",A="FI:::/Programs/Examples/Lectures/FixedPoint.HC"$
-$LK,"Lectures/NegDisp.HC",A="FI:::/Programs/Examples/Lectures/NegDisp.HC"$
-$LK,"Lectures/Optimization.HC",A="FI:::/Programs/Examples/Lectures/Optimization.HC"$
-$LK,"Lectures/ScrnMemory.HC",A="FI:::/Programs/Examples/Lectures/ScrnMemory.HC"$
-$LK,"Lectures/GraphicsCPULoad.HC",A="FI:::/Programs/Examples/Lectures/GraphicsCPULoad.HC"$
-$LK,"Lectures/InterruptDemo.HC",A="FI:::/Programs/Examples/Lectures/InterruptDemo.HC"$
 $ID,-2$$TR,"System Programmer Help"$
-$ID,2$$LK,"64BitAsmQuiz",A="FI:::/Programs/Examples/Lectures/64BitAsmQuiz.DD"$
-$LK,"Hash Tables",A="HI:Hash"$
+$ID,2$$LK,"Hash Tables",A="HI:Hash"$
 $LK,"Dsk Stk",A="FI:::/System/Help/FileLowLevel.DD"$
 $LK,"Keyboard Devices",A="HI:Keyboard Devices/System"$
-$LK,"PCIInterrupts.HC",A="FI:::/Programs/Examples/Lectures/PCIInterrupts.HC"$
 $LK,"MemRep",A="MN:MemRep"$
 $LK,"WallPaper",A="FI:::/System/Adam/WallPaper.HC"$
 $LK,"Scheduler",A="FL:::/System/Kernel/Sched.HC,1"$
 $LK,"Doc",A="FL:::/System/Adam/DolDoc/MakeDoc.HC,1"$
-$LK,"MiniGrLib",A="FI:::/Programs/Examples/Lectures/MiniGrLib.HC"$
-$LK,"MiniCompiler",A="FI:::/Programs/Examples/Lectures/MiniCompiler.HC"$
 $LK,"Backend",A="FL:::/System/Compiler/BackLib.HC,1"$$ID,-2$
 
 $WW,0$$FG,5$$TX+CX,"Index"$$FG$

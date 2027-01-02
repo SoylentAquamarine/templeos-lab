@@ -22,8 +22,8 @@ Bool cdFramed=FALSE,cdPressed=FALSE;
 Bool cdMenu=FALSE,cdShow=FALSE;
 Bool cdTop=FALSE;	//The open panel is in front of the windows (see CDPanelAt)
 I64 cdBarMs=0;	//Taskbar: 1 the button went down on an empty part of it, 2 it is being dragged
-U8 *cdNames[7]={"Terminal","Files","Games","Music","Manual","System","Menu"};
-U8 *cdInfo[7]={"Calico C command prompt","Browse local drives","Browse game sources","Open Calico Music","Read the welcome guide","View system resources","Personal Menu"};
+U8 *cdNames[7]={"Command Prompt","Files","Games","Music","Manual","System","Menu"};
+U8 *cdInfo[7]={"Commands for files and programs","Browse local drives","Browse game sources","Open Calico Music","Read the welcome guide","View system resources","Personal Menu"};
 
 Bool cdRead=FALSE;
 I64 cdLine=0;
@@ -480,20 +480,20 @@ I64 pmTab=0,pmItem=0;
 U8 *pmTabs[4]={"Essentials","Explore","Games","Code"};
 U8 *pmTitle[24]={
   "Welcome","Help index","Demo index","Applications","Home files","Original menu",
-  "Graphics","Sound","Documents","Lectures","Games folder","Examples",
+  "Graphics","Sound","Documents","Tests","Games folder","Examples",
   "Titanium","Black Diamond","Flap Bat","Varoom","Flat Tops","Bomber Golf",
-  "Kernel","Compiler","Adam","Assembly","Multicore","Startup file"};
+  "Kernel","Compiler","Adam","Drivers","Network","Startup file"};
 U8 *pmSub[24]={
   "Read the guide","Look up commands","Browse examples","Installed programs","Your workspace","Classic Ctrl+M view",
-  "Drawing & animation","Music & effects","DolDoc samples","Programming lessons","All game sources","Browse all demos",
+  "Drawing library","Example songs","Help pages","System tests","All game sources","A database program",
   "Take flight","Mountain slopes","Dodge obstacles","Motor racing","Naval strategy","Aerial challenge",
-  "System internals","Calico C toolchain","Desktop services","Low-level demos","Parallel examples","View StartOS.HC"};
+  "System internals","Calico C toolchain","Desktop services","Hardware support","Network code","View StartOS.HC"};
 U8 *pmPath[24]={
   "Welcome","HelpIndex","DemoIndex","::/Programs","~","",
-  "::/Programs/Examples/Graphics","::/Programs/Examples/Snd","::/Programs/Examples/DolDoc","::/Programs/Examples/Lectures","::/Games","::/Programs/Examples",
+  "::/System/Adam/Gr","::/Programs/CalicoMusic/Examples","::/System/Help","::/System/Tests","::/Games","::/Programs/Examples",
   "::/Games/Titanium/Run","::/Games/BlackDiamond.HC","::/Games/FlapBat.HC",
   "::/Games/Varoom.HC","::/Games/FlatTops.HC","::/Games/BomberGolf.HC",
-  "::/System/Kernel","::/System/Compiler","::/System/Adam","::/Programs/Examples/Asm","::/Programs/Examples/MultiCore","::/StartOS.HC"};
+  "::/System/Kernel","::/System/Compiler","::/System/Adam","::/System/Drivers","::/System/Network","::/StartOS.HC"};
 U8 pmIcon[24]={4,4,4,1,1,6,1,3,4,4,2,1,2,2,2,2,2,2,1,1,1,0,0,4};
 
 U0 PMDraw(CDC *d)
@@ -632,34 +632,34 @@ U0 PMInput(I64 msg,I64 x,I64 y)
 
 //================ Start menu, laid out like Windows 95's: a banner down the left, big icons,
 //submenus that open to the right, and Shut Down at the bottom.
-#define SM_W	206
+#define SM_W	222
 #define SM_ROW	40
 #define SM_N	7
 #define SM_H	(SM_N*SM_ROW+8+6)
 #define SM_SROW	25
 #define SM_SW	232
-U8 *smNames[SM_N]={"Programs","Development","Control Panel","System","Help","Terminal",
+U8 *smNames[SM_N]={"Programs","Development","Control Panel","System","Help","Command Prompt",
   "Shut Down..."};
 U8 smIcons[SM_N]={1,6,5,7,4,0,8};
 #define SM_PROG_N	17
-U8 *smProg[SM_PROG_N]={"Terminal","Files","Games","Solitaire","Minesweeper","Music player","Calico Music","Budget","Time clock","Vocabulary quiz",
+U8 *smProg[SM_PROG_N]={"Command Prompt","Files","Games","Solitaire","Minesweeper","Music player","Calico Music","Budget","Time clock","Vocabulary quiz",
   "Logic designer","Bridge builder","Ship builder","3D model maker","Eyes","Welcome guide",
   "CalicOS Tools window"};
-U8 *smProgCmd[SM_PROG_N]={"!user","Explorer;","Cd(\"::/Games\");FileMgr;",
+U8 *smProgCmd[SM_PROG_N]={"!prompt","Explorer;","Cd(\"::/Games\");FileMgr;",
   "R3App(\"::/Games/Solitaire/Run.HC\");","R3App(\"::/Games/Minesweeper/Run.HC\");",
   "R3App(\"::/Programs/MusicPlayer/Run.HC\");","R3App(\"::/Programs/CalicoMusic/Run.HC\");","#include \"::/Programs/Budget/Run\";",
   "R3App(\"::/Programs/TimeClock/Run.HC\");","#include \"::/Programs/Vocabulary/Run\";",
   "R3App(\"::/Programs/Logic/Run.HC\");","R3App(\"::/Programs/Span/Run.HC\");",
   "R3App(\"::/Programs/Strut/Run.HC\");","#include \"::/Programs/GrModels/Run\";","R3App(\"::/Programs/Eyes/Run.HC\");",
   "!read","!tools"};
-U8 *smDev[9]={"Development window","Kernel source","Compiler source","Adam source","Demos","Assembly demos",
-  "Multicore demos","Startup file","Personal Menu"};
-U8 *smDevCmd[9]={"!dev","Cd(\"::/System/Kernel\");FileMgr;","Cd(\"::/System/Compiler\");FileMgr;",
-  "Cd(\"::/System/Adam\");FileMgr;","Cd(\"::/Programs/Examples\");FileMgr;","Cd(\"::/Programs/Examples/Asm\");FileMgr;",
-  "Cd(\"::/Programs/Examples/MultiCore\");FileMgr;","Type(\"::/StartOS.HC\");DocTop;View;","!pm"};
+#define SM_DEV_N	7
+U8 *smDev[SM_DEV_N]={"Development window","Calico C Shell","Kernel source","Compiler source","Adam source",
+  "Startup file","Personal Menu"};
+U8 *smDevCmd[SM_DEV_N]={"!dev","!user","Cd(\"::/System/Kernel\");FileMgr;","Cd(\"::/System/Compiler\");FileMgr;",
+  "Cd(\"::/System/Adam\");FileMgr;","Type(\"::/StartOS.HC\");DocTop;View;","!pm"};
 #define SM_SYS_N	10
 U8 *smSys[SM_SYS_N]={"Task manager","Messages","Processors and drives","Memory","USB devices","Start-up log",
-  "Network status","Packet viewer","Install CalicOS","Terminal with full rights"};
+  "Network status","Packet viewer","Install CalicOS","C Shell with full rights"};
 U8 *smSysCmd[SM_SYS_N]={"TaskMgr;","!console","RpComputer;",
   "RpMemory;","RpUsb;","Type(\"::/Logs/BootLog.TXT\");ViewOnly;",
   "NetRep;ConnRep;ViewOnly;","PacketView;","#include \"::/System/Install/Install\";View;","!full"};
@@ -695,7 +695,7 @@ I64 SMCount(I64 m)
 {
   switch (m) {
     case 0: return SM_PROG_N;
-    case 1: return 9;
+    case 1: return SM_DEV_N;
     case 2: return set_icon_num+1;
     case 3: return SM_SYS_N;
   }
@@ -790,7 +790,7 @@ U0 SMDraw(CDC *d)
 }
 
 U8 *sdOpt[3]={"Shut down the computer","Restart the computer",
-  "Close the desktop and use the terminal"};
+  "Close the desktop, use Calico C Shell"};
 U0 SDDraw(CDC *d)
 {//"Shut Down CalicOS", as in Windows 95
   I64 i,x=(GR_WIDTH-380)/2,y=(GR_HEIGHT-CD_TBH-210)/2;
@@ -1239,17 +1239,29 @@ U0 CDDraw(CTask *task,CDC *d)
 }
 
 U0 CDTerm()
-{//A terminal in a standard window that leaves the desktop icons free, titled Terminal.
+{//The Calico C Shell in a standard window that leaves the desktop icons free.
   I64 k=cdWinN++%5*2;
   U8 *look=WinNewLook;
   cdTop=FALSE;
   try
     User("WinBorder(ON);WinSize(%d,%d,%d,%d);Fs->title_src=TTS_LOCKED_CONST;"
-	  "StrCpy(Fs->task_title,\"Terminal\");%sWinTabs;"
+	  "StrCpy(Fs->task_title,\"Calico C Shell\");%sWinTabs;"
 	  "DocClear;Type(\"::/System/Help/Start.DD\");Dir;TermStart;\n",15+k,71+k,4+k,47+k,look);
   catch
-    CDErr("Terminal");
+    CDErr("Calico C Shell");
   Free(look);
+}
+
+U0 CDPrompt()
+{//The Command Prompt (System/Prompt). It is looked up: the desktop starts also when it couldn't be
+//compiled, and then the shell opens instead
+  CHashFun *f=HashFind("CmdPrompt",adam_task->hash_table,HTT_FUN);
+  U0 (*fp)();
+  cdTop=FALSE;
+  if (f && (fp=f->exe_addr))
+    (*fp)();
+  else
+    CDTerm;
 }
 
 U0 CDLaunch()
@@ -1257,7 +1269,7 @@ U0 CDLaunch()
   cdMenu=FALSE;
   switch (cdPick) {
     case 6: pmOpen=TRUE; cdTop=TRUE; break;
-    case 0: CDTerm; break;
+    case 0: CDPrompt; break;
     case 1: CDOpen("Explorer;"); break;
     case 2: CDOpen("Cd(\"::/Games\");FileMgr;"); break;
     case 3: CDOpen("R3App(\"::/Programs/CalicoMusic/Run.HC\");"); break;
@@ -1294,11 +1306,12 @@ U0 SMRun(I64 m,I64 i)
     case 1: cmd=smDevCmd[i]; t=smDev[i]; break;
     case 3: cmd=smSysCmd[i]; t=smSys[i]; break;
     case 4: CDOpenT("Help","Type(\"::/System/Help/Guide.DD\");DocTop;View;"); return;
-    case 5: CDTerm; return;
+    case 5: CDPrompt; return;
     case 6: cdShut=TRUE; sdSel=0; return;
     default: return;
   }
   if (!StrCmp(cmd,"!user")) CDTerm;
+  else if (!StrCmp(cmd,"!prompt")) CDPrompt;
   else if (!StrCmp(cmd,"!full")) {cdTop=FALSE; TermFull;}
   else if (!StrCmp(cmd,"!read")) {cdLine=0; cdRead=TRUE; cdTop=TRUE;}
   else if (!StrCmp(cmd,"!console")) Console;
@@ -1395,8 +1408,9 @@ U0 CDContextRun(I64 icon,I64 item)
     if (!item && cdDrvPick>=0) CDDrvOpen(cdDrvPick);
     else if (!item) CDIconOpen;
     else CDOpenT("Context menus","Type(\"::/System/Help/ContextMenus.DD\");DocTop;View;");
-  } else if (!item) CDTerm;
-  else if (item==1) CDOpenT("Files","FileMgr;");
+  } else if (!item) CDPrompt;
+  else if (item==1) CDTerm;
+  else if (item==2) CDOpenT("Files","FileMgr;");
   else {
     cdShow=TRUE;
     cdTop=TRUE;

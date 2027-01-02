@@ -209,7 +209,6 @@ U0 DocDataScan(CDoc *doc,CDocEntry *doc_e)
 public Bool DocForm(U8 *_d,U8 *class_name=lastclass,
     I64 dof_flags=0,U8 *header=NULL,U8 *footer=NULL)
 {//User input. Supply a class name that has format definitions.
-//See $LK,"::/Programs/Examples/DolDoc/Form.HC"$ and $LK,"::/Programs/Examples/LastClass.HC"$.
   CMemberLst *ml;
   CDocEntry *doc_e;
   U8 *format;
@@ -348,7 +347,7 @@ public I64 PopUpMenu(CDoc *doc,I64 dof_flags=0)
 
 public Bool PopUpForm(U8 *_d,U8 *class_name=lastclass,
 	I64 dof_flags=DOF_SIZE_MIN,U8 *header=NULL,U8 *footer=NULL)
-{//See $LK,"::/Programs/Examples/DolDoc/Form.HC"$ and $LK,"::/Programs/Examples/LastClass.HC"$.
+{
   if (Unattended("a form")) return FALSE;
   return PopUpPrint("WinTallNew;DocForm(0x%X,0x%X,0x%X,0x%X,0x%X);",_d,class_name,
 	dof_flags,header,footer);

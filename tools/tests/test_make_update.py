@@ -141,7 +141,7 @@ class UpdateTests(unittest.TestCase):
                 del doc["files"][path]
 
     def test_repo_key_refused_before_read(self):
-        self.args.key = update.ROOT / "AGENTS.md"
+        self.args.key = update.ROOT / "tools/make_update.py"
         with self.assertRaisesRegex(ValueError, "outside repositories"):
             self.make()
 

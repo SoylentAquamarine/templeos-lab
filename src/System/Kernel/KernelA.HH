@@ -63,7 +63,7 @@ extern class CTask;
 whole if no member is specified,
 similar to bit fields.
 
-See $LK,"EndianI64",A="MN:EndianI64"$() and $LK,"::/Programs/Examples/SubIntAccess.HC"$.
+See $LK,"EndianI64",A="MN:EndianI64"$().
 */
 U16i union U16
 {
@@ -353,7 +353,7 @@ class CGDT
   CGDTEntry boot_cs;
   CGDTEntry cs32;
   CGDTEntry cs64;	//Ring 0 code.
-  CGDTEntry cs64_ring3;	//$LK,"Ring3",A="FI:::/Programs/Examples/Lectures/Ring3.HC"$, in case you want to play around.
+  CGDTEntry cs64_ring3;
   CGDTEntry ds;
   CGDTEntry ds_ring3;
   CGDTEntry tr[MP_PROCESSORS_NUM];
@@ -1527,7 +1527,6 @@ public class CAutoCompleteGlbls
 #help_index "AutoComplete/Dictionary"
 #define ACD_WORD_FILENAME	"/System/Adam/AutoComplete/ACWords.DATA.Z"
 #define ACD_DEF_FILENAME	"/System/Adam/AutoComplete/ACDefs.DATA"
-#define ACD_DEF_FILENAME_Z	"/System/Adam/AutoComplete/ACDefs.DATA.Z"
 
 #define ACD_H1			0
 #define ACD_H1_END		1
@@ -1651,6 +1650,7 @@ public class CAutoCompleteDictGlbls
 #define ICF_DEL_PREV_INS		0x040000000
 #define ICF_PREV_DELETED		0x080000000
 #define ICF_DONT_RESTORE		0x100000000
+#define ICF_LONG_JMP			0x200000000 //Was short once and didn't reach
 #define ICG_NO_CVT_MASK			0x1FFFFFF00
 
 #define IC_BODY_SIZE			0x83
@@ -2823,7 +2823,7 @@ public class CDirContext
 #define FF_BUSY			128	//In the middle of FBlkWrite. See FGiveBackAll
 #define FF_LATER		64	//Its data are on the disk, and the caller flushes its size: FCloseAll
 
-public class CFile //See $LK,"::/Programs/Examples/Dsk/DataBase.HC"$.
+public class CFile
 {
   I64	flags;
   CDirEntry de;
@@ -3263,7 +3263,6 @@ class CJobCtrl
 };
 
 #help_index "Messages"
-//See $LK,"::/Programs/Examples/MsgLoop.HC"$
 #define MSG_NULL		0
 #define MSG_CMD			1
 #define MSG_KEY_DOWN		2  //($LK,"ASCII",A="MN:CH_CTRLA"$,$LK,"scan code",A="FI:::/System/Help/CharOverview.DD"$) Press <CTRL-SHIFT-L>
@@ -3737,7 +3736,6 @@ public class CDC
   //0x0000 =100% color.c0
   //0x8000 =50%  color.c0   50% color.c1
   //0x10000=100% color.c1
-  //See $LK,"::/Programs/Examples/Graphics/SunMoon.HC"$ and	$LK,"::/Programs/Examples/Graphics/Shading.HC"$.
   U64 dither_probability_u16;
 
   CDC *brush;

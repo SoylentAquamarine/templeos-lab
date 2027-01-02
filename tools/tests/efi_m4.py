@@ -309,8 +309,9 @@ class Vm:
 
     def memory(self, address, size):
         path = self.dir / "memory"
+        path.unlink(missing_ok=True)
         self.monitor(f'pmemsave {address:#x} {size} "{path}"')  # unquoted, size / path
-        return path.read_bytes()
+        return path.read_bytes() if path.exists() else b""  # QEMU has only just begun
 
 
 def plain(text):

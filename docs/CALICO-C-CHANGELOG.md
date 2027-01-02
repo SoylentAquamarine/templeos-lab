@@ -17,6 +17,30 @@ So `return p && (*p)();` calls address 0 when `p` is NULL. That restarted the co
 without the desktop. Write `if (!p) return FALSE; return (*p)();`. `OPTf_WARN_AND_OR_VALUE` shows such places.
 [Test](../tools/tests/ccfix/CcAndOr.HC), part of `tools/tests/ccfix_vm.py`.
 
+## Calico C 0.16 (2 Jan 2027): short jumps, and F64 as yes or no
+
+Older faults, all from TempleOS. They were found while `&&` and `||` were worked on.
+
+- **A short jump that no longer reached** its target went backwards into other code, in functions of an unlucky length with F64 in
+  them. The passes now repeat until no address moves, which is checked for each label and after the last pass too. If they find no
+  end, the compiler stops with an error.
+  Test: [CcJump.HC](../tools/tests/ccfix/CcJump.HC).
+- **`x=!f`, `return !f`, `x=!(f<g)`** with F64 gave 0, always. `~(f<g)` gave 0x8000000000000000. The result of `!` is a whole number
+  now. In conditions it was right. Test: [CcF64.HC](../tools/tests/ccfix/CcF64.HC).
+- **-0.0 is zero** in `if (f)`, `while (f)`, and for `!`, `&&`, `||` and `^^`. It counted as true, and `0.0*-1.5` is enough to get one.
+  Test: [CcZero.HC](../tools/tests/ccfix/CcZero.HC).
+- **0.0 and -0.0 are equal** for `==` and `!=`, as a value and in an `if`, and -0.0 is not below 0.0. `==` compared the bits, and
+  `f<0.0` and `f>=0.0` looked at the sign only. Test: every comparison in CcZero.HC.
+- **`goto` to a label inside an `asm` block** was removed when nothing stood between the two, so the block ran from its start.
+  **`asm` in a function may have 32767 bytes**; more is refused. It was accepted before, and its size was counted wrongly: 65536 bytes
+  as 0, written behind the buffer. Test: [CcGoAsm.HC](../tools/tests/ccfix/CcGoAsm.HC).
+- **`asm` inside a function of a compiled file** left the list of its code wrong when read backwards. Nothing reads it that way yet.
+  Test: in [CcFixA.HC](../tools/tests/ccfix/CcFixA.HC).
+- **The same source gives the same code:** whether `ADD RAX,n` and `MOV RAX,[RAX]` became one instruction depended on memory behind
+  a mask, when the address had two registers. Both forms were right. Test: [CcJoin.HC](../tools/tests/ccfix/CcJoin.HC).
+- **Still open:** a `goto` into `asm` in a file made with `Cmp`, NaN in comparisons, and `~f`
+  ([known problems 145 to 147](KNOWN-PROBLEMS.md)).
+
 ## Calico C 0.15 (1 Jan 2027): bits, shifts, remainders and F64 results
 
 Faults that gave wrong results without a word, all from TempleOS. Tests: `tools/tests/codegen/bits.py`.

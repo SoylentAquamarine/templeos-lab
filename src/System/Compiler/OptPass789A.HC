@@ -267,14 +267,13 @@ cc->pass==10 is final pass, code is placed into buf.
 	    break;
 	  case IC_JMP:
 	    lb=OptLabelFwd(tmpi->ic_data);
-	    short_jmp=ToBool(tmpi->ic_flags&ICF_SHORT_JMP);
-	    if (!buf && lb->addr!=INVALID_PTR &&
-		  I8_MIN+5<lb->addr-rip<I8_MAX-5)
-	      short_jmp=TRUE;
+	    i=lb->addr-(rip+2);
+	    short_jmp=ICShortJmp(tmpi,i,buf);
+	    if (!(tmpi->ic_flags&ICF_SHORT_JMP) && !(I8_MIN+5<lb->addr-rip<I8_MAX-5))
+	      short_jmp=FALSE;
 	    if (short_jmp) {
 	      tmpi->ic_flags|=ICF_SHORT_JMP;
-	      i=lb->addr-(rip+2);
-	      if (buf || i)
+	      if (buf || i || !ICJmpToNext(tmpi,lb))
 		ICU16(tmpi,i<<8+0xEB);
 	      else
 		tmpi->ic_code=IC_NOP1;

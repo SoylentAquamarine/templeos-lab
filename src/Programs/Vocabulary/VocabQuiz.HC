@@ -127,7 +127,7 @@ U0 VocabQuiz()
 	Free(quiz_word[i]);
       }
       if (j==32) {
-	PopUpOk("Uncompressed dictionary not present or incomplete.");
+	PopUpOk("The quiz needs a dictionary with at least four words, and there isn't one.");
 	return;
       }
     }

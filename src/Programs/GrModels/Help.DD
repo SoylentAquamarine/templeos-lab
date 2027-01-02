@@ -6,4 +6,3 @@ Choose $FG,2$Man$FG$ or $FG,2$Ball$FG$. Select any size or angle to change it, t
 
 $FG,2$Space$FG$ pauses or resumes turning. $FG,2$Left$FG$ and $FG,2$Right$FG$ turn by hand. $FG,2$Enter$FG$ or $FG,2$Esc$FG$ puts the figure in the document to cut and paste into your program. $FG,2$Shift-Esc$FG$ cancels the preview. Each mesh can have up to 1024 vertices and 1024 triangles, with coordinates from -4096 to 4096.
 
-See ::/Programs/Examples/Graphics for programs that use such figures.

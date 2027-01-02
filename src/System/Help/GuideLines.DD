@@ -4,7 +4,7 @@ $FG,2$/Home$FG$ All your user data should be placed in here to ease backing-up y
 
 $FG,2$/Programs$FG$ Applications are placed in subdirectories of $FG,2$/Programs$FG$, and games in $FG,2$/Games$FG$.  Applications should have a file called $FG,2$Install.HC.Z$FG$ which will install the app, possibly making files or directories in $FG,2$/Home$FG$.  The file, $FG,2$Load.HC.Z$FG$ will load the application into mem.  The file, $FG,2$Run.HC.Z$FG$, will usually load and execute the app.  To add an app to your PersonalMenu, use $FG,2$<CTRL-l>$FG$, insert a macro with the PopUp option checked and invoke the $FG,2$Run.HC.Z$FG$ file.
 
-$FG,2$/Programs/Examples$FG$ Here you can find lots of sample code to do various things.
+$FG,2$/Programs/Examples$FG$ A sample program that uses SQLite.
 
 $FG,2$/System/Help$FG$ Here you can find documentation.
 
@@ -56,7 +56,7 @@ $FG,5$$TX+CX,"Application Policies"$$FG$
 
 * Make a file called $FG,2$Run.HC.Z$FG$ to load and run the application, preferable by $FG,2$#include$FG$ing the $FG,2$Load.HC.Z$FG$ file.
 
-* Place user data in a subdirectory of $FG,2$/Home$FG$, preferably naming the subdirectory the same as the $FG,2$/Programs$FG$ subdirectory.  Or, place data in the $FG,2$Registry.HC.Z$FG$ file.  See $LK,"::/Programs/Examples/RegistryDemo.HC"$.
+* Place user data in a subdirectory of $FG,2$/Home$FG$, preferably naming the subdirectory the same as the $FG,2$/Programs$FG$ subdirectory.  Or, place data in the $FG,2$Registry.HC.Z$FG$ file.
 
 * If the app needs files in the $FG,2$/Home$FG$ directory, make a file in its $FG,2$/Programs$FG$ subdirectory called $FG,2$Install.HC.Z$FG$ or $FG,2$Install.IN.Z$FG$ to create the $FG,2$/Home$FG$ subdirectory.
 

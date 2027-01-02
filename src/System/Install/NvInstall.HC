@@ -186,21 +186,47 @@ nvi_end:
   nvi_busy=FALSE;
 }
 
+Bool NvIYes(U8 *ask)
+{//YES, then Enter. Esc or Shift-Esc cancels at once, whatever has been typed: GetStr would go on.
+  U8 s[3];
+  I64 ch,n=0;
+  "%s",ask;
+  while (TRUE) {
+    ch=GetChar(,FALSE);
+    if (ch==CH_ESC || ch==CH_SHIFT_ESC) {
+      "\n";
+      return FALSE;
+    }
+    if (ch=='\n')
+      break;
+    if (ch==CH_BACKSPACE) {
+      if (n) {
+	n--;
+	"%c",CH_BACKSPACE;
+      }
+    } else if (ch>=CH_SPACE) {
+      if (n<3)
+	s[n]=ch;
+      n++;
+      if (ch=='$$')
+	"$$$$";
+      else
+	"%c",ch;
+    }
+  }
+  "\n";
+  return n==3 && !MemCmp(s,"YES",3);
+}
+
 public U0 NvInstall(Bool sure=FALSE)
 {//Start the copy in its own task. ERASES the start of the NVMe. sure: don't ask.
-  U8 *reply;
   if (nvi_busy) {
     "Already running\n";
     return;
   }
-  if (!sure) {
-    reply=GetStr("This ERASES the NVMe disk. Type YES to go on: ");
-    if (StrCmp(reply,"YES")) {
-      Free(reply);
-      "Cancelled. Nothing was changed.\n";
-      return;
-    }
-    Free(reply);
+  if (!sure && !NvIYes("This ERASES the NVMe disk. Type YES to go on: ")) {
+    "Cancelled. Nothing was changed.\n";
+    return;
   }
   nvi_erased=FALSE;
   nvi_busy=TRUE;
@@ -411,11 +437,15 @@ Bool NvIBootRec(U8 l)
 
 I64 NvIStage2(U8 lc,I64 sc,I64 sd,I64 c0,I64 d0)
 {//The stick's boot menu (stage 2, copied to lc:) lists the stick's partitions by block.
-//Point each entry at the same partition on the NVMe, keeping the menu and its numbering.
+//Write the running system's menu in its place, with the same text and numbering, each entry
+//pointing at the same partition on the NVMe. The file on the stick may be of another size and
+//version: an update doesn't renew it. Its text and entries are at the same place in every
+//version, what comes behind the code is not, and NvIBootRec writes the running system's boot
+//records, which the menu must fit.
 //sc, sd: where the stick's C and D start. Returns where stage 2 now starts, 0 on failure.
   U8 name[64],old_name[64],new_name[64];
-  I64 size,i,v,*a,old_mbr,new_mbr;
-  U8 *b;
+  I64 size,new_size,i,v,*a,old_mbr,new_mbr,head;
+  U8 *b,*m;
   StrPrint(name,"%C:/" NVR_BOOT_DIR "/BootMHD2.BIN.C",lc);
   StrPrint(old_name,"C:/" NVR_BOOT_DIR "/OldMBR.BIN.C");
   StrPrint(new_name,"%C:/" NVR_BOOT_DIR "/OldMBR.BIN.C",lc);
@@ -423,12 +453,27 @@ I64 NvIStage2(U8 lc,I64 sc,I64 sd,I64 c0,I64 d0)
   new_mbr=NvIFileBlk(new_name);
   if (!(b=FileRead(name,&size)))
     return 0;
-  if (size!=BMHD2_END-BMHD2_START) {
+  head=BMHD2_BLK_ARRAY+8*sizeof(I64)-BMHD2_START;
+  if (size<head || MemCmp(b,BMHD2_START,16)) {	//Not our menu
     Free(b);
     return 0;
   }
-  *(b+(BMHD2_VOLUME_SIZE-BMHD2_START))(U32 *)=Let2Drv(lc)->size;
-  a=b+(BMHD2_BLK_ARRAY-BMHD2_START);
+  new_size=BMHD2_END-BMHD2_START;
+  m=MAlloc(new_size);
+  MemCpy(m,BMHD2_START,new_size);
+  i=BMHD2_BOOT_MSG-BMHD2_START;
+  MemCpy(m+i,b+i,head-i);		//Its text and its entries
+  Free(b);
+  *(m+(BMHD2_VOLUME_SIZE-BMHD2_START))(U32 *)=Let2Drv(lc)->size;
+  *(m+(BMHD2_COUNT_OFF-BMHD2_START))(U16 *)=offset(CFAT32Boot.code)+(BHD_BLK_CNT-BHD_CODE);
+  *(m+(BMHD2_LBA_OFF-BMHD2_START))(U16 *)=offset(CFAT32Boot.code)+(BHD_DAP_BLK-BHD_CODE);
+  a=m+(BMHD2_BLK_ARRAY-BMHD2_START);
+  if (a[3] && !a[4]) {//A menu from before there were two safe modes. The text is BootMHDIns's
+    a[4]=a[3];
+    StrPrint(m+(BMHD2_BOOT_MSG-BMHD2_START),"\n\r\n\rCalicOS Boot Loader\n\r\n\r1. Start CalicOS\n\r"
+	  "2. Command Prompt: no desktop\n\r3. Safe mode with Command Prompt\n\r"
+	  "4. Safe mode with Calico C Shell\n\r\n\rSelection (1 in 5 s):");
+  }
   for (i=0;i<8;i++) {
     v=a[i];
     if (v) {
@@ -439,16 +484,16 @@ I64 NvIStage2(U8 lc,I64 sc,I64 sd,I64 c0,I64 d0)
       else if (old_mbr && v==old_mbr && new_mbr)
 	a[i]=new_mbr;
       else {
-	Free(b);
+	Free(m);
 	return 0;	//An entry we can't place: better no legacy boot than a wrong one
       }
     }
   }
-  if (!FileWrite(name,b,size)) {
-    Free(b);
+  if (!FileWrite(name,m,new_size)) {
+    Free(m);
     return 0;
   }
-  Free(b);
+  Free(m);
   return NvIFileBlk(name);
 }
 

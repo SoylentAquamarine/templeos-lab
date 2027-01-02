@@ -4,7 +4,7 @@ Sleep(3500);
 
 //Puts the cursor at the bottom.
 Msg(MSG_KEY_DOWN,0,SC_CURSOR_DOWN|SCF_CTRL);
-"\nCd(\"::/Programs/Examples\");\n";
+"\nCd(\"::/Programs\");\n";
 
 TourPut(
 "AutoComplete is a feature which also lets you jump to source code of "

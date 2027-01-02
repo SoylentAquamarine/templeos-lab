@@ -22,6 +22,10 @@ There are always two places for a system, **A** and **B**. One is in use. An upd
 - Settings, `Home`, `Users`, `Logs` and programs stay where they are, on C
 - D, the rescue copy, stays by itself
 
+**One exception to "nothing is changed":** the old dictionary and word list, which had slurs in them (2 January
+2027). The new system replaces them at start-up in the other system and on D: with its own small ones (`ACDOldGone`
+in `ACInit.HC`). The version before works with the small ones too. It can go once no computer has the old files.
+
 ## The record
 
 One disk block, kept twice, in two fixed places that no file uses. It has: a number that goes up, which system is in use, which one is being tried, how far the try is, and a checksum.
@@ -268,8 +272,10 @@ separate 512-byte sector. Integers are little endian.
 
 The menu checks identity, CRC, count and data-area bounds and patches
 only the RAM copy of BootHD. A missing trial extent leaves WANT pending.
-Missing active B falls back to A. Without a usable A map the original
-boot-sector extent is the last fallback. Keep that original run allocated
+A missing active B falls back to A only from a settled record that knows A,
+else the menu stops with a message. A missing active A falls back to a
+settled, known B; without one the original boot-sector extent is the last
+fallback. Keep that original run allocated
 and intact permanently, even after moving A. A fallback to the original
 kernel after later corruption may require rescue if the A folder has changed.
 BootHD reads the kernel after selection. A later I/O error can halt this
@@ -302,14 +308,13 @@ build. It extracts the installed boot code into sparse test disks, runs
 SeaBIOS with overlays and compares the complete result with the expected
 disk for each case. The fake kernels stop at entry, before KStart16.
 
-### Where BIOS start-up still does less than the UEFI loader
+### Where BIOS start-up differs from the UEFI loader
 
-Found on 2 January 2027; `bios_slot.py` reports these cases as KNOWN until they are repaired. Nothing writes
-records or maps on a computer that starts by BIOS today (the updater refuses), so they need a record that a test,
-or an update under UEFI, has written.
+It follows the record as the UEFI loader does: with one copy unreadable the other one's active system, with no
+try and no write; where the active system has no usable map, the other one only from a settled record that knows
+it. Where B can't start and A isn't such a one, the menu says so and stops; 3 (safe mode) still starts. It finds
+kernels by their maps, not as files, and where A is active and neither map will do it starts the boot sector's
+own kernel.
 
-1. One copy of the record can't be read: the menu gives up the record and starts the boot sector's own kernel,
-   also when B is the active system. UEFI starts the readable copy's active system.
-2. The active B has no usable map: it starts A although A has just failed its trial, or is being overwritten.
-   UEFI stops with a message.
-3. The active A has no usable map and B is whole: it starts the boot sector's own kernel. UEFI starts B.
+Nothing writes records or maps on a computer that starts by BIOS today (the updater refuses). A computer that has
+CalicOS already gets a new start-up menu only by a new installation.

@@ -157,20 +157,17 @@ args.
 	  tmpi->ic_flags|=tmpi1->ic_flags;
 	  OptSetNOP1(tmpi1);
 	}
+	if (tmpc->raw_type==RT_F64 && tmpc1->raw_type!=RT_F64) //~(f<g): the parser took f's type
+	  tmpi->ic_class=cmp.internal_types[RT_I64];
 	tmpi_push->ic_class2=cmp.internal_types[RT_I64];
 	break;
       start:
 	case IC_NOT:
-	  if (tmpc->raw_type==RT_F64) {
-	    if (tmpi1->ic_code==IC_IMM_F64) {
-	      tmpi->ic_data(F64)=!tmpi1->ic_data(F64);
-	      tmpi->ic_code=IC_IMM_F64;
-	      tmpi->ic_flags|=tmpi1->ic_flags;
-	      OptSetNOP1(tmpi1);
-	    }
-	    break;
-	  }
-	  if (tmpi1->ic_code==IC_IMM_I64) {
+	  if (tmpc->raw_type==RT_F64) //!f is the number 0 or 1, not an F64
+	    tmpi->ic_class=cmp.internal_types[RT_I64];
+	  if (tmpi1->ic_code==IC_IMM_I64 || tmpi1->ic_code==IC_IMM_F64) {
+	    if (tmpi1->ic_code==IC_IMM_F64)
+	      tmpi1->ic_data<<=1; //-0.0 is zero too
 	    tmpi->ic_data=!tmpi1->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
 	    tmpi->ic_flags|=tmpi1->ic_flags;
@@ -701,6 +698,8 @@ args.
 	  }
 	  break;
 	case IC_AND_AND:
+	  OptMinusZero(tmpi1);
+	  OptMinusZero(tmpi2);
 	  if (OptFixupBinaryOp1(tmpi,tmpi1,tmpi2,&is_unsigned)) {
 	    tmpi->ic_data=tmpi1->ic_data&&tmpi2->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
@@ -708,6 +707,8 @@ args.
 	  tmpi->ic_class=cmp.internal_types[RT_I64];
 	  break;
 	case IC_OR_OR:
+	  OptMinusZero(tmpi1);
+	  OptMinusZero(tmpi2);
 	  if (OptFixupBinaryOp1(tmpi,tmpi1,tmpi2,&is_unsigned)) {
 	    tmpi->ic_data=tmpi1->ic_data||tmpi2->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
@@ -715,6 +716,8 @@ args.
 	  tmpi->ic_class=cmp.internal_types[RT_I64];
 	  break;
 	case IC_XOR_XOR:
+	  OptMinusZero(tmpi1);
+	  OptMinusZero(tmpi2);
 	  if (OptFixupBinaryOp1(tmpi,tmpi1,tmpi2,&is_unsigned)) {
 	    tmpi->ic_data=tmpi1->ic_data^^tmpi2->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
@@ -733,6 +736,8 @@ args.
 	break;
       start:
 	case IC_EQU_EQU:
+	  OptMinusZero(tmpi1);
+	  OptMinusZero(tmpi2);
 	  if (OptFixupBinaryOp1(tmpi,tmpi1,tmpi2,&is_unsigned)) {
 	    tmpi->ic_data=tmpi1->ic_data==tmpi2->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
@@ -741,6 +746,8 @@ args.
 	      tmpi->ic_flags|=ICF_USE_F64;
 	  break;
 	case IC_NOT_EQU:
+	  OptMinusZero(tmpi1);
+	  OptMinusZero(tmpi2);
 	  if (OptFixupBinaryOp1(tmpi,tmpi1,tmpi2,&is_unsigned)) {
 	    tmpi->ic_data=tmpi1->ic_data!=tmpi2->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
@@ -1122,7 +1129,11 @@ args.
 	  lb1->fwd=lb;
 	  lb1=lb2;
 	}
-	if (tmpi1=OptLag(tmpi)) {
+	if (OptLabelInAsm(tmpi->ic_data))
+	  tmpi1=NULL;
+	else
+	  tmpi1=OptLag(tmpi);
+	if (tmpi1) {
 	  if (tmpi1->ic_code==IC_JMP) {
 	    lb1=tmpi1->ic_data;
 	    while (lb1->fwd)
@@ -1131,7 +1142,7 @@ args.
 	      tmpi->ic_flags|=tmpi1->ic_flags;
 	      OptSetNOP1(tmpi1);
 	    }
-	  } else if (tmpi1->ic_code==IC_LABEL) {
+	  } else if (tmpi1->ic_code==IC_LABEL && !OptLabelInAsm(tmpi1->ic_data)) {
 	    lb1=tmpi1->ic_data;
 	    if (!lb1->fwd)
 	      lb1->fwd=lb;

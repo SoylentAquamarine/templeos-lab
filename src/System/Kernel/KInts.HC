@@ -129,8 +129,6 @@ U8 *IntEntryGet(I64 irq)
 
 U8 *IntEntrySet(I64 irq,U0 (*fp_new_hndlr)(),I64 type=IDTET_IRQ,I64 dpl=0)
 {//Set interrupt vector. See $LK,"IDTET_IRQ",A="MN:IDTET_IRQ"$.
-//See $LK,"::/Programs/Examples/Lectures/InterruptDemo.HC"$.
-  //See $LK,"::/Programs/Examples/MultiCore/Interrupts.HC"$.
 //Once ring 3 is set up the table points to a stub (Kernel/Ring3.HC) and the stub to the handler.
 //A trap gate (IDTET_TRAP) goes in the table as it is, without the stub: for experiments only.
   I64 fp=fp_new_hndlr;

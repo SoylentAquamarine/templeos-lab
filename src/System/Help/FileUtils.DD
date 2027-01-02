@@ -1,12 +1,12 @@
 $WW,1$$FG,5$$TX+CX,"File Utils"$$FG$
 
 $FG,5$Del and DelTree$FG$
-In Terminal or over SSH, type one command by itself with one quoted name and a semicolon.
+In the Calico C Shell or over SSH, type one command by itself with one quoted name and a semicolon.
 $FG,2$Del("old.txt");
 DelTree("work");$FG$
-The first moves one file to the $LK,"Recycle Bin",A="FI:::/System/Help/Explorer.DD"$. The second moves a whole folder. Open the bin on the desktop and choose Put back to undo it. $FG,2$Del("*.TXT");$FG$ moves every file that matches. Terminal asks before each. If the bin is unavailable, it asks before deleting for good. SSH refuses.
+The first moves one file to the $LK,"Recycle Bin",A="FI:::/System/Help/Explorer.DD"$. The second moves a whole folder. Open the bin on the desktop and choose Put back to undo it. $FG,2$Del("*.TXT");$FG$ moves every file that matches. The shell asks once, with the number of files and the first name, and one Yes moves them all. If the bin is unavailable, it asks before deleting for good. SSH refuses.
 
-To delete for good use $FG,2$DelGood("old.txt");$FG$ or $FG,2$DelTreeGood("work");$FG$ alone. Terminal asks first. SSH takes that command as confirmation.
+To delete for good use $FG,2$DelGood("old.txt");$FG$ or $FG,2$DelTreeGood("work");$FG$ alone. The shell asks first. SSH takes that command as confirmation.
 
 $FG,4$In programs Del and DelTree delete for good.$FG$ This includes F5, #include, functions, expressions, extra arguments and commands combined in one SSH request or on one line. For scripted cleanup of a single file you can write Del("old.txt",FALSE); even as a single SSH request.
 
@@ -15,7 +15,7 @@ File util $LK,"FilesFind",A="MN:FilesFind"$() wildcard mask consists of a single
 
  
 $FG,2$"/System/Kernel/*"$FG$		BaseDir: $FG,2$/System/Kernel$FG$	Mask: $FG,2$*$FG$
-$FG,2$"/Programs/Examples/*.BMP*;*.GR*"$FG$	BaseDir: $FG,2$/Programs/Examples$FG$		Mask: $FG,2$*.BMP*$FG$ | $FG,2$*.GR*$FG$
+$FG,2$"/Home/*.BMP*;*.GR*"$FG$	BaseDir: $FG,2$/Home$FG$			Mask: $FG,2$*.BMP*$FG$ | $FG,2$*.GR*$FG$
 $FG,2$"/*.DD*;!*/PCIDev*"$FG$	BaseDir: $FG,2$Root$FG$		Mask: $FG,2$*.DD*$FG$ but not $FG,2$*/PCIDev*$FG$
 
 See $LK,"FilesFindMatch",A="MN:FilesFindMatch"$().

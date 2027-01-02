@@ -19,7 +19,7 @@ $IV,1$----02/03/17 17:27:36----$IV,0$
 * Improved support for sub and super scripts.
 
 $IV,1$----01/31/17 10:22:10----$IV,0$
-* Added $LK,"::/Programs/Examples/Graphics/LightTable.HC"$.
+* Added LightTable.HC.
 * Added CalicOS Linux Setup (example account, not in CalicOS).
 
 $IV,1$----01/27/17 08:13:37----$IV,0$
@@ -198,7 +198,7 @@ $IV,1$----11/17/16 18:49:51----$IV,0$
 * Improved $LK,"::/Games/Rocket.HC"$.
 
 $IV,1$----10/28/16 05:54:27----$IV,0$
-* Added $LK,"::/Programs/Examples/RadixSort.HC"$.
+* Added RadixSort.HC.
 
 $IV,1$----10/26/16 00:21:06----$IV,0$
 * Added $LK,"CProgress",A="MN:CProgress"$.t0.
@@ -210,7 +210,7 @@ $IV,1$----10/25/16 18:02:44----$IV,0$
 
 $IV,1$----10/12/16 10:55:26----$IV,0$
 * Added $LK,"CCF_NO_CHAR_CONST",A="MN:CCF_NO_CHAR_CONST"$.
-* Improved $LK,"::/Programs/Examples/ToHtmlToTXTDemo/ToHtml.HC"$.
+* Improved ToHtml.HC.
 
 $IV,1$----10/03/16 01:09:35----$IV,0$
 * Changed GodWord().
@@ -244,8 +244,8 @@ $IV,1$----09/26/16 00:44:42----$IV,0$
 * Added CloseAssault and OverRun to $LK,"::/Games/ToTheFront/ToTheFront.HC"$.
 
 $IV,1$----09/22/16 07:53:20----$IV,0$
-* Improved $LK,"::/Programs/Examples/Graphics/Box.HC"$.
-* Improved $LK,"::/Programs/Examples/Graphics/SpritePlot3D.HC"$.
+* Improved Box.HC.
+* Improved SpritePlot3D.HC.
 
 $IV,1$----09/21/16 17:09:40----$IV,0$
 * Fixed bug in $LK,"::/Games/BomberGolf.HC"$.
@@ -280,7 +280,7 @@ $IV,1$----09/06/16 13:01:42----$IV,0$
 * Got rid of $FG,4$MSG_FOCUS$FG$, $FG,4$MSG_MOVE$FG$, and $FG,4$MSG_SIZE$FG$.  There are no longer messages for moving and sizing windows.
 
 $IV,1$----09/06/16 02:40:43----$IV,0$
-* Improved $LK,"::/Programs/Examples/MagicPairs.HC"$.
+* Improved MagicPairs.HC.
 
 $IV,1$----08/27/16 09:45:39----$IV,0$
 * Improved $LK,"CPURep",A="MN:CPURep"$().

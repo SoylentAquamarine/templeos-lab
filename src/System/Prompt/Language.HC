@@ -121,13 +121,15 @@ CCmdpLine *CmdpParse(U8 *line,U8 **_why)
   } else {
     w=CmdpWord(&s,&quoted,&open);
     if (open) *_why="A quote isn't closed.";
-    //cd.. and cd\ and dir/w: the command ends where one of these begins
+    //cd.. and cd\ and dir/w: the command ends where one of these begins. Only cd and dir take a path on like
+    //that, every command a choice such as /w. del\x is a path: as a del of \x it would delete another file
     if (!quoted && !CmdpFind(w) && !CmdpIsDrive(w))
       for (i=StrLen(w)-1;i>0 && !rest;i--)
 	if (w[i]=='/' || w[i]=='\\' || w[i]=='.') {
 	  n=w[i];
 	  w[i]=0;
-	  if (CmdpFind(w) && !CmdpIsDrive(w) && (n!='.' || !StrICmp(w,"cd") || !StrICmp(w,"chdir") || !StrICmp(w,"dir"))) {
+	  if (CmdpFind(w) && !CmdpIsDrive(w) && (!StrICmp(w,"cd") || !StrICmp(w,"chdir") || !StrICmp(w,"dir") ||
+		n=='/' && StrLen(w+i+1)==1)) {
 	    w[i]=n;
 	    rest=StrNew(w+i);
 	    w[i]=0;

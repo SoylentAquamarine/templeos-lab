@@ -95,7 +95,7 @@ class Script(unittest.TestCase):
             for i, (name, _) in enumerate(group.checks):
                 self.assertIn('SmRun("%s",&SmCheck%d);' % (name, i), text)
             self.assertTrue(text.endswith(';;\n'))
-            self.assertNotIn('$', text)     # DolDoc command character
+            self.assertNotIn('$', text.replace('$$', ''))     # DolDoc command character; two are one dollar sign
             self.assertNotIn('continue', text)
 
 

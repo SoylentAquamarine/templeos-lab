@@ -34,6 +34,9 @@ def can_box():
     return os.access(box.BWRAP, os.X_OK) and (VENV / "bin/python").exists()
 
 
+# A queued job of fleet tests a copy without git (git archive)
+IN_GIT = unittest.skipUnless((APP / ".git").exists(), "needs the git tree")
+
 class Case(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="aw-test-")
@@ -301,6 +304,7 @@ class ToolFilter(unittest.TestCase):
                 p.wait()
                 listener.close()
 
+    @IN_GIT
     def test_what_is_started_by_name_can_be_started(self):
         for name in ("boxfleet", "boxssh"):
             self.assertTrue(os.access(APP / "tools/apiworker" / name, os.X_OK), name)
@@ -323,6 +327,7 @@ class ToolFilter(unittest.TestCase):
 
 
 class Jobs(Case):
+    @IN_GIT
     def test_the_jobs_that_come_with_it(self):
         self.settings(repo=str(APP), base="HEAD")
         jobs = list(runner.queue(config.load(), ledger.Ledger()))

@@ -22,19 +22,15 @@ U0 MakeMyISO(U8 *_out_iso_filename)
 
   CopyTree(BOOT_DIR,	"/Distro" BOOT_DIR);
   CopyTree("/Home",	"/Distro/Home");
-  CopyTree("/Adam",	"/Distro/Adam");
-  CopyTree("/Apps",	"/Distro/Apps");
-  CopyTree("/Compiler",	"/Distro/Compiler");
-  CopyTree("/Demo",	"/Distro/Demo");
-  CopyTree("/Doc",	"/Distro/Doc");
-  CopyTree("/Kernel",	"/Distro/Kernel");
-  CopyTree("/Misc",	"/Distro/Misc");
-
-  //To save space, optionally delete dictionary.
-  //Del("/Distro/Adam/AutoComplete/ACDefs.DATA");
-  CopyTree("/Tools","/Distro/Tools");	  //You can leave this out.
-  DirMk("/Distro/Tmp");
-  DirMk("/Distro/Tmp/ScrnShots");
+  CopyTree("/System",	"/Distro/System");
+  CopyTree("/Programs",	"/Distro/Programs");
+  CopyTree("/Games",	"/Distro/Games");
+  CopyTree("/Tools",	"/Distro/Tools");	  //You can leave this out.
+  //Leave machine settings and SSH keys behind.
+  DirMk("/Distro/etc");
+  DirMk("/Distro/Logs");
+  DirMk("/Distro/Temp");
+  DirMk("/Distro/Temp/ScrnShots");
   RedSeaISO(out_iso_filename,"/Distro","/Distro" BOOT_DIR_KERNEL_BIN_C);
 
   //If CD-ROM use MT_CD instead of MT_DVD.
@@ -44,5 +40,5 @@ U0 MakeMyISO(U8 *_out_iso_filename)
   Free(out_iso_filename);
 }
 
-MakeMyISO("/Tmp/MyDistro.ISO.C");
+MakeMyISO("/Temp/MyDistro.ISO.C");
 

@@ -4,7 +4,8 @@
   python3 tools/tests/ccfix_vm.py build/calicos-REV.raw
 
 Decimal numbers, addresses in files made by Cmp, structures passed by value, short strings in
-arrays, zeros in gaps, casts after ++ and --, and division by powers of two.
+arrays, zeros in gaps, casts after ++ and --, division by powers of two, loops
+as long as a short jump reaches, F64 under ! and ~, -0.0, and addresses of two registers.
 The image's own kernel and compiler are tested, so it must be a finished
 two-stage build. Works on a copy in build/vm, one VM without network, time limit 150 s (it takes
 about 40). The numbers are compared bit by bit with Python's float(), which is exact.
@@ -24,7 +25,8 @@ sys.path.insert(0, str(ROOT))
 from tools.tests.efi_vm import C_DRIVE, qemu, run  # noqa: E402
 
 LITERALS, STRINGS = 12000, 14000
-SOURCES = ("CcFix.HC", "CcFixA.HC", "CcFixB.HC", "CcStep.HC", "CcReg.HC", "CcAsm.HC", "CcDiv.HC", "CcCatch.HC", "CcAndOr.HC")
+SOURCES = ("CcFix.HC", "CcFixA.HC", "CcFixB.HC", "CcStep.HC", "CcReg.HC", "CcAsm.HC", "CcDiv.HC", "CcCatch.HC", "CcAndOr.HC",
+           "CcJump.HC", "CcF64.HC", "CcZero.HC", "CcJoin.HC", "CcGoAsm.HC")
 
 GUEST = r'''
 U0 CfSerial(U8 *s)
@@ -201,7 +203,7 @@ def main():
     compare("1 powers of ten", [f"1e{i}" for i in range(-308, 309)], work / "CfPow.BIN", report)
     shown = re.search(r"CFTEXT \[(.*?)\]", log)
     report("1 printed", bool(shown) and shown[1] == "365.25 122.1 -0.125 6.0221e23", shown and shown[1])
-    for part, source, least in (("", log, 100), ("2 ", got("CfA.TXT"), 30)):
+    for part, source, least in (("", log, 350), ("2 ", got("CfA.TXT"), 31)):
         lines = re.findall(r"CF (ok|BAD) ([^\n$]*)", source)
         for state, name in lines:
             report(part + name, state == "ok")
@@ -209,11 +211,13 @@ def main():
     refused = re.findall(r"CFREF ([^\n$]*)(.*?)CFEND (\d)", log, re.S)
     for name, said, ran in refused:
         want = {"too long a number": "Number is too long",
+                "asm of 32768 bytes": "asm in a function has room for 32767 bytes",
+                "asm of 65536 bytes": "asm in a function has room for 32767 bytes",
                 "step of !*p": "Invalid lval", "step of -*p": "Invalid lval", "step of &*p": "Invalid lval",
                 "imported function": "Can't take addr of extern fun"}.get(
                     name, "Structures can't be passed by value")
         report("3 refused: " + name, want in said and ran == "0", f"({want})")
-    report("3 refusals", len(refused) == 13, f"{len(refused)} tried")
+    report("3 refusals", len(refused) == 15, f"{len(refused)} tried")
     one, two = ((work / n).read_bytes() if (work / n).exists() else b"" for n in ("CfA1.BIN", "CfA2.BIN"))
     differ = sum(a != b for a, b in zip(one, two))
     report("5 two compiles give the same file", bool(one) and one == two,

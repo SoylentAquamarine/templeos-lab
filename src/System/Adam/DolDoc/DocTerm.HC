@@ -246,6 +246,7 @@ public U0 Console()
   if (ConValid)
     WinFrameRestore(con_task);
   else {
+    if (!AcctMay("The console, a command line with full rights")) return;
     look=WinNewLook;
     con_pos=0;		//Show everything the log still has
     con_task=User("WinBorder(ON);WinSize(3,76,8,48);%s"
@@ -256,24 +257,36 @@ public U0 Console()
   }
 }
 
+CTask *con_opens=NULL;	//Opens it, and may be asking for an administrator
+I64 con_opens_num=0;
+U0 ConsoleOpen(I64)
+{
+  Console;
+}
+
 U0 CtrlAltL(I64)
-{//Show the console, or hide it when it's in front.
+{//Show the console, or hide it when it's in front. The task that reads the keyboard is in here: if it asked for a password
+//itself, no key would ever reach the question, or anything else. So another one does
   if (ConValid && sys_focus_task==con_task && !WinFrameMinimised(con_task))
     WinFrameClick(con_task,WFH_MIN);
-  else
+  else if (!acct_on || ConValid)
     Console;
+  else if (!TaskValidate(con_opens) || con_opens->task_num!=con_opens_num) {
+    con_opens=Spawn(&ConsoleOpen,NULL,"Console Opens");
+    con_opens_num=con_opens->task_num;
+  }
 }
 CtrlAltCBSet('L',&CtrlAltL,"Cmd /Messages and Console");
 
-#define TERM_FULL	"Terminal with full rights"
+#define TERM_FULL	"Calico C Shell with full rights"
 U0 TermFullLook()
-{//A terminal in ring 0 never looks like the usual one: another title, black on yellow
+{//A shell in ring 0 never looks like the usual one: another title, black on yellow
   Fs->title_src=TTS_LOCKED_CONST;
   StrCpy(Fs->task_title,TERM_FULL);
   Fs->text_attr=YELLOW<<4|BLACK;
   DocClear;
   "$$RED$$This command line has full rights.$$FG$$ What you type here can change and delete everything.\n"
-	"For everyday work there is Start > Terminal.\n";
+	"For everyday work there is Start > Development > Calico C Shell.\n";
 }
 
 public U0 TermFullNew()
@@ -284,7 +297,7 @@ public U0 TermFullNew()
 
 public U0 TermFull()
 {//A new terminal whose lines run in ring 0, for what the usual one can't do. It asks first.
-//Also Start > System > Terminal with full rights, and <CTRL-ALT-SHIFT-T>.
+//Also Start > System > C Shell with full rights, and <CTRL-ALT-SHIFT-T>.
   U8 *look=WinNewLook;
   User("WinBorder(ON);WinSize(15,71,4,47);%sWinTitle(\"" TERM_FULL "\");DocClear;TermFullNew;\n",look);
   Free(look);
@@ -296,12 +309,13 @@ public U0 TermStart()
   CHashFun *f=HashFind("R3Terminal",adam_task->hash_table,HTT_FUN);
   Bool (*fp)();
   if (f && (fp=f->exe_addr) && (*fp)()) return;	//The person said yes to full rights
+  if (!AcctMay(TERM_FULL)) Exit;
   TermFullLook;
   "Programs can't run behind walls since this start of the computer, so this is the only kind there is.\n";
 }
 
 U0 CtrlAltTerm(I64 sc)
-{//A terminal with the same look and title as Start > Terminal. Before this file is loaded,
+{//A window with the same look and title as Start > Development > Calico C Shell. Before this file is loaded,
 //the kernel's plain one answers the key.
 //With Shift: the one with full rights.
   U8 *look;
@@ -310,8 +324,8 @@ U0 CtrlAltTerm(I64 sc)
     return;
   }
   look=WinNewLook;
-  User("WinBorder(ON);WinSize(15,71,4,47);%sWinTitle(\"Terminal\");DocClear;"
+  User("WinBorder(ON);WinSize(15,71,4,47);%sWinTitle(\"Calico C Shell\");DocClear;"
 	"Type(\"::/System/Help/Start.DD\");Dir;TermStart;\n",look);
   Free(look);
 }
-CtrlAltCBSet('T',&CtrlAltTerm,"Cmd /Terminal Window","Cmd /Terminal with full rights");
+CtrlAltCBSet('T',&CtrlAltTerm,"Cmd /Calico C Shell","Cmd /Calico C Shell with full rights");

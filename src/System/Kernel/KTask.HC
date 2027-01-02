@@ -110,7 +110,6 @@ CTaskStk *TaskStkNew(I64 stk_size,CTask *task)
 argpop I64 CallStkGrow(I64 stk_size_threshold,I64 stk_size,
 			/*argpop*/I64 (*fp_addr)(...),...)
 {//Grow stk in call with any fixed num of args.
-//See $LK,"::/Programs/Examples/StkGrow.HC"$.
   CTaskStk *tmps,*tmps2,**_stk;
   I64 res,*rsp,*rsp2,*old_stk;
 
@@ -278,7 +277,7 @@ U0 TaskKillDying(Bool soon=FALSE)
 }
 
 CTask *Spawn(U0 (*fp_start_addr)(U8 *data),U8 *data=NULL,U8 *task_name=NULL,
-	I64 target_cpu=-1,	//-1 for current CPU. See $LK,"multi-core",A="FI:::/Programs/Examples/MultiCore/LoadTest.HC"$.
+	I64 target_cpu=-1,	//-1 for current CPU.
 	CTask *parent=NULL,	//NULL means adam
 	I64 stk_size=0,		//0=default
 	I64 flags=1<<JOBf_ADD_TO_QUE)
@@ -287,7 +286,8 @@ CTask *Spawn(U0 (*fp_start_addr)(U8 *data),U8 *data=NULL,U8 *task_name=NULL,
   //Could be alloced off of data heap.
   CTask *task;
   Bool noreg again=FALSE;
-  if (target_cpu>=0)
+  //Only the first task would have to serve its own request.
+  if (target_cpu>=0 && (target_cpu!=Gs->num || Fs!=Gs->seth_task))
     return SpawnQue(fp_start_addr,data,task_name,target_cpu,
 	  parent,stk_size,flags);
   if (!task_name) task_name="Unnamed Task";

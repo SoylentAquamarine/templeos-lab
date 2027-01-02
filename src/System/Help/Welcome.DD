@@ -20,7 +20,7 @@ $FG,2$Tested on$FG$	HP EliteDesk 705 G4 (NVMe), MacBook Pro 2009, VirtualBox, QE
 $ID,-2$
 $FG,5$What it is like$FG$
 
-CalicOS is small, so you can read and change any part of it. Games and most programs run apart from the system: if one crashes, the rest goes on, and it asks before it uses the network or your folders. See $LK,"Programs",A="FI:::/System/Help/Programs.DD"$. The system itself and what you type in a terminal have full access to the machine. A mistake there can stop it, and you restart in seconds.
+CalicOS is small, so you can read and change any part of it. Games and most programs run apart from the system: if one crashes, the rest goes on, and it asks before it uses the network or your folders. See $LK,"Programs",A="FI:::/System/Help/Programs.DD"$. The system itself and what you type in the Calico C Shell with full rights have full access to the machine. A mistake there can stop it, and you restart in seconds.
 
 The command line feeds straight into the Calico C compiler, line by line. There is no separate shell language: $FG,2$Dir;$FG$ lists files, $FG,2$Ed("file.HC");$FG$ edits one, and $FG,2$#include "file"$FG$ loads and runs a program. Statements outside functions run at once, so a program is simply a file whose last line calls its main function.
 
@@ -34,7 +34,9 @@ The desktop has a Start menu (the cat at the bottom left), a taskbar with a cloc
 
 Start > Control Panel holds the settings: mouse, keyboard, date and time, display, sound, network and firewall. Start > System shows the task manager, the system log, processors and drives, memory and USB devices.
 
-In a terminal:
+Start > Command Prompt has commands for files and programs, see $LK,"Command Prompt",A="FI:::/System/Help/CommandPrompt.DD"$.
+
+In the Calico C Shell (Start > Development):
 $ID,2$Left-click a file name in a $FG,2$Dir;$FG$ listing to edit it; right-click to run it.
 $FG,2$F5$FG$ runs the file you are editing; $FG,2$Esc$FG$ saves and closes; $FG,2$Shift-Esc$FG$ closes without saving.
 $FG,2$Ctrl-m$FG$ opens your Personal Menu.
@@ -43,7 +45,7 @@ $FG,2$Ctrl-t$FG$ shows the formatting commands in a document.
 $FG,2$Ctrl-r$FG$ draws or edits a picture in a document.
 $FG,2$Ctrl-d$FG$ opens the file manager.
 $FG,2$Alt-m$FG$ maximises a window; $FG,2$Alt-v$FG$ and $FG,2$Alt-h$FG$ tile windows.
-$FG,2$Ctrl-Alt-t$FG$ opens a new $LK,"terminal",A="FI:::/System/Help/Terminal.DD"$, with Shift one with full rights; $FG,2$Ctrl-Alt-n$FG$ goes to the next window; $FG,2$Ctrl-Alt-x$FG$ closes one.
+$FG,2$Ctrl-Alt-t$FG$ opens a $LK,"Calico C Shell",A="FI:::/System/Help/Terminal.DD"$, with Shift one with full rights; $FG,2$Ctrl-Alt-n$FG$ goes to the next window; $FG,2$Ctrl-Alt-x$FG$ closes one.
 $ID,-2$
 $LK,"Find",A="MN:Find"$() searches files, and can replace text across many files. While browsing code, the AutoComplete window looks things up as you type; $FG,2$Ctrl-Shift-F1$FG$ jumps to where a name is defined, and $FG,2$Shift-Esc$FG$ goes back.
 

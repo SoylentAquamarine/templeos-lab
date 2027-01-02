@@ -15,12 +15,16 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from tests.test_fleet import FAKE_SSH  # noqa: E402
+from tests.test_fleet import FAKE_SSH, HOLD, PATIENCE  # noqa: E402
+import fleet  # noqa: E402
+
+# What the stuck build leaves running: times of this process's own, so that no other run of these tests looks the same
+STUCK = (f"61.7{os.getpid():07d}", f"60.3{os.getpid():07d}")
 
 BUILD = r'''#!/bin/bash
 echo "stage one on $(basename "$HOME")"
 mkdir -p "$OUT"
-[ -e stuck ] && { (setsid sleep 61.7 &); bash -c 'trap "" TERM; sleep 60.3'; }
+[ -e stuck ] && { (setsid sleep @A &); bash -c 'trap "" TERM; sleep @B'; }
 [ -e broken ] && { echo "boom"; exit 1; }
 [ -e slow ] && sleep "$(cat slow)"
 echo "stage two"
@@ -79,7 +83,7 @@ class Queue(unittest.TestCase):
         self.repo = t / "repo"
         self.git("init", "-q", "-b", "main")
         self.write(".gitignore", "/build/\n/ssh/Keys.HC\n")
-        self.write("tools/build.sh", BUILD)
+        self.write("tools/build.sh", BUILD.replace("@A", STUCK[0]).replace("@B", STUCK[1]))
         (self.repo / "tools/build.sh").chmod(0o755)
         for name in ("t", "u", "shell_fuzz", "storage_vm", "clock_vm"):
             self.write(f"tools/tests/{name}.py", TEST)
@@ -90,7 +94,7 @@ class Queue(unittest.TestCase):
         for p in self.started:
             if p.poll() is None:
                 p.kill()
-            p.communicate(timeout=30)
+            p.communicate(timeout=PATIENCE)
         for f in [*self.t.glob("home/queue/*/steps/*.pid"), *self.t.glob("home/standing/run/*.pid")]:
             try:
                 os.kill(json.loads(f.read_text())["step"], signal.SIGTERM)
@@ -118,7 +122,7 @@ class Queue(unittest.TestCase):
 
     def fleet(self, *a, ok=True, **env):
         p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), *a], env=dict(self.env, **env),
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=PATIENCE)
         if ok:
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         return p.stdout + p.stderr
@@ -129,20 +133,24 @@ class Queue(unittest.TestCase):
         self.started.append(p)
         return p
 
-    def occupy(self, kind, seconds, box=False):
-        """Somebody else's job, by hand with vmslot."""
+    def occupy(self, kind, seconds=None, box=False):
+        """Somebody else's job, by hand with vmslot. Without "seconds" it ends as soon as another job waits for its
+        place: then the tested job has seen the place taken, however long it needed to look."""
         sheet = self.t / ("fake/box/.vmslots" if box else "sheet")
         sheet.mkdir(exist_ok=True)
         if box:
             (sheet / "places").write_text("1\n")
-        p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), kind, "sleep", str(seconds)],
+        command = ["sleep", str(seconds)] if seconds else ["bash", "-c", HOLD, "hold", str(sheet)]
+        p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), kind, *command],
                              env=dict(self.env, VMSLOT_DIR=str(sheet), VM_WHO="someone"))
         p.communicate = lambda timeout=None: p.wait(timeout)
+        p.kill = p.terminate                  # vmslot must get to end its command
         self.started.append(p)
-        time.sleep(0.5)
+        self.wait_for(lambda: any(e["who"] == "someone" and e["state"] != "waiting"      # signed up, and it has the place
+                                  for e in fleet.sheet_entries(sheet)))
         return p
 
-    def wait_for(self, what, seconds=60):
+    def wait_for(self, what, seconds=PATIENCE):
         end = time.time() + seconds
         while not what():
             self.assertLess(time.time(), end, "waited too long:\n" + self.fleet("queue", "--all") + self.news())
@@ -232,8 +240,9 @@ class Queue(unittest.TestCase):
 
     def test_computer_gone_in_the_middle_is_no_failure(self):
         self.hosts(1, 1)
-        self.occupy("run", 20)
+        (self.t / "sheet").mkdir(exist_ok=True)
         (self.t / "sheet/places").write_text("1\n")
+        self.occupy("run")
         self.fleet("add", "a", str(self.repo), "--tests", f"t:{self.mark()} vanish=1")
         self.serve()
         self.assertIn("PASSED", self.done()[0])
@@ -245,7 +254,7 @@ class Queue(unittest.TestCase):
     def test_a_computer_that_does_nothing_while_tests_wait(self):
         self.hosts(1, 1)
         (self.t / "fake/box/down").touch()
-        self.occupy("run", 20)
+        self.occupy("run", PATIENCE)
         (self.t / "sheet/places").write_text("1\n")
         self.fleet("add", "a", str(self.repo), "--tests", f"t:{self.mark()}")
         self.serve(FLEET_IDLE="1")
@@ -276,7 +285,7 @@ class Queue(unittest.TestCase):
         self.fleet("add", "a", str(self.repo), "--tests", f"t:{self.mark()}")
         (self.t / "sched-short").write_text("")
         s = self.serve(FLEET_MINDISK="999999999", FLEET_POLL="0.05")
-        self.wait_for(lambda: "stuck: no computer can run it" in self.news(), 90)
+        self.wait_for(lambda: "stuck: no computer can run it" in self.news())
         self.assertEqual(list(self.t.glob("home/done/*")), [])
 
     def test_broken_build(self):
@@ -298,14 +307,14 @@ class Queue(unittest.TestCase):
         logs = "".join(f.read_text() for f in (d / "logs").glob("00-build*.txt"))
         self.assertIn("It stood at: stage one", logs)
         self.assertEqual(logs.count("It stood at"), 1)          # no second try
-        for left in ("^sleep 61.7$", "^sleep 60.3$"):
+        for left in (f"^sleep {STUCK[0]}$", f"^sleep {STUCK[1]}$"):
             self.assertNotEqual(subprocess.run(["pgrep", "-f", left], stdout=subprocess.DEVNULL).returncode, 0, left)
         self.assertNotIn("still held", logs)
         again = self.fleet("build", str(self.repo), ok=False, FLEET_STUCK="3")
         self.assertEqual(again.count("It stood at"), 1, again)                   # the turn is free
 
     def test_build_goes_where_no_build_runs(self):
-        self.occupy("build", 20)
+        self.occupy("build", PATIENCE)
         out = self.fleet("build", str(self.repo))
         self.assertIn("built on box", out)
         rev = self.git("rev-parse", "--short", "HEAD")
@@ -343,7 +352,7 @@ class Queue(unittest.TestCase):
         t = time.time()
         self.fleet("add", "core", str(self.repo), "--tests", f"t:{self.mark()}")
         self.assertIn("PASSED", self.done()[0])
-        self.assertLess(time.time() - t, 30)
+        self.assertLess(time.time() - t, 55)          # a standing test sleeps 60 s
         self.assertNotIn("FAILED standing", self.news())
         self.fleet("standing", "off")
 
@@ -453,7 +462,7 @@ class Queue(unittest.TestCase):
                    "    sys.exit('missing: xorriso (see docs/BUILD.md)')\nprint('passed here')\n")
         self.commit()
         (self.t / "img.raw").write_text("IMAGE")
-        blocker = self.occupy("run", 15)
+        blocker = self.occupy("run")
         (self.t / "sheet/places").write_text("1\n")
         out = self.fleet("run", "--mem", "1", str(self.repo), str(self.t / "img.raw"), "tools/tests/t.py")
         self.assertIn("box has no xorriso", out)
@@ -510,7 +519,7 @@ class Queue(unittest.TestCase):
         self.assertIn("95 % busy for 5 minutes", told[0])
 
     def test_a_key_stays_here(self):
-        self.occupy("run", 3)
+        self.occupy("run")
         (self.t / "sheet/places").write_text("1\n")
         (self.t / "img.raw").write_text("IMAGE")
         self.fleet("run", "--mem", "1", str(self.repo), str(self.t / "img.raw"), "tools/tests/t.py",

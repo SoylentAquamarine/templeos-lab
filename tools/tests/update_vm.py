@@ -5,10 +5,14 @@ A disk with system A fetches an update from tools/update_server.py over QEMU's n
 restarts, tries it, and B must stay. Then B updates A the same way, and A goes back to B. Before each
 update some files are spoiled, removed or added, so that fetching, copying and clearing out are all
 needed. After each one the new folder is compared with the image, file by file. About 25 minutes: QEMU's SATA disk confirms every write.
+With --old OLD.raw the disk starts as that older image: after the first update its big dictionary files must be
+gone, from the version before and from D: too. The images must be built with KEY's public half in Update.HC;
+OLD's is put there by the test.
 Another case has a package signed with another key: nothing may change.
 """
 import argparse
 import hashlib
+import re
 import shutil
 import socket
 import subprocess
@@ -19,6 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.tests import slot_vm as sv  # noqa: E402
+
+D = 307326  # tools/build.sh: where the rescue copy begins
 
 TASK = b"""U0 TestUpd(I64)
 {
@@ -84,6 +90,36 @@ def spoil(raw, top):
     put(raw, f"{top}/Desktop/Gone.HC", b"Not in the new version\n")
 
 
+def old_key(raw, key):
+    """Let the older system accept KEY: its Update.HC is read again at every start."""
+    from cryptography.hazmat.primitives import serialization as ser
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    public = Ed25519PrivateKey.from_private_bytes(key.read_bytes()).public_key().public_bytes(
+        ser.Encoding.Raw, ser.PublicFormat.Raw)
+    name = "::/System/Update/Update.HC"
+    source = (ROOT / "src" / name[3:]).read_bytes()  # OLD's is the same, but for the key
+    sv.run("mdel", "-i", f"{raw}@@{sv.C*512}", name + ".Z", ok=False)
+    new = "U8 upd_key[32]={\n  " + ",".join(f"0x{b:02X}" for b in public) + "};"
+    source, n = re.subn(rb"U8 upd_key\[32\]=\{[^}]*\};", new.encode(), source)
+    if n != 1:
+        raise RuntimeError("no upd_key in Update.HC")
+    put(raw, name[3:], source)
+
+
+def dictionary(bad, label, raw, image, folder):
+    """The files of every system on the disk are the image's own, and small."""
+    for name in ("ACDefs.DATA", "ACWords.DATA.Z"):
+        want = sv.run("mtype", "-i", f"{image}@@{sv.C*512}", "::/System/Adam/AutoComplete/" + name)
+        for at, top in ((sv.C, "System"), (sv.C, "SystemB"), (D, "System")):
+            have = get(raw, f"{top}/Adam/AutoComplete/{name}", at)
+            if have != want:
+                bad.append(f"{label}: {'D:' if at == D else 'C:'}/{top}: {name} has {len(have)} bytes")
+        for at, top in ((sv.C, "System"), (sv.C, "SystemB"), (D, "System")):
+            other = name[:-2] if name.endswith(".Z") else name + ".Z"
+            if get(raw, f"{top}/Adam/AutoComplete/{other}", at):
+                bad.append(f"{label}: {top}: {other} is still there")
+
+
 def package(image, key, version, where):
     """VERSION must be newer than the image's own, or the updater refuses it: so 999."""
     shutil.rmtree(where, ignore_errors=True)
@@ -133,6 +169,7 @@ def main():
     parser.add_argument("image", type=Path)
     parser.add_argument("--key", type=Path, required=True)
     parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--old", type=Path)
     args = parser.parse_args()
     folder = ROOT / "build/updatevm"
     shutil.rmtree(folder, ignore_errors=True)
@@ -143,6 +180,11 @@ def main():
     want = tree(args.image, folder, "System")
     sv.tagged(args.image, raw)
     kernel = get(raw, "Kernel.BIN.C")
+    if args.old:
+        sv.tagged(args.old, raw)
+        old_key(raw, args.key)
+        before = len(get(raw, "System/Adam/AutoComplete/ACDefs.DATA"))
+        print(f"starting from {args.old.name}: meanings of {before} bytes", flush=True)
 
     # 1. A signature that isn't ours
     with tempfile.TemporaryDirectory() as d:  # The package tool takes no keys from a repository
@@ -165,6 +207,9 @@ def main():
         for at in (sv.C, sv.ESP):
             if get(raw, "KernelB.BIN.C", at) != kernel:
                 bad.append(f"B's kernel at {at} is wrong")
+
+        if args.old:
+            dictionary(bad, "after the update", raw, args.image, folder)
 
         # 3. B fetches A
         spoil(raw, "SystemB")

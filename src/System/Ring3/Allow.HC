@@ -126,6 +126,13 @@ I64 R3AskPerson(CR3Win *w,U8 *what,U8 *why)
   Free(name);
   Free(reason);
   if (res!=1 && res!=2) res=0;
+  if (res) {
+    thing=R3Plain(w->prog,40);	//A yes is an administrator's, where there are accounts
+    reason=MStrPrint("%s wants to use: %s",thing,what);
+    if (!AcctMay(reason)) res=0;
+    Free(reason);
+    Free(thing);
+  }
   return res;
 }
 

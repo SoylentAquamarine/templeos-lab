@@ -1,6 +1,6 @@
 $WW,1$$FG,5$$TX+CX,"Development window"$$FG$
 
-Choose Start > Development > Development window, or type $FG,2$Develop;$FG$ in a terminal. It has your files at the left, the code in tabs, and what your program prints below. The files that were open come back the next time.
+Choose Start > Development > Development window, or type $FG,2$Develop;$FG$ in the Calico C Shell. It has your files at the left, the code in tabs, and what your program prints below. The files that were open come back the next time.
 
 $FG,5$Your first program$FG$
 
@@ -18,7 +18,7 @@ Your program runs apart from the system. If it needs something that programs can
 
 $FG,5$Tabs$FG$
 
-$FG,2$+$FG$ opens a new program, a file, a terminal, or the list of files at the left.
+$FG,2$+$FG$ opens a new program, a file, a Calico C Shell, or the list of files at the left.
 $FG,2$<CTRL-TAB>$FG$ goes to the next tab. The small x closes one.
 
 $FG,5$Keys$FG$

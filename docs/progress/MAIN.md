@@ -1,22 +1,29 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 15:50): build 17 is in its last checks, a new session takes over
+## Now (2 Jan 2027, 16:20): build 17 is in main, the HP waits
 
-**In short.** Build 15 of 0.1.4 is released: in main and on the HP. Build 16 is on the MacBook and the HP 17 laptop, all automatic tests passed (it calls itself "build 15" by mistake). Build 17 holds all of it and more, and passed its full series.
+**In short.** Build 17 of 0.1.4 passed its series and VirtualBox. It is in main, on the MacBook and on the HP 17 laptop, and passed the automatic tests on both. The HP still has build 15 and waits for Steve (Q26).
 
 **Next**
-1. Build 17: VirtualBox found that its new sound driver was silent there. Repaired and built; the sound tests and VirtualBox run again by themselves. If they pass: the MacBook, the laptop, then the records and main
+1. `&&` and `||` stop early everywhere (Calico C 0.17, branch claude/and-or2, on build 17): its own tests passed, the full series runs
 2. The HP's own starter: three trial starts, when Steve is near it (Q26). Then build 17 on the HP
 3. Suggested to Steve: build 17 becomes 0.1.5, and the HP skips build 16
 4. Accounts (13): the login screen is in build 17, off until somebody makes an account. Next: the answers to questions 1, 2 and 6, a guest, locking after 10 minutes
 5. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
-6. The compiler: `&&` and `||` as values. Sound: refilled from the timer
+6. Sound: refilled from the timer (known problem 149)
 
 **In build 17:** the whole Command Prompt, our own dictionary, BIOS start repairs, the compiler's old faults (0.16), sound under load, a processor's first task (problem 144), the login screen, the examples out, the installer's questions, unit tests as a fixed step
 
 **How we work:** the core first, idle computers filled with side jobs, the cheapest model that can do it ([TOKENS.md](../TOKENS.md)). Full speed until Sunday, 7 pm. Questions are in [the roadmap](../../ROADMAP.md#questions-for-steve). What only a person can hear or feel is listed as not tested
 
 ## Log
+
+**2 Jan, 16:20. Build 17 is in main, on the MacBook and on the laptop.**
+- *VirtualBox:* 123 of 124 checks passed, one not tested. Sound plays on every machine now
+- *MacBook:* installed, all automatic tests passed. Sound that is heard, mouse and keyboard need a person
+- *Failed:* the sound test under load, on the ES1370 card, twice. Not new in build 17: known problem 149. HD Audio failed once on the laptop, whose processor was overloaded, and passed when it ran again on the ThinkStation
+- *HP 17 laptop:* installed, all 8 tests that were asked for passed
+- *`&&` and `||`:* this morning's draft, which hung and crashed, works on top of build 17. The compiler builds itself to the same bytes, 28,800 random checks passed, and the functions whose size changed all use them. Five others (ACMan, ACPutChoices, FwRep, R3Net, ThExact) differ in 1 to 4 bytes, which are parts of memory addresses
 
 **2 Jan, 15:50. VirtualBox stopped build 17: its sound card was silent.**
 - *Cause, measured:* VirtualBox moves the card's place in large steps, and the new driver took those for errors. Four machines failed, the two with the other kind of card passed, and so did every other check
