@@ -246,8 +246,7 @@ U0 CmdpKeyDo(CCmdp *c,I64 ch,I64 sc)
     default:
       if (ch==CH_SHIFT_SPACE) ch=CH_SPACE;
       if (ch>=CH_SPACE && ch!=127 && c->in_n<CMDP_IN-1) {
-	c->in[c->in_n+1]=0;
-	MemCpy(c->in+c->in_pos+1,c->in+c->in_pos,c->in_n-c->in_pos);
+	for (k=c->in_n+1;k>c->in_pos;k--) c->in[k]=c->in[k-1];	//From the end: the two overlap
 	c->in[c->in_pos++]=ch;
 	c->in_n++;
       }
