@@ -4,7 +4,8 @@
 A case is FIRMWARE-NUMBER-PROCESSORS, for instance uefi-2-1: number 2 or 3 of the start menu, with 1 or 2
 processors. In the shell there, each kind of question is opened, must wait, and must give back what was answered.
 QEMU runs with -no-reboot: if the computer restarts, the machine is gone and the case fails. Before 2 January 2027
-every question did that there: Unattended (Adam/DolDoc/DocForm.HC) called an address that wasn't set.
+every question did that there, or ended in the debugger (BIOS, number 3): Unattended (Adam/DolDoc/DocForm.HC)
+called an address that wasn't set.
 """
 import subprocess
 import sys
@@ -19,16 +20,17 @@ CASES = [f"{f}-{n}-{c}" for f in ("uefi", "bios") for n in "23" for c in "12"]
 # What is typed, what it must give back, and the keys that answer
 KINDS = [
     ("PopUpOk", 'PopUpOk("hi")', 1, ["ret"]),
-    ("PopUpCancelOk, OK", 'PopUpCancelOk("Go on?")', 1, ["ret"]),
-    ("PopUpCancelOk, Esc", 'PopUpCancelOk("Go on?")', 0, ["esc"]),
-    ("PopUpNoYes, the second button", 'PopUpNoYes("Sure?")', 0, ["right", "ret"]),
-    ("PopUpGetStr", 'StrLen(PopUpGetStr("Name?"))', 3, ["a", "b", "c", "esc"]),
-    ("PopUpGetI64", 'PopUpGetI64("Number?",5,0,9)', 7, ["7", "ret"]),
+    ("PopUpCancelOk, OK", 'PopUpCancelOk("Go on")', 1, ["ret"]),
+    ("PopUpCancelOk, Esc", 'PopUpCancelOk("Go on")', 0, ["esc"]),
+    ("PopUpNoYes, the second button", 'PopUpNoYes("Sure")', 0, ["right", "ret"]),
+    ("PopUpGetStr", 'StrLen(PopUpGetStr("Name"))', 3, ["a", "b", "c", "esc"]),
+    ("PopUpGetI64", 'PopUpGetI64("Number",5,0,9)', 7, ["7", "ret"]),
     ("PopUpPickLst", 'PopUpPickLst("One\\0Two\\0Three\\0")', 1, ["down", "ret"]),
     ("PopUpPrint", 'PopUpPrint("%d;",42)', 42, []),
     ("full rights, Enter is no", 'FullRightsAsk("A test")', 0, ["ret"]),
-    ("PopUpEd", 'PopUpEd("/E1.TXT",Fs)', 1, ["x", "y", "esc"]),
-    ("Ed", 'Ed("/E2.TXT")', 1, ["x", "z", "esc"]),
+    # The editor gives back whether the file was there before. What it saved is looked at too
+    ("PopUpEd", 'PopUpEd("/E1.TXT",Fs)', 0, ["x", "y", "esc"]),
+    ("Ed", 'Ed("/E2.TXT")', 0, ["x", "z", "esc"]),
 ]
 FILES = {"PopUpEd": ("E1.TXT", "xy"), "Ed": ("E2.TXT", "xz")}
 
