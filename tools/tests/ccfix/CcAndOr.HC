@@ -99,8 +99,12 @@ U0 AoMixed()
   AoRan("added in if",2);
   if (x=AoHit(0) && AoHit(1)) x=9;
   AoRan("assigned in if",2);
+  CfCheck("assigned in if: result",x,0);
+  ao_a[0]=5;
+  ao_a[1]=0;	//A global of a program isn't cleared
   if (ao_a[AoHit(1) || AoHit(0)]) x=9;
   AoRan("index in if",2);
+  CfCheck("index in if: result",x,0);
   if (AoHit(0) && AoId(AoHit(0) && AoHit(1))) x=9;
   AoRan("argument behind and",1);
   CfCheck("mixed: result",x,0);
