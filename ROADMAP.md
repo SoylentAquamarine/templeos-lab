@@ -195,8 +195,7 @@ Suspend unrelated feature development until this acceptance gate passes. TempleO
 26. [ ] **RISC-V, the third processor** (Steve, 30 December 2026). **Only after ARM64 is finished:** one from start to finish, then the other, so that what ARM64 teaches makes this one faster. An open design that anyone may build. The same order as ARM64: the compiler first, compared with x86-64, then the start-up in QEMU, then a real board.
 27. [ ] **Autocomplete of our own** (Steve, 2 January 2027: "put that on the list, but way at the bottom, all the way at the bottom"). **The last item. Don't start it before the rest.** As you type, a few words are offered, and one key takes the one you want. Off when it's in the way
    - Words from a small list, the names in Calico C and in the open document, and what a person often types. That stays on the computer, can be cleared, and never comes from passwords
-   - *Read in the source:* Terry's has two files in `System/Adam/AutoComplete`. The words are 1.3 MB, their meanings (`ACDefs.DATA`) 26 MB. Completing needs only the words
-   - **Not decided:** Steve is thinking about taking the 26 MB dictionary out, which is most of the system's size. The word lookup, the Vocabulary quiz and a few examples use it, so they would need it as an extra download, or go with it. Ask him before anything is removed
+   - It needs a word list of its own, free to use and looked through for slurs. Terry's old dictionary and its list go out before that, and ten words of ours take their place (Steve, 2 January 2027, note 67)
 
 ## Networking tools and security applications (29 December 2026)
 
