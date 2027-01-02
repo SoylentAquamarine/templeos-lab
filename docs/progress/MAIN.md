@@ -1,6 +1,6 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 14:45): build 16 is on two of three computers, build 17 is in its tests
+## Now (2 Jan 2027, 15:40): build 17 passed its series, VirtualBox is next
 
 **A new session has taken over,** at Steve's word: the core first, idle computers filled with side jobs, each on the cheapest model that can do it, questions in the roadmap.
 
@@ -9,7 +9,7 @@
 **Next**
 1. Build 16: the full series (171), VirtualBox, the MacBook and the HP 17 laptop are done. The HP is left, after its trial starts. In it: the whole Command Prompt, the dictionary of our own, BIOS start repairs, small repairs. It is meant to become 0.1.5
 2. The HP's own starter: trial starts on the real HP. "For good" comes after a look at the results. Then the new loader on the MacBook
-3. Build 17: the full series (178 steps) runs. In it: the compiler's old faults, sound under load, a processor's first task (problem 144), the login screen (off until somebody makes an account), the examples out, the installer's questions, unit tests as a fixed step. Then VirtualBox and the computers
+3. Build 17: the full series (178 steps) is through, VirtualBox runs, then the computers. Suggested to Steve: this one becomes 0.1.5, and the HP skips build 16. In it: the compiler's old faults, sound under load, a processor's first task (problem 144), the login screen (off until somebody makes an account), the examples out, the installer's questions, unit tests as a fixed step
 4. Accounts (13): the login screen is in build 17, next are the answers to questions 1, 2 and 6, a guest, and locking after 10 minutes. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
 5. What only a person can hear or feel is listed as not tested (Steve, 2 January)
 
@@ -20,6 +20,11 @@
 **Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
 
 ## Log
+
+**2 Jan, 15:40. Build 17: 176 of 178 passed.**
+- The other two had faults of their own, and pass since they were corrected: the unit tests (334) and the login test
+- The final image differs from the tested one only in the number it shows (17) and passed the start-up checks, 25 of 25
+- VirtualBox has the ThinkStation now. The three other computers run random tests with the same image
 
 **2 Jan, 14:45. Build 17's full series runs, on all four computers.**
 - *Seven branches are in it.* Each passed its own tests. Three tests failed on the way through faults of their own (`login_vm` dev, `kern_vm` ownspawn, `efi_m7` oldmenu). Corrected, they pass
