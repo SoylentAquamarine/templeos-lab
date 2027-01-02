@@ -694,11 +694,11 @@ U0 DocEntryToggle(CDoc *doc)
 	doc_ce->tag[j+1]=0;
 	st=StrNew(doc_ce->tag+i);
 	doc_ce->tag[j+1]=ch;
-	if (doc->flags&DOCF_STRANGE || Fs->r3_proc || DocWalled(doc->filename.name)) how=DocCmdsOk(doc,st);
+	st2=MStrPrint("%q",st);	//What is in quotes was written with \ in it
+	if (doc->flags&DOCF_STRANGE || Fs->r3_proc || DocWalled(doc->filename.name)) how=DocCmdsOk(doc,st2);
 	if (how!=DCO_NO) {
 	  StrCpy(doc_ce->tag+i,doc_ce->tag+j+1);
 	  doc->cur_col=i;
-	  st2=MStrPrint("%q",st);
 	  walled=how==DCO_WALLED && !(doc->flags&DOCF_WALLED);
 	  if (walled) doc->flags|=DOCF_WALLED;
 	  doc_ce=DocPrint(doc,"%s",st2);
@@ -708,8 +708,8 @@ U0 DocEntryToggle(CDoc *doc)
 	    doc->cur_entry=doc_ce;
 	    doc->cur_col=doc_ce->min_col;
 	  }
-	  Free(st2);
 	}
+	Free(st2);
 	Free(st);
       }
     } else {

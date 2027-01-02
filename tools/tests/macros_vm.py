@@ -7,6 +7,8 @@ file     what a file can't bring along: addresses, fields with a format, pieces 
 keep     the mark stays: the clipboard, Type, undo, plain text and back, a copy of the text
 system   the system's own documents, menus and help: as before, without a question
 """
+import os
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -165,7 +167,7 @@ class Test:
             self.say(self.ran() == 1, f"{name}: yes runs it, once")
         self.say(self.asks("Typed"), "Typed: it asks")
         self.yes()
-        self.say(self.wait("word", 4), "Typed: yes types it")
+        self.say("LM=" not in self.front() and self.wait("word", 4), "Typed: yes types it")
         self.say(self.asks("Source"), "a source that runs in ring 0: it asks")
         self.no("a source that runs in ring 0: no")
         self.say(self.asks("Long"), "a long text: it asks")
@@ -272,7 +274,7 @@ class Test:
         self.say(got.endswith(" 0 marked, 0 refused") and g.num("mv_docs") > 50 and g.num("mv_starts") > 20, "the system's documents: " + got)
         got = g.ask('CDoc *d=DocRead("~/PersonalMenu.DD");rb=MStrPrint("%d %d",MvFind(d)!=NULL,MvMark(d));')
         self.say(got == "1 0", "the personal menu has no marks")
-        g.ask('MvClose;mv_win=User("WinBorder(ON);Ed(\\"C:/System/Help/HelpIndex.DD\\");\\n");Sleep(2500);')
+        g.ask('MvClose;mv_win=User("WinBorder(ON);Ed(\\"C:/System/Help/HelpIndex.DD\\",1<<10);\\n");Sleep(2500);')
         g.ask('CDoc *d=DocPut(mv_win);CDocEntry *e=d->head.next;DocLock(d);'
               'while (e!=d && !(e->de_flags&DOCEF_LEFT_MACRO)) e=e->next;d->cur_entry=e;d->cur_col=e->min_col;DocUnlock(d);')
         g.key("spc")
@@ -288,8 +290,11 @@ class Test:
 
 def main():
     parts = sys.argv[2:] or ["ask", "walls", "file", "keep", "system"]
-    folder = ROOT / "build/macros_vm"
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = ROOT / f"build/macros_vm-{os.getpid()}"  # its own: several can run in one worktree
+    for old in folder.parent.glob("macros_vm-*"):  # of runs that are over
+        if old == folder or not Path("/proc", old.name.split("-")[1]).exists():
+            shutil.rmtree(old, ignore_errors=True)
+    folder.mkdir(parents=True)
     t = Test(Path(sys.argv[1]).resolve(), folder)
     try:
         for part in parts:
@@ -298,6 +303,7 @@ def main():
             t.g.ask("MvClose;Sleep(300);")
     finally:
         t.g.stop()
+        (folder / "disk.raw").unlink(missing_ok=True)
     print(f"{t.failed} failed" if t.failed else "all passed")
     return bool(t.failed)
 

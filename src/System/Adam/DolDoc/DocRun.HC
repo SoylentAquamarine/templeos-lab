@@ -77,7 +77,7 @@ public I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
       if (doc_e->de_flags & DOCEF_LEFT_MACRO) {
 	if (doc_e->de_flags & DOCEF_STRANGE) {
 	  DocUnlock(doc);
-	  DocStrangeRun(doc_e->left_macro,doc_e->de_flags&DOCEF_POPUP,doc_e->de_flags&DOCEF_LEFT_IN_STR);
+	  DocStrangeRun(doc_e->left_macro,Bt(&doc_e->de_flags,DOCEf_POPUP),Bt(&doc_e->de_flags,DOCEf_LEFT_IN_STR));
 	} else if (doc_e->de_flags & DOCEF_POPUP) {
 	  st=StrNew(doc_e->left_macro);
 	  DocUnlock(doc);
@@ -119,7 +119,7 @@ public I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
       if (doc_e->de_flags & DOCEF_RIGHT_MACRO) {
 	if (doc_e->de_flags & DOCEF_STRANGE) {
 	  DocUnlock(doc);
-	  DocStrangeRun(doc_e->right_macro,doc_e->de_flags&DOCEF_POPUP,doc_e->de_flags&DOCEF_RIGHT_IN_STR);
+	  DocStrangeRun(doc_e->right_macro,Bt(&doc_e->de_flags,DOCEf_POPUP),Bt(&doc_e->de_flags,DOCEf_RIGHT_IN_STR));
 	} else if (doc_e->de_flags & DOCEF_POPUP) {
 	  st=StrNew(doc_e->right_macro);
 	  DocUnlock(doc);
