@@ -164,7 +164,7 @@ public U0 ACInit(U8 *mask=NULL)
   while (LBts(&ac.flags,ACf_INIT_IN_PROGRESS))
     Yield;
   try {
-    ACDOldGone;
+    if (sys_boot_blk!=3) ACDOldGone;	//Safe mode changes no files
 
     HashTableDel(ac.hash_table);
     ac.hash_table=HashTableNew(2048,adam_task);
