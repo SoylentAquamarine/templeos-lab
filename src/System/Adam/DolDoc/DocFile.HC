@@ -272,8 +272,22 @@ public Bool DocWrite(CDoc *doc,Bool prompt=FALSE)
     return FALSE;  //CANCEL || LK_DOC,LK_DOC_ANCHOR,LK_DOC_FIND,LK_DOC_LINE?
   buf=DocSave(doc,&size);
   FileWrite(doc->filename.name,buf,size,0,doc->file_attr);
+  doc->flags|=DOCF_WRITTEN;
   Free(buf);
   return TRUE;
+}
+
+U8 *DocSaveText(CDoc *doc,I64 *_size)
+{//As DocSave, without the place of the cursor: to see if something was changed
+  U8 *res;
+  I64 old=doc->flags&DOCF_NO_CURSOR;
+  Bool unlock=DocLock(doc);
+  doc->flags|=DOCF_NO_CURSOR;
+  res=DocSave(doc,_size);
+  if (!old) doc->flags&=~DOCF_NO_CURSOR;
+  if (unlock)
+    DocUnlock(doc);
+  return res;
 }
 
 #help_index "DolDoc"

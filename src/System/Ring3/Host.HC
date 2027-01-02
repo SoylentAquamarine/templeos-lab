@@ -39,7 +39,6 @@ class CR3Win
   I64	song_num;
   Bool	is_song;	//It is one itself: see R3SongMay
   Bool	kept_read,kept_new;	//What it remembers was loaded; and changed since it was written down
-  I64	bad_menus;	//Texts that couldn't be read as a menu
   U8	*own;		//A person's own program: where its source is. NULL: a game, a program of the system, the command line
   U8	*missed;	//The first file it looked for and didn't find, as it wrote it: R3MissedSay
   I64	missed_num;
@@ -179,85 +178,198 @@ U8 *R3Copy(CR3Proc *p,I64 user,I64 max)
   return NULL;
 }
 
-Bool R3MenuOk(U8 *st)
-{//The menu's maker works out what is between the parentheses as Calico C, in ring 0. Only names of
-//keys and messages, numbers and letters may be there
-  U8 *w;
-  I64 n,depth=0;
-  Bool in=FALSE;
-  while (*st) {
-    if ('A'<=*st<='Z' || 'a'<=*st<='z' || *st=='_') {
-      w=st;
-      while ('A'<=*st<='Z' || 'a'<=*st<='z' || *st=='_' || '0'<=*st<='9') st++;
-      n=st-w;
-      if (n>31) return FALSE;
-      if (in && StrNCmp(w,"MSG_",4) && StrNCmp(w,"SC_",3) && StrNCmp(w,"SCF_",4) &&
-	    StrNCmp(w,"CH_",3))
-	return FALSE;
-    } else if ('0'<=*st<='9') {
-      if (!in) return FALSE;
-      while ('0'<=*st<='9' || 'A'<=*st<='F' || 'a'<=*st<='f' || *st=='x') st++;
-    } else if (*st=='\'') {//A letter as a number
-      if (!in || !st[1]) return FALSE;
-      if (st[1]=='\\') st++;
-      if (!st[1] || st[2]!='\'') return FALSE;
-      st+=3;
-    } else {
-      switch (*st++) {
-	case CH_SPACE:
-	case '\n':
-	case '\t':
-	  break;
-	case '(':
-	  if (in) return FALSE;
-	  in=TRUE;
-	  break;
-	case ')':
-	  if (!in) return FALSE;
-	  in=FALSE;
-	  break;
-	case '{':
-	  if (in || ++depth>4) return FALSE;
-	  break;
-	case '}':
-	  if (in || --depth<0) return FALSE;
-	  break;
-	case ';':
-	  if (in) return FALSE;
-	  break;
-	case ',':
-	case '+':
-	case '-':
-	case '|':
-	  if (!in) return FALSE;
+#define R3M_DEEP	4	//Menus in menus
+
+extern Bool R3MenuVal(U8 **_st,I64 *_val,I64 deep);
+
+U0 R3MenuSkip(U8 **_st)
+{
+  U8 *st=*_st;
+  while (*st==CH_SPACE || *st=='\n' || *st=='\t' || *st=='\r') st++;
+  *_st=st;
+}
+
+Bool R3MenuWord(U8 **_st,U8 *word)
+{//A name, at most 31 letters, to word
+  U8 *st;
+  I64 n=0;
+  R3MenuSkip(_st);
+  st=*_st;
+  while ('A'<=*st<='Z' || 'a'<=*st<='z' || *st=='_' || n && '0'<=*st<='9') {
+    if (n==31) return FALSE;
+    word[n++]=*st++;
+  }
+  word[n]=0;
+  *_st=st;
+  return n!=0;
+}
+
+Bool R3MenuOne(U8 **_st,I64 *_val,I64 deep)
+{//One number of a menu: 12, 0x1C, 'a', or the name of a key or message
+  U8 *st,word[32];
+  I64 i=0,n=0,d;
+  CHashDefineStr *def;
+  R3MenuSkip(_st);
+  st=*_st;
+  if (*st=='(') {
+    st++;
+    if (!R3MenuVal(&st,_val,deep+1)) return FALSE;
+    R3MenuSkip(&st);
+    if (*st++!=')') return FALSE;
+  } else if (*st=='-') {
+    st++;
+    if (deep>7 || !R3MenuOne(&st,_val,deep+1)) return FALSE;
+    *_val=-*_val;
+  } else if (*st=='0' && ToUpper(st[1])=='X') {
+    for (st+=2;i<16;i++) {
+      if ('0'<=*st<='9') d=*st-'0';
+      else if ('A'<=ToUpper(*st)<='F') d=ToUpper(*st)-'A'+10;
+      else break;
+      n=n<<4|d;
+      st++;
+    }
+    if (!i) return FALSE;
+    *_val=n;
+  } else if ('0'<=*st<='9') {
+    for (;'0'<=*st<='9' && i<18;i++) n=n*10+*st++-'0';
+    *_val=n;
+  } else if (*st=='\'') {
+    if (*++st=='\\') {
+      switch (*++st) {
+	case 'n': n='\n'; break;
+	case 't': n='\t'; break;
+	case 'r': n='\r'; break;
+	case '\\':
+	case '\'':
+	case '"':
+	  n=*st;
 	  break;
 	default:
 	  return FALSE;
       }
+    } else if (!(n=*st) || n=='\'') return FALSE;
+    if (*++st!='\'') return FALSE;
+    st++;
+    *_val=n;
+  } else {
+    if (!R3MenuWord(&st,word) || StrNCmp(word,"MSG_",4) && StrNCmp(word,"SC_",3) && StrNCmp(word,"SCF_",4) &&
+	  StrNCmp(word,"CH_",3) && (!deep || StrNCmp(word,"SCf_",4))) return FALSE;
+    //What the system means by it, not what somebody made of that name in this window
+    if (!(def=HashFind(word,adam_task->hash_table,HTT_DEFINE_STR))) return FALSE;
+    *_st=st;
+    st=def->data;
+    if (!R3MenuVal(&st,_val,deep+1)) return FALSE;
+    R3MenuSkip(&st);
+    return !*st;
+  }
+  if ('A'<=*st<='Z' || 'a'<=*st<='z' || '0'<=*st<='9' || *st=='_') return FALSE;
+  *_st=st;
+  return TRUE;
+}
+
+Bool R3MenuShl(U8 **_st,I64 *_val,I64 deep)
+{
+  I64 n;
+  if (!R3MenuOne(_st,_val,deep)) return FALSE;
+  while (TRUE) {
+    R3MenuSkip(_st);
+    if ((*_st)[0]!='<' || (*_st)[1]!='<') return TRUE;
+    *_st+=2;
+    if (!R3MenuOne(_st,&n,deep)) return FALSE;
+    *_val=*_val<<(n&63);
+  }
+}
+
+Bool R3MenuOr(U8 **_st,I64 *_val,I64 deep)
+{
+  I64 n;
+  if (!R3MenuShl(_st,_val,deep)) return FALSE;
+  while (TRUE) {
+    R3MenuSkip(_st);
+    if (**_st!='|') return TRUE;
+    *_st+=1;
+    if (!R3MenuShl(_st,&n,deep)) return FALSE;
+    *_val|=n;
+  }
+}
+
+Bool R3MenuVal(U8 **_st,I64 *_val,I64 deep)
+{//Worked out here: nothing of it gets to the compiler
+  I64 n,ch;
+  if (deep>7 || !R3MenuOr(_st,_val,deep)) return FALSE;
+  while (TRUE) {
+    R3MenuSkip(_st);
+    ch=**_st;
+    if (ch!='+' && ch!='-') return TRUE;
+    *_st+=1;
+    if (!R3MenuOr(_st,&n,deep)) return FALSE;
+    if (ch=='+') *_val+=n;
+    else *_val-=n;
+  }
+}
+
+Bool R3MenuList(U8 **_st,CMenuEntry **_list,I64 deep)
+{//The entries of a menu, to its } or the text's end: NAME(message,number,number); or NAME {entries}
+  CMenuEntry *e;
+  I64 i,val[3];
+  U8 word[32];
+  while (TRUE) {
+    R3MenuSkip(_st);
+    if (!**_st) return !deep;
+    if (**_st=='}') return deep!=0;
+    if (!R3MenuWord(_st,word)) return FALSE;
+    e=CAlloc(sizeof(CMenuEntry));
+    StrCpy(e->name,word);
+    *_list=e;
+    _list=&e->next;
+    R3MenuSkip(_st);
+    if (**_st=='{') {
+      *_st+=1;
+      e->dir=TRUE;
+      if (deep>=R3M_DEEP || !R3MenuList(_st,&e->sub,deep+1)) return FALSE;
+      *_st+=1;	//Its }
+    } else {
+      if (**_st!='(') return FALSE;
+      *_st+=1;
+      val[0]=MSG_KEY_DOWN_UP;
+      val[1]=val[2]=0;
+      for (i=0;i<3;i++) {
+	R3MenuSkip(_st);
+	if (**_st!=',' && **_st!=')' && !R3MenuVal(_st,&val[i],0)) return FALSE;
+	R3MenuSkip(_st);
+	if (**_st==',' && i<2) *_st+=1;
+      }
+      if (**_st!=')') return FALSE;
+      *_st+=1;
+      R3MenuSkip(_st);
+      if (**_st!=';') return FALSE;
+      *_st+=1;
+      e->msg_code=val[0];
+      e->arg1=val[1];
+      e->arg2=val[2];
     }
   }
-  return !in && !depth;
 }
 
 I64 R3Menu(CR3Proc *p,I64 user)
-{//A text that can't be read as a menu is none, and the program goes on. Each of those costs some memory until
-//its end, so there is a limit
+{//MenuPush gives the text to the compiler, in ring 0, and that says in the window what it doesn't like. Here the
+//menu is made from the text without it. A text that isn't a menu, whole, is none: nothing happens
   CR3Win *w=p->win;
-  U8 *st;
+  CMenu *m;
+  U8 *st,*s;
   I64 res=R3_EFAULT;
-  if (w->menus<8 && w->bad_menus<8 && (st=R3Copy(p,user,4096))) {
-    try
-      if (R3MenuOk(st) && MenuPush(st)) {
-	w->menus++;
-	res=0;
-      }
-    catch {
-      if (Fs->except_ch=='Compiler') {
-	Fs->catch_except=TRUE;
-	w->bad_menus++;
-      } else
-	Free(st);
-    }
+  if (w->menus<8 && (st=R3Copy(p,user,4096))) {
+    m=CAlloc(sizeof(CMenu));
+    m->task=Fs;
+    m->attr=BLUE<<4+YELLOW;
+    s=st;
+    if (R3MenuList(&s,&m->sub,0)) {
+      m->next=Fs->cur_menu;
+      Fs->cur_menu=m;
+      w->menus++;
+      res=0;
+    } else
+      MenuDel(m);
     Free(st);
   }
   return res;
