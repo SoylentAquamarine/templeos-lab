@@ -1,5 +1,5 @@
 //MakeAccounts.HC - loads what reads, writes and checks the accounts (docs/PROTECTION.md, "Accounts").
-//NOTHING LOADS THIS AT THE START YET. So far only tools/tests/accounts_vm.py does.
+//StartUp/Once.HC does this, and only on a computer that has accounts.
 //Without a network (safe mode) the random numbers and the checksum aren't there yet: then they come from here.
 Cd(__DIR__);;
 #exe {
@@ -8,3 +8,5 @@ Cd(__DIR__);;
 };
 #include "Argon2"
 #include "Accounts"
+#include "Who"
+#include "Login"

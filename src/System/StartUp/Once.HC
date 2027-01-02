@@ -39,6 +39,52 @@ try	//Says it in a window when a disk can't be written any more. Not behind the 
   Adam("#include \"::/System/StartUp/DiskWatch\";");
 catch
   PutExcept;
+//Accounts (docs/PROTECTION.md). Where nobody made any, nothing of them is loaded and the start is as ever
+Bool OnceAccounts()
+{
+  Bool res=TRUE;	//A disk error isn't the same as no accounts
+  try
+    res=FileFind("::/etc/users.txt") || FileFind("::/etc/users.bak");
+  catch
+    Fs->catch_except=TRUE;
+  return res;
+}
+Bool OnceHas(U8 *name)
+{
+  return HashFind(name,adam_task->hash_table,HTT_FUN)!=NULL;
+}
+U0 OnceLogin()
+{//Before the desktop. It can't be loaded? Then nobody gets in: an update that broke it is undone by SlotWatch, and
+//otherwise a stick or SSH helps
+  if (OnceHas("AcctLogin")) {
+    ExePutS("AcctLogin;");
+    return;
+  }
+  Adam("slot_bad=TRUE;");
+  BootDesktopReady;
+  "$$RED$$\nThis computer has accounts, but what asks for the password couldn't be loaded.$$FG$$\n"
+	"Start it from a CalicOS stick to repair it.\n";
+  while (!OnceHas("AcctLogin")) Sleep(1000);
+  ExePutS("AcctLogin;");
+}
+U0 OnceHold()
+{//From here on until the login no Ctrl-Alt key opens a terminal. Not where no password is asked yet: modes 2 and 3
+  CHashExport *e=HashFind("sys_key_hold",adam_task->hash_table,HTT_EXPORT_SYS_SYM);
+  I64 *hold;
+  if (e && sys_boot_blk!=2 && sys_boot_blk!=3) {
+    hold=e->val;
+    *hold=1;
+  }
+}
+Bool once_accounts=OnceAccounts;
+if (once_accounts)
+  OnceHold;
+if (once_accounts)
+  try
+    Adam("acct_on=TRUE;#include \"::/System/Accounts/MakeAccounts\";AcctStart;");
+  catch
+    PutExcept;
+
 //Boot menu digit, passed by BootMHD2/BootHD in sys_boot_blk.
 switch (sys_boot_blk) {
   case 2:	//The Command Prompt is started from a file of its own: nothing in it can stop the desktop
@@ -78,6 +124,7 @@ switch (sys_boot_blk) {
       Spawn(&UsbWatch,NULL,"USB");
     catch
       PutExcept;
+    if (once_accounts) OnceLogin;
     try
       ExeFile("::/System/Desktop/Classic.HC");
     catch {

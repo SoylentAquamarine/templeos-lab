@@ -289,7 +289,7 @@ U0 KbdBuildSC(U8 raw_byte,Bool in_irq,U8 *_last_raw_byte,I64 *_last_sc)
 	  ch='n';
 	else
 	  ch=ScanCode2Char(sc&255);
-	if ('a'<=ch<='z') {
+	if (!sys_key_hold && 'a'<=ch<='z') {
 	  sc&=~(SCF_NEW_KEY|SCF_NEW_KEY<<32);
 	  ch-='a';
 	  kbd.last_down_scan_code=sc;

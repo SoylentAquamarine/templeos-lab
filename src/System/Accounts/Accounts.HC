@@ -75,6 +75,7 @@ class CAcctWait	//Wrong tries since the start: a disk that can't be written does
 };
 
 U8 *acct_dir="::/etc";
+I64 acct_who=0,acct_who_level=ACCTL_USER;	//Who is logged in, 0: nobody. Only Who.HC and AcctChange set them
 CAcctWait acct_waits[ACCT_MAX];
 MemSet(acct_waits,0,sizeof(acct_waits));
 #define ACCT_LOCK_MS	120000	//Nobody takes so long
@@ -844,6 +845,10 @@ I64 AcctChange(I64 num,I64 what,I64 val,U8 *st)
 	AcctTidy(c);
 	AcctSecretsPut(c);
       }
+    }
+    if (res==ACCTE_OK && num && num==acct_who) {//What is taken away counts at once
+      if (what==ACCTC_LEVEL) acct_who_level=val;
+      if (what==ACCTC_DEL || what==ACCTC_ON && !val) acct_who_level=ACCTL_USER;
     }
     if (res==ACCTE_OK) LogPut(LP_PERMISSION,LL_NOTE,"Accounts: number %d, %s",num,
 	  LstSub(what,"new name\0level\0on or off\0removed\0logs in by itself\0new password\0"));
