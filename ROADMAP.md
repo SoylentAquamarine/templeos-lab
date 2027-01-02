@@ -20,23 +20,23 @@ Steve, 2 January 2027: "put all questions in the roadmap and I will answer them.
 
 ### Network (15a)
 
-- **Q8. How many connections (TCP) at a time?** *Suggestion:* 4 as usual, and up to 16 by a setting. Each one takes memory. **Answer:**
-- **Q9. Does CalicOS go on ignoring pings?** *Suggestion:* yes, with a setting to answer them. **Answer:**
-- **Q10. SSH to CalicOS: how long does it wait?** *Suggestion:* 120 seconds for the login, and 300 seconds for a computer that has vanished. **Answer:**
-- **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:**
+- **Q8. How many connections (TCP) at a time?** *Suggestion:* 4 as usual, and up to 16 by a setting. Each one takes memory. **Answer:** "Yes, and that has to be customizable in the control panel, default at 4."
+- **Q9. Does CalicOS go on ignoring pings?** *Suggestion:* yes, with a setting to answer them. **Answer:** As suggested. "I like that." For later: a discovery protocol of our own, see [PARTNERS.md](docs/PARTNERS.md).
+- **Q10. SSH to CalicOS: how long does it wait?** *Suggestion:* 120 seconds for the login, and 300 seconds for a computer that has vanished. **Answer:** As suggested. "Standard defaults are good."
+- **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:** **Not answered yet.** He asked for a further explanation. The planning chat gives it and comes back.
 
 ### Files and programs
 
-- **Q12. Which things in the root of C are hidden?** *Suggestion:* `Boot`, `EFI`, the kernel files, `mach_kernel` and `RecycleBin`. Not `System`: that people can read it is the point of CalicOS. **Answer:**
-- **Q13. May the old `C:/Logs` go** on the HP and the MacBook? The new logs are in use. The old ones can hold text that somebody typed. You wanted to be asked once more on the day. *Suggestion:* yes. **Answer:**
-- **Q14. May a program behind walls keep a database (SQLite)?** *Suggestion:* yes, only in its own folder, and with a limit on its size. **Answer:**
-- **Q15. What is the chat program called?** "Yarn" is only its working name. **Answer:**
-- **Q16. What is the new music player called?** **Answer:**
-- **Q17. May the finished programs from the second session come into CalicOS** (the Atari 2600 first, then Commodore disks, then the video work)? *Suggestion:* yes, after 0.1.5. **Answer:**
+- **Q12. Which things in the root of C are hidden?** *Suggestion:* `Boot`, `EFI`, the kernel files, `mach_kernel` and `RecycleBin`. Not `System`: that people can read it is the point of CalicOS. **Answer:** As suggested. "Let's make it clean and tidy and as close to the original intention as we can."
+- **Q13. May the old `C:/Logs` go** on the HP and the MacBook? The new logs are in use. The old ones can hold text that somebody typed. You wanted to be asked once more on the day. *Suggestion:* yes. **Answer:** **Yes, they may be deleted** on the HP and the MacBook. "I don't care about those. Those are two developer systems that are up to the whims of the gods."
+- **Q14. May a program behind walls keep a database (SQLite)?** *Suggestion:* yes, only in its own folder, and with a limit on its size. **Answer:** As suggested. "Exactly, yes."
+- **Q15. What is the chat program called?** "Yarn" is only its working name. **Answer:** **Calico Chat.**
+- **Q16. What is the new music player called?** **Answer:** **Calico Amp.** It is the player for MP3 files.
+- **Q17. May the finished programs from the second session come into CalicOS** (the Atari 2600 first, then Commodore disks, then the video work)? *Suggestion:* yes, after 0.1.5. **Answer:** Yes, after 0.1.5. "It is ready to be checked over and incorporated." *So each one is looked through and tested first.*
 
 ### Releases and GitHub
 
-- **Q18. May the image of 0.1.5 be uploaded to GitHub's Releases page** when all its tests have passed? Nobody is told about it until you say so. *Suggestion:* yes, after the check for keys and private things. **Answer:**
+- **Q18. May the image of 0.1.5 be uploaded to GitHub's Releases page** when all its tests have passed? Nobody is told about it until you say so. *Suggestion:* yes, after the check for keys and private things. **Answer:** **No, not yet.** "I want to make it more of an official presence rather than limp into existence. I want to unveil a little bit, so let's stay private, prepare for that, but we have to prepare for a couple of things to be in place before we hit the go button." *So nothing is uploaded, not even quietly. Everything is made ready: the image and its check for private things, the download page, the change log. Before it: a new video with pictures from the screen and descriptions, which he makes with another session. He gives the word himself.*
 - **Q19. The old dictionary with the slurs is gone from the next build, but GitHub still has it in the history.** Taking it out means rewriting the whole history: every commit gets a new number, and every copy has to be fetched again. *Suggestion:* leave it. **Answer:**
 
 ### Hardware

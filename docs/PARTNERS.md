@@ -63,3 +63,7 @@ This page adds the layer in between: how two paired computers talk. Sharing fold
 2. Write the design here, short, with the choices for Steve at the top
 3. **Wait for his yes**
 4. Build it between two virtual machines first. The HP and the MacBook after a security review and attack tests
+
+## To think about later: finding each other
+
+Steve, 2 January 2027, when he said that pings stay unanswered: "I would like to make a customizable CalicOS discovery protocol. Aside from ping. But that's a future thinking project." Nothing is designed or started. He decides when.
