@@ -337,7 +337,8 @@ Bool R3MenuList(U8 **_st,CMenuEntry **_list,I64 deep)
 	R3MenuSkip(_st);
 	if (**_st!=',' && **_st!=')' && !R3MenuVal(_st,&val[i],0)) return FALSE;
 	R3MenuSkip(_st);
-	if (**_st==',' && i<2) *_st+=1;
+	if (**_st!=',' || i==2) break;
+	*_st+=1;
       }
       if (**_st!=')') return FALSE;
       *_st+=1;

@@ -126,6 +126,10 @@ def main():
             for _ in range(3):  # QEMU on this PC misses finished disk reads unless it is spoken to
                 say("info status")
                 time.sleep(.25)
+            # No key before the first program runs: Enter would open things on the desktop
+            if time.time() - began < 150 and not get(f"{OWN}/go.TXT"):
+                moved = time.time()
+                continue
             # The person says no to everything. But a question for a line of text waits for Enter, as it should
             say("sendkey esc" if time.time() - moved < 8 else "sendkey ret")
             now = get(f"{OWN}/at.TXT") + str(done)

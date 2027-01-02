@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from tools.tests import slot_vm as sv  # noqa: E402
 
 HOOK = b"    //USB hot-plug"
+TREE = b'$TR,"Part"$\n$ID,2$in it\n$ID,-2$'
 GUEST = r'''
 CTask *ev_t;
 U0 EvOpen(U8 *name,I64 flags=0)
@@ -73,7 +74,7 @@ def main():
     sv.run("mmd", "-i", c, "::/Home/E")
     for n in ("read", "typed", "back", "saved"):
         put(f"Home/E/{n}.TXT", b"one\ntwo\n")
-    put("Home/E/box.DD", b'$CB,"Box",LE=0$\n')
+    put("Home/E/box.DD", TREE)
     put("Home/G.HC", GUEST.encode())
     put("System/StartUp/Once.HC", once.replace(HOOK, b'User("#include \\"::/Home/G\\";\\n");\n' + HOOK))
 
@@ -101,7 +102,8 @@ def main():
     check("saved with Ctrl-S, then taken back: that is saved too", text["saved"] == "one\ntwo\n", repr(text["saved"]))
     there = sv.run("mdir", "-b", "-i", c, "::/Home/E", ok=False).decode("latin-1")
     check("a new file is made, also an empty one", "new.TXT" in there and text["new2"].startswith("X"), repr(text["new2"]))
-    check("a box that was ticked is saved", get("::/Home/E/box.DD").rstrip("\0\x05") != '$CB,"Box",LE=0$\n', repr(get("::/Home/E/box.DD")))
+    box = get("::/Home/E/box.DD")
+    check("a part that was opened is saved", "$TR" in box and box.rstrip("\0\x05") != TREE.decode(), repr(box))
     print(f"{failed} failed" if failed else "all passed", "-", folder)
     return bool(failed)
 

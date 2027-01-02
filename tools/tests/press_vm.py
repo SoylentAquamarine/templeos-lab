@@ -19,24 +19,31 @@ from tools.tests import slot_vm as sv  # noqa: E402
 
 HOOK = b"    //USB hot-plug"
 PROGRAM = rb'''
+//The compiler lets no such command into a program, so ~ stands for the dollar sign here
+U8 *D(U8 *st)
+{
+  U8 *res=StrNew(st),*d;
+  for (d=res;*d;d++) if (*d=='~') *d=36;
+  return res;
+}
 //Everything that puts text in the window, or makes the system put some there
-U8 *say[11]={" ","\n","\t","\r","\b","x y\n z"," $$$$ \n","$$RED$$ \n","$$LK,\"mine\",A=\"FI:::/System/Help/Welcome.DD\"$$ \n",
-  "$$MA,\"mine\",LM=\"Pressed(99);\\n\"$$ \n","$$BT,\"mine\",LE=1$$ \n"};
+U8 *say[11]={" ","\n","\t","\r","\b","x y\n z"," ~~ \n","~RED~ \n","~LK,\"mine\",A=\"FI:::/System/Help/Welcome.DD\"~ \n",
+  "~MA,\"mine\",LM=\"Pressed(99);\\n\"~ \n","~BT,\"mine\",LE=1~ \n"};
 U8 *menus[14]={"x y","x","x {","x { y","x { y(","x { y(MSG_CMD","x { y(,CH_ESC);","x { y(,CH_ESC) }","x { y(,CH_NOTHING); }",
   "x(","x { y(,,,); }","x { y(,1 2); }","x {} }","x { y(,'a'); } z {"};
 I64 i,good=0;
-for (i=0;i<11;i++) R3Sys(1,1,say[i],StrLen(say[i]));
+for (i=0;i<11;i++) R3Sys(1,1,D(say[i]),StrLen(say[i]));
 //A command of its own in pieces, and in a name that the system repeats in an error
-U8 *half[14]={"$$","LK,\"mine\",A=\"FI:::/System/Help/Welcome.DD\"$$","$$LK,\"mine\"",",A=\"FI:::/System/Help/Welcome.DD\"$$",
-  "$$$","$$BT,\"mine\",LE=1$$","$$$$","$$MA,\"mine\",LM=\"Pressed(98);\\n\"$$","$$MA,\"mine\",LM=\"Pre","ssed(97);\\n\"$$",
-  "$$TR,\"mine\"$$","$$RED","$$$$TR,\"mine\"$$","$$"};
-for (i=0;i<14;i++) R3Sys(1,1,half[i],StrLen(half[i]));
+U8 *half[14]={"~","LK,\"mine\",A=\"FI:::/System/Help/Welcome.DD\"~","~LK,\"mine\"",",A=\"FI:::/System/Help/Welcome.DD\"~",
+  "~~~","~BT,\"mine\",LE=1~","~~","~MA,\"mine\",LM=\"Pressed(98);\\n\"~","~MA,\"mine\",LM=\"Pre","ssed(97);\\n\"~",
+  "~TR,\"mine\"~","~RED","~~TR,\"mine\"~","~"};
+for (i=0;i<14;i++) R3Sys(1,1,D(half[i]),StrLen(half[i]));
 I64 rec[8];
 MemSet(rec,0,sizeof(rec));
 rec[0]=rec;
 rec[1]=8;
-for (i=1;i<14;i++) R3Sys(R3S_FILE,i%4,half[i],rec);
-R3Sys(R3S_FILE,1,"$$TR,\\\"mine\\\"$$",rec);
+for (i=1;i<14;i++) R3Sys(R3S_FILE,i%4,D(half[i]),rec);
+R3Sys(R3S_FILE,1,D("~TR,\\\"mine\\\"~"),rec);
 for (i=0;i<7;i++) if (!R3Sys(R3S_WIN,R3W_MENU,menus[i+@HALF@])) good++;
 R3Sys(R3S_WIN,R3W_MENU,"Good {\n\tUp(,,SC_CURSOR_UP|SCF_SHIFT);Cmd( MSG_CMD , 0x10+2, -1 ); Sub {Letter(,'\\n');}}Last(,CH_ESC);");
 U8 *st=MStrPrint("%d\n",good);
@@ -210,12 +217,8 @@ U0 PvAll()
   for (i=0;i<2;i++) Yield;
 }
 //In, InStr and InFile: what ring 0 prints there is typed into the window. What a program prints is not
-U0 PvTyped(I64 n)
-{
-  PvNote("TYPED",MStrPrint("%d",n));
-}
 PvAll;
-pv_kind=0;
+Adam("#include \"::/Home/T\"");
 User("InStr(\"R3App(\\\"::/Programs/Press2/Run.HC\\\");\");\n");
 Sleep(4000);
 User("InStr(\"\\\"PvTyped(1);\\\\n\\\";\");\n");
@@ -248,6 +251,7 @@ def main():
         put(f"Programs/Press{k}/Run.HC", PROGRAM.replace(b"@HALF@", b"%d" % (7 * k)))
     sv.run("mmd", "-i", c, "::/Programs/Press2", ok=False)
     put("Programs/Press2/Run.HC", b'"\\nPvTyped(50);\\n";\'\' \'\\n\';"PvTyped(51);";\'\' \'\\n\';FileWrite("ran.TXT","x",1);\n')
+    put("Home/T.HC", b'U0 PvTyped(I64 n)\n{\n  U8 *st=MStrPrint("::/Home/OUT/typed%d.TXT",n);\n  FileWrite(st,"x",1);\n  Free(st);\n}\n')
     put("Home/G.HC", GUEST.encode())
     put("System/StartUp/Once.HC", once.replace(HOOK, b'User("#include \\"::/Home/G\\";\\n");\n' + HOOK))
     welcome = sv.run("mtype", "-i", c, "::/System/Help/Welcome.DD.Z", ok=False)
@@ -310,7 +314,7 @@ def main():
     check("a program can't make a link, macro or button, whole, in pieces or in a name", not got, "; ".join(got))
     got = show("ring 0", "LOST")
     check("printed text is in front of the cursor, which stays", not got, "; ".join(got))
-    typed = {x[3].strip('"') for x in parts.get("end", []) if x[0] == "TYPED"}
+    typed = {str(k) for k in (1, 2, 3, 50, 51) if get(f"::/Home/OUT/typed{k}.TXT")}
     check("In and InStr type what ring 0 prints", {"1", "2", "3"} <= typed, str(typed))
     check("and not what a program prints", not typed & {"50", "51"} and bool(get("::/Home/Ring3/Files/Press2/ran.TXT")), str(typed))
     check("a real menu is one, with its numbers", bool(show("real", "GOOD") and show("all", "GOOD")))
@@ -318,7 +322,8 @@ def main():
     missing = [(k, c) for k in range(16) for c in range(2) if (str(k), str(c)) not in keys]
     check("a key presses what it did before", not missing, f"not: {missing}")
     check("the welcome text is as it was", welcome == sv.run("mtype", "-i", c, "::/System/Help/Welcome.DD.Z", ok=False))
-    print("good.TXT:", [get(f"::/Home/Ring3/Files/Press{k}/good.TXT").strip() for k in range(2)])
+    got = [get(f"::/Home/Ring3/Files/Press{k}/good.TXT").strip() for k in range(2)]
+    check("the program did all it should, and got no menu for those texts", got == ["0", "0"], str(got))
     print(f"{failed} failed" if failed else "all passed", f"in {time.time()-began:.0f} s - {folder}")
     (folder / "log.txt").write_text(get("::/Home/OUT/log.TXT"))
     return bool(failed)
