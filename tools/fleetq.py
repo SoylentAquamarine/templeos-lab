@@ -268,10 +268,10 @@ class Build:
     def fetch(self, link, there, here):
         if not link.host.ssh:
             if Path(there).is_file():
-                shutil.copyfile(there, here)
+                subprocess.run(["cp", "--sparse=always", there, str(here)], check=True)
             return
         with contextlib.suppress(fleet.Gone):
-            link.run(["rsync", "-e", shlex.join(link.ssh()), f"{link.host.ssh}:{there}", str(here)], timeout=300)
+            link.run(["rsync", "--sparse", "-e", shlex.join(link.ssh()), f"{link.host.ssh}:{there}", str(here)], timeout=300)
 
     def take(self, link, there):
         """The image, here, with the same sum as there."""
@@ -1434,7 +1434,7 @@ def keep_traces(build, since, to, biggest=8 << 20, most=200 << 20):
                     continue
                 dst = to / f.relative_to(build)
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(f, dst)
+                subprocess.run(["cp", "--sparse=always", "--preserve=timestamps", str(f), str(dst)], check=True)
                 total += st.st_size
             except OSError:                     # gone meanwhile
                 continue

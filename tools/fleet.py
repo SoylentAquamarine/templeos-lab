@@ -249,6 +249,49 @@ def remote_putimg(root, key, name):
         tmp.unlink(missing_ok=True)
 
 
+def fetch_max():
+    """Bytes of what a failed test left that are brought back (really used ones: holes are free)."""
+    return int(os.environ.get("FLEET_FETCH_MAX", 2048)) << 20
+
+
+def within(files, limit):
+    """files: (used, size, path). -> (those brought back, smallest first, those that stay where they are)."""
+    take, stay, total = [], [], 0
+    for used, size, path in sorted(files):
+        if total + used <= limit:
+            total += used
+            take.append(path)
+        else:
+            stay.append(path)
+    return take, stay
+
+
+def sizes_below(top):
+    """(bytes used, size, path relative to top) of every file and link in top; top itself may be a file."""
+    out = []
+    for f in [top] if top.is_file() else (Path(d) / n for d, dirs, names in os.walk(top)
+                                          for n in names + [x for x in dirs if os.path.islink(os.path.join(d, x))]):
+        with contextlib.suppress(OSError):
+            st = f.lstat()
+            out.append((st.st_blocks * 512, st.st_size, "." if f == top else str(f.relative_to(top))))
+    return out
+
+
+def sparse_copy(src, dst):
+    """The folder or file src as dst, its holes still holes. -> the paths that were over the limit and not copied."""
+    take, stay = within(sizes_below(src), fetch_max())
+    cp = ["cp", "-d", "--sparse=always", "--preserve=mode,timestamps"]
+    if src.is_file():
+        if take:
+            subprocess.run([*cp, str(src), str(dst)], check=True)
+        return stay
+    dst.mkdir(parents=True, exist_ok=True)
+    for i in range(0, len(take), 200):
+        subprocess.run([*cp, "--parents", "--remove-destination", "-t", str(dst.resolve()), "--", *take[i:i + 200]],
+                       cwd=src, check=True)
+    return stay
+
+
 def copy_tree(source, dest):
     """A job's own tree: hard links, without build/ and .git of a folder."""
     def skip(folder, names):
@@ -777,7 +820,7 @@ class Run:
                 paths.append(f"{root}/img/{ikey}/{image.name}")
                 locks.append(f"{root}/img/{ikey}.lock")
             tree = f"{root}/w/{key}"
-            r = link.run(["rsync", "-a", "--delete", "--delete-excluded", "--exclude", ".git", "--exclude", "/build",
+            r = link.run(["rsync", "-a", "--sparse", "--delete", "--delete-excluded", "--exclude", ".git", "--exclude", "/build",
                           "--exclude", "__pycache__", "--exclude", "Keys.HC", "--exclude", "*.raw",
                           "--exclude", "*.img", "--exclude", "*.qcow2", "--exclude", "*.vdi",
                           "-e", shlex.join(link.ssh()), f"--rsync-path=flock {shlex.quote(tree + '.lock')} rsync",
@@ -903,18 +946,19 @@ class Run:
         short = m.group().decode() if m else None
         if code == 137 and b"time limit" not in seen["tail"]:
             short = "the test was killed (out of memory?)"
-        if code or not h.ssh:
-            self.fetch_results(link, spec, results)
-        self.drop(link, spec)
+        if not ((code or not h.ssh) and self.fetch_results(link, spec, results)):
+            self.drop(link, spec)
         if short:
             return "short", short
         return "done", code
 
     def fetch_results(self, link, spec, results):
         """build/NAME of a job that had a tree of its own, into the caller's tree. From another computer it is
-        build/NAME.on-COMPUTER: what is in build/NAME here is never moved or written over by it."""
+        build/NAME.on-COMPUTER: what is in build/NAME here is never moved or written over by it.
+        -> True if something was too big to bring: the job's folder must then stay."""
+        stays = []
         if "tree" not in spec:
-            return
+            return False
         (self.tree / "build").mkdir(exist_ok=True)
         for name in results:
             if "/" in name or name.startswith("."):
@@ -922,22 +966,57 @@ class Run:
             src = Path(spec["dir"]) / "build" / name
             if not link.host.ssh:
                 dst = self.tree / "build" / name
-                if src.is_dir():
-                    shutil.copytree(src, dst, dirs_exist_ok=True, symlinks=True)
-                else:
-                    shutil.copy2(src, dst)
+                stays += [f"{name}/{x}" if x != "." else name for x in sparse_copy(src, dst)]
                 continue
             dst = self.tree / "build" / f"{name}.on-{link.host.name}"
             if dst.is_dir():
                 shutil.rmtree(dst)                   # ours, from an earlier try
             with contextlib.suppress(Gone):
-                is_dir = link.run([*link.ssh(), link.host.ssh, f"test -d {shlex.quote(str(src))}"]).returncode == 0
-                r = link.run(["rsync", "-a", "-e", shlex.join(link.ssh()), "--exclude", "*.raw", "--exclude", "*.qcow2",
-                              "--exclude", "*.img", "--exclude", "*.vdi", "--max-size=50m",
+                found = link.run([*link.ssh(), link.host.ssh,
+                                  f"find {shlex.quote(str(src))} -type f -printf '%b %s %y %P\\0'"], timeout=120)
+                if found.returncode:
+                    continue
+                files, huge = [], []
+                for rec in found.stdout.split(b"\0")[:-1]:
+                    blocks, size, _, path = rec.decode(errors="surrogateescape").split(" ", 3)
+                    if Path(path or name).suffix in (".raw", ".qcow2", ".img", ".vdi"):
+                        continue                     # disks stay out, as before
+                    if int(size) > 4 << 30:          # rsync would read all of it
+                        huge.append(path or name)
+                    else:
+                        files.append((int(blocks) * 512, int(size), path))
+                take, stay = within(files, fetch_max())
+                stays += [f"{name}/{x}" if x else name for x in huge + stay]
+                if not take:
+                    continue
+                is_dir = take != [""]
+                r = link.run(["rsync", "-a", "--sparse", "-e", shlex.join(link.ssh()),
+                              *(["--files-from=-", "--from0"] if is_dir else []),
                               f"{link.host.ssh}:{src}" + ("/" if is_dir else ""), f"{dst}" + ("/" if is_dir else "")],
-                             timeout=600)
+                             timeout=600, data="\0".join(take).encode(errors="surrogateescape") if is_dir else None)
                 if r.returncode == 0:
                     say(f"results fetched to {dst}")
+        if stays:
+            self.kept(link, spec, stays)
+        return bool(stays)
+
+    def kept(self, link, spec, stays):
+        """Too big to bring: the folder is set aside where it is (a rename, nothing is written)."""
+        old, new = spec["dir"], f"{os.path.dirname(os.path.dirname(spec['dir']))}/kept/{spec['token']}"
+        where = old
+        if link.host.ssh:
+            with contextlib.suppress(Gone):
+                q = shlex.quote
+                if link.run([*link.ssh(), link.host.ssh,
+                             f"mkdir -p {q(os.path.dirname(new))} && mv {q(old)} {q(new)}"]).returncode == 0:
+                    where = new
+        else:
+            with contextlib.suppress(OSError):
+                os.makedirs(os.path.dirname(new), exist_ok=True)
+                os.rename(old, new)
+                where = new
+        say(f"more than {fetch_max() >> 20} MB used: {', '.join(stays[:4])}{' and more' if len(stays) > 4 else ''} "
+            f"not brought back; they stay on {link.host.name} in {where}/build")
 
     def drop(self, link, spec):
         if "tree" not in spec:
