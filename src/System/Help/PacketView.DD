@@ -1,10 +1,10 @@
 $WW,1$$FG,5$$TX+CX,"Packet Viewer"$$FG$
 
-A window that shows the network frames this computer sends and receives, or the frames in a PCAP file. Open it from Start > System > Packet viewer, or type $FG,2$PacketView;$FG$ in the Calico C Shell. $FG,2$PacketView("C:/Home/capture.pcap");$FG$ opens a file.
+A window that shows the network frames this computer sends and receives, or the frames in a PCAP file. Open it from Start > System > Packet viewer, or type $FG,2$PacketView;$FG$ in the Calico C Shell. In the shell with full rights (Start > System > C Shell with full rights) $FG,2$PacketView("C:/Home/capture.pcap");$FG$ opens a file.
 
 Capture only networks you are allowed to watch. Frames can contain passwords and private data, and so can the files you save.
 
-The network must be on to capture. The desktop does that at each start, or type $FG,2$NetUp;$FG$ in the Calico C Shell. The viewer sees only what this computer already receives. The card is not put in promiscuous mode.
+The network must be on to capture. The desktop does that at each start, or type $FG,2$NetUp;$FG$ in the shell with full rights. The viewer sees only what this computer already receives. The card is not put in promiscuous mode.
 
 $FG,5$Using it$FG$
 Start (F5) begins a new capture and empties the list. The first time in a window, CalicOS asks whether the viewer may see everything that this computer sends and receives. No is ready. A yes counts until the window closes, and is kept nowhere. After three times No it doesn't ask again until you open a new window. Stop (F6) ends it and keeps the frames. Clear (F7) empties the list.

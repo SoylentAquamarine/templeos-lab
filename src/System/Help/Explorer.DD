@@ -21,7 +21,7 @@ New dir (d) creates a folder here. Rename (r or F2) takes a single new name. On 
 $FG,5$The Recycle Bin$FG$
 Open it on the desktop. It shows what was deleted on all the drives, and below the list where the selected one was. Double-click one, or choose Put back (o), and it returns to its old place. If another file has its name by now, both stay and this one gets a number. Delete removes one for good and Empty (e) all of them, after a question.
 
-Hidden files: Files leaves them out and says how many there are. View > Show hidden files (w) shows them, with gray names, until you switch it off. File > Hide or show (y) hides the selected file or folder, or shows it again. A hidden file works as before: programs find it by its name, and it is copied, moved and deleted together with its folder. In the Calico C Shell $FG,2$Dir$FG$ counts them, $FG,2$Dir("*",TRUE);$FG$ lists them, and $FG,2$FileHide("Name");$FG$ hides one. Hiding is for order, it doesn't protect anything.
+Hidden files: Files leaves them out and says how many there are. View > Show hidden files (w) shows them, with gray names, until you switch it off. File > Hide or show (y) hides the selected file or folder, or shows it again. A hidden file works as before: programs find it by its name, and it is copied, moved and deleted together with its folder. In the Calico C Shell $FG,2$Dir$FG$ counts them, $FG,2$Dir("*",TRUE);$FG$ lists them, and in the shell with full rights (Start > System > C Shell with full rights) $FG,2$FileHide("Name");$FG$ hides one. Hiding is for order, it doesn't protect anything.
 
 Each drive keeps its own deleted files in a hidden folder, RecycleBin, so deleting makes no room until you empty it.
 
