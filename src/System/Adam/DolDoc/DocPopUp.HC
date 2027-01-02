@@ -293,6 +293,20 @@ public I64 AdamFile(U8 *filename,Bool warn_ext=TRUE)
   return res;
 }
 
+public Bool acct_on=FALSE;	//This computer has accounts: StartUp/Once.HC found their list
+
+public Bool AcctMay(U8 *what)
+{//Somebody said yes to this. On a computer with accounts that must be an administrator: Accounts/Who.HC asks.
+//If that couldn't be loaded the answer is no
+  CHashFun *f;
+  Bool (*fp)(U8 *what);
+  if (!acct_on) return TRUE;
+  f=HashFind("AcctYes",adam_task->hash_table,HTT_FUN);
+  if (!f || Bt(&f->flags,Cf_EXTERN)) return FALSE;
+  fp=f->exe_addr;
+  return (*fp)(what);
+}
+
 public Bool FullRightsAsk(U8 *what)
 {//May this run in ring 0, without walls? The person says so by hand each time, and No comes first. what: plain text
   CDoc *doc;
@@ -311,7 +325,8 @@ public Bool FullRightsAsk(U8 *what)
     DocDel(doc);
     again=res>0 && cnts.jiffies-t0<JIFFY_FREQ*7/10;	//That key was meant for something else
   } while (again);
-  return res==1;
+  if (res!=1) return FALSE;
+  return AcctMay(what);
 }
 
 #define FRT_WIDTH	70
@@ -355,7 +370,8 @@ public Bool FullRightsText(U8 *what,U8 *text)
     DocDel(all);
   } while (again);
   Free(st);
-  return res==1;
+  if (res!=1) return FALSE;
+  return AcctMay(what);
 }
 
 #define PW_PROGS	"Budget\0GrModels\0Vocabulary\0Eyes\0Logic\0Span\0Strut\0TimeClock\0MusicPlayer\0OldDisks\0CalicoMusic\0"	//Of C:/Programs

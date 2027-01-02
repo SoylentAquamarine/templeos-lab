@@ -34,7 +34,15 @@ U0 OnceCommandPrompt(Bool usb)
 	  "To see what is wrong with it, type #include \"::/System/Prompt/MakePrompt\";\n"
 	  "Type Help; for help.\n";
 }
-if (sys_boot_blk!=3)
-  OnceCommandPrompt(TRUE);
-else if (!OnceSafeShell)
-  OnceCommandPrompt(FALSE);
+//On a computer with accounts (docs/PROTECTION.md): somebody's password for the Command Prompt. This command
+//line itself is the Calico C Shell: Once.HC asks for an administrator's when this file has ended, or can't be compiled
+Bool once_shell=FALSE;
+if (sys_boot_blk==3)
+  once_shell=OnceSafeShell;;
+if (once_accounts && !once_shell) {
+  BootDesktopReady;
+  OnceLogin("AcctText","AcctText(FALSE);");
+}
+if (!once_shell)
+  OnceCommandPrompt(sys_boot_blk!=3);
+

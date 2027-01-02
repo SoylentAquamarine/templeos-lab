@@ -36,6 +36,9 @@ I64 raw_efi_state=0,raw_efi_pitch=0,raw_efi_s=1,raw_efi_x0=0,raw_efi_y0=0;
 //Shared with Adam by symbol lookup (stage one runs on an older kernel).
 //Visible picture, recording enabled, address of the zero-terminated transcript.
 I64 boot_screen[3]={0,0,0};
+I64 sys_key_hold=0;	//1: a login screen is up, and no Ctrl-Alt-letter key does anything. Restarting still works.
+			//2: a user without full rights is logged in. Not the debugger then.
+			//In no header: Adam finds it by its name (WinMgr.HC, Once.HC), and a header would hide that
 I64 boot_progress=0; //cnts.jiffies at the last start-up output
 U8 *boot_revealed_by=NULL; //Code address that uncovered the text, for finding out why
 
