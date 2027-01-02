@@ -18,8 +18,8 @@ U0 CnTest()
 {
   CCnSt s,*a[3];
   CHashFun *f;
-  I64 i,j,k,size,adds=0,wrong=0,found=0;
-  U8 *st,*code;
+  I64 i,j,k,size,adds=0,wrong=0,found=0,sharp=0;
+  U8 *st,*code,*regs="\x06\x07\x0A\x0B\x0C\x0D\x0E\x0F";
   I64 (*fp)(CCnSt **q,I64 k);
   s.b=12345;
   a[0]=a[1]=NULL;
@@ -27,6 +27,8 @@ U0 CnTest()
   for (i=0;i<8;i++)
     for (j=0;j<8;j++)
       if (i!=j) {
+	//The bit that the old compiler read for [p+i*8]. Where it is set, it wrote two instructions.
+	if (Bt(&cmp.non_ptr_vars_mask,regs[i]+regs[j]<<8+0xC000)) sharp++;
 	st=MStrPrint("CnF%d_%d",i,j);
 	if (f=HashFind(st,Fs->hash_table,HTT_FUN)) {
 	  found++;
@@ -39,7 +41,10 @@ U0 CnTest()
 	Free(st);
       }
   CfCheck("p[i]->b: register pairs",found,56);
+  CfCheck("p[i]->b: this run would show the old fault",sharp>0,TRUE);
   CfCheck("p[i]->b: values",wrong,0);
   CfCheck("p[i]->b: one instruction for every pair",adds,0);
+  if (adds && adds!=sharp)
+    CfCheck("p[i]->b: the pairs are the ones of the bits",adds,sharp);
 }
 CnTest;
