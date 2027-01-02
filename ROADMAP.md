@@ -19,7 +19,7 @@ First let the checks of build 17 that run now come to their end and put it on th
 | [ ] | **9c Logging** | Move the logs to their new folder (step 5), a crash on the MacBook, and what its table calls open. The slider is GUI | [LOGGING](docs/LOGGING.md#as-built) |
 | [ ] | **11a Calico C** | `&&` and `\|\|` as values, `reg R12 *p`, the small missing pieces | [CALICO-C](docs/CALICO-C.md) |
 | [ ] | **13 Accounts, login** | Login screen is built, off until there is an account. Left: Steve's answers 1, 2 and 6, guest, locking after 10 minutes | [PROTECTION](docs/PROTECTION.md) |
-| [ ] | **16a Walls for every program** | The usual terminal is in ring 3 already. Left: commands over SSH, the console and the prompt a program leaves, the start files in `C:/Home`, then ring 0 closed to applications | [STILL-RING-0](docs/ring3/STILL-RING-0.md) |
+| [ ] | **16a Walls for every program** | The usual terminal is in ring 3 already. Left: commands over SSH, the console and the prompt a program leaves, the start files in `C:/Home`, then ring 0 closed to applications: a program that needs it gets an error in plain words and doesn't start (note 76) | [STILL-RING-0](docs/ring3/STILL-RING-0.md) |
 | [ ] | **9a USB** | What is left after builds 7 to 17: hubs, the Mac's older ports | [items](docs/ROADMAP-ITEMS.md) |
 | [ ] | **10a Video** | Higher sizes everywhere, measure the speed. No chip drivers | [VIDEO](docs/VIDEO.md) |
 | [ ] | **15a IPv4 upgrade** | TCP, UDP and ARP are translated. Left: connect them to drivers and firewall, damaged-packet tests, broken-up packets, limits | [IPV4-UPGRADE](docs/IPV4-UPGRADE.md) |
