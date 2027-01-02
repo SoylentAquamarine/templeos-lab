@@ -13,6 +13,7 @@ FileWrite writes in the shell and is no command of the prompt.
   ends                      exit, then desktop (the menu comes again) and shutdown (the computer goes off)
 """
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -147,7 +148,9 @@ def test(image, case):
             if not vm.there("prompt", "C"):
                 return bad + ["no prompt after the restart"]
             vm.type("shutdown\n")
-            if not vm.until(lambda: vm.vm.poll() is not None, 60):
+            try:
+                vm.vm.wait(60)
+            except subprocess.TimeoutExpired:
                 vm.picture("shutdown")
                 bad.append("shutdown didn't switch off")
     finally:
