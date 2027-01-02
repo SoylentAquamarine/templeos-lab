@@ -46,6 +46,8 @@
 #define ACCTE_WRITE	14
 #define ACCTE_MEM	15
 #define ACCTE_FIRST	16
+#define ACCTE_COPY	17	//Done, but the copy is an old one and can't be deleted either
+#define ACCTE_FAILED	18
 
 class CAcct
 {
@@ -75,6 +77,8 @@ class CAcctWait	//Wrong tries since the start: a disk that can't be written does
 };
 
 U8 *acct_dir="::/etc";
+U8 *acct_mark="::/Accounts.TXT";	//Outside of etc: if all of that is lost, the computer still knows that it has accounts
+Bool acct_stale=FALSE;		//A copy is old. For the one who is at the files
 I64 acct_who=0,acct_who_level=ACCTL_USER;	//Who is logged in, 0: nobody. Only Who.HC and AcctChange set them
 CAcctWait acct_waits[ACCT_MAX];
 MemSet(acct_waits,0,sizeof(acct_waits));
@@ -100,9 +104,10 @@ public U8 *AcctErr(I64 err)
     case ACCTE_LAST:	return "One administrator must be left.";
     case ACCTE_FULL:	return "There is no room for more accounts.";
     case ACCTE_WHO:	return "There is no such account.";
-    case ACCTE_WRITE:	return "The list of accounts can't be written. Nothing was changed.";
+    case ACCTE_WRITE:	return "The list of accounts can't be written. Most likely nothing was changed.";
     case ACCTE_MEM:	return "There isn't enough memory to check a password.";
     case ACCTE_FIRST:	return "The first account must be an administrator.";
+    case ACCTE_COPY:	return "Done, but the second copy of the list can't be written. Is the disk all right?";
   }
   return "Something went wrong.";
 }
@@ -129,15 +134,24 @@ U0 AcctIn()
   acct_since=cnts.jiffies;
   acct_task_num=Fs->task_num;
   acct_break=BreakLock;
+  acct_stale=FALSE;
   acct_task=Fs;
+}
+
+Bool AcctMine()
+{//FALSE: it took so long that somebody else has taken over. Then nothing may be written any more
+  return acct_task==Fs && acct_task_num==Fs->task_num;
 }
 
 U0 AcctOut()
 {
-  Bool unlock=acct_break;
-  acct_task=NULL;
-  LBtr(&acct_lock,0);
-  if (unlock) BreakUnlock;
+  Bool unlock=TRUE;
+  if (AcctMine) {
+    unlock=acct_break;
+    acct_task=NULL;
+    LBtr(&acct_lock,0);
+  }
+  if (unlock) BreakUnlock;	//May throw: everything secret is wiped before this
 }
 
 //================================ Reading
@@ -191,16 +205,21 @@ Bool AcctHex(U8 **_st,U8 *dst,I64 n)
 {//The next word as n bytes
   U8 w[65];
   I64 i,k,v;
-  if (!AcctWord(_st,w,64) || StrLen(w)!=2*n) return FALSE;
-  for (i=0;i<2*n;i++) {
-    k=w[i];
-    if ('0'<=k<='9') v=k-'0';
-    else if ('A'<=k<='F') v=k-'A'+10;
-    else return FALSE;
-    if (i&1) dst[i>>1]=dst[i>>1]*16+v;
-    else dst[i>>1]=v;
+  Bool ok=FALSE;
+  if (AcctWord(_st,w,64) && StrLen(w)==2*n) {
+    ok=TRUE;
+    for (i=0;i<2*n;i++) {
+      k=w[i];
+      v=0;
+      if ('0'<=k<='9') v=k-'0';
+      else if ('A'<=k<='F') v=k-'A'+10;
+      else ok=FALSE;
+      if (i&1) dst[i>>1]=dst[i>>1]*16+v;
+      else dst[i>>1]=v;
+    }
   }
-  return TRUE;
+  MemSet(w,0,sizeof(w));
+  return ok;
 }
 
 Bool AcctMore(U8 *st,U8 *dst)
@@ -238,9 +257,27 @@ Bool AcctFolder()
   return res;
 }
 
+U8 *AcctByHand(U8 *b,I64 *_size)
+{//Did somebody write this with an editor, and say so? CalicOS's own leaves a byte 5 where the cursor was, others end
+//lines with \r\n, or not at all. The text without that, or NULL
+  U8 *res=CAlloc(*_size+2);
+  I64 i,n=0;
+  for (i=0;i<*_size;i++)
+    if (b[i]!=5 && b[i]!='\r') res[n++]=b[i];
+  while (n && (res[n-1]=='\n' || res[n-1]==' ')) n--;
+  res[n++]='\n';
+  res[n]=0;
+  if (n>13 && !StrCmp(res+n-13,"\nsum by-hand\n")) {
+    *_size=n;
+    return res;
+  }
+  AcctWipe(res,n);
+  return NULL;
+}
+
 U8 *AcctRead(U8 *name,I64 *_size)
 {//The text of a file without its last line, if that has the right checksum. NULL: there is none, or it is damaged
-  U8 *path=AcctPath(name),*b=NULL,*last,sum[32],hex[65];
+  U8 *path=AcctPath(name),*b=NULL,*last,*st,sum[32],hex[65];
   I64 size=0,i;
   CDirEntry de;
   Bool ok=FALSE;
@@ -255,6 +292,12 @@ U8 *AcctRead(U8 *name,I64 *_size)
   }
   Free(path);
   if (!b) return NULL;
+  i=size;
+  if (st=AcctByHand(b,&i)) {
+    AcctWipe(b,size);
+    b=st;
+    size=i;
+  }
   if (0<size<=ACCT_FILE_MAX && b[size-1]=='\n') {
     ok=TRUE;
     for (i=0;i<size;i++)
@@ -345,11 +388,11 @@ CAcctSecret *AcctSecret(CAccts *c,I64 num)
   return NULL;
 }
 
-I64 AcctAdmins(CAccts *c)
-{//Those who can do something
+I64 AcctAdmins(CAccts *c,Bool secret)
+{//Those who can do something. secret: and who have a password. While the list is read nobody knows that yet
   I64 i,res=0;
   for (i=0;i<c->num;i++)
-    if (c->a[i].level==ACCTL_ADMIN && c->a[i].on) res++;
+    if (c->a[i].level==ACCTL_ADMIN && c->a[i].on && (!secret || AcctSecret(c,c->a[i].num))) res++;
   return res;
 }
 
@@ -398,7 +441,7 @@ I64 AcctUsersRead(CAccts *c,U8 *name)
   }
   AcctWipe(b,size);
   if (res==ACCTS_NEWER) return res;
-  if (res!=ACCTS_OK || c->next<0 || c->auto<0 || !AcctAdmins(c)) return ACCTS_NONE;
+  if (res!=ACCTS_OK || c->next<0 || c->auto<0 || !AcctAdmins(c,FALSE)) return ACCTS_NONE;
   return ACCTS_OK;
 }
 
@@ -406,16 +449,19 @@ Bool AcctSecretLine(CAccts *c,U8 *st)
 {//secret 1 argon2id 19456 2 0 SALT HASH
   CAcctSecret s;
   U8 w[16];
+  Bool ok=FALSE;
   MemSet(&s,0,sizeof(CAcctSecret));
   s.num=AcctNum(&st,1,ACCT_NUM_MAX);
   if (s.num<0 || c->secrets==ACCT_MAX || AcctSecret(c,s.num) || !AcctWord(&st,w,15) || StrCmp(w,"argon2id")) return FALSE;
   s.mem=AcctNum(&st,A2_MEM_MIN,A2_MEM_MAX);
   s.rounds=AcctNum(&st,1,A2_ROUNDS_MAX);
   s.wrong=AcctNum(&st,0,ACCT_NUM_MAX);
-  if (s.mem<0 || s.rounds<0 || s.wrong<0 || !AcctHex(&st,s.salt,16) || !AcctHex(&st,s.hash,32) || !AcctMore(st,s.more)) return FALSE;
-  MemCpy(&c->s[c->secrets++],&s,sizeof(CAcctSecret));
+  if (s.mem>=0 && s.rounds>=0 && s.wrong>=0 && AcctHex(&st,s.salt,16) && AcctHex(&st,s.hash,32) && AcctMore(st,s.more)) {
+    MemCpy(&c->s[c->secrets++],&s,sizeof(CAcctSecret));
+    ok=TRUE;
+  }
   MemSet(&s,0,sizeof(CAcctSecret));
-  return TRUE;
+  return ok;
 }
 
 I64 AcctSecretsRead(CAccts *c,U8 *name)
@@ -449,16 +495,32 @@ Bool AcctSame(U8 *name,U8 *bak)
   return res;
 }
 
-CAccts *AcctLoad()
-{//Both files as they are now. AcctFree it
-  CAccts *c=CAlloc(sizeof(CAccts));
+Bool AcctMarked()
+{
+  Bool res=TRUE;	//As in AcctThere
+  try
+    res=FileFind(acct_mark,NULL,FUF_JUST_FILES);
+  catch
+    Fs->catch_except=TRUE;
+  return res;
+}
+
+U0 AcctLoad(CAccts *c)
+{//Both files as they are now, into an empty c
   I64 u,s,i;
+  CAcct *a;
   if (!AcctThere("users.txt") && !AcctThere("users.bak")) {
+    //No list. One secret alone, of number 1, is left when the power went while the first account was made: that is
+    //none. More than that, the mark, or no etc folder (the start makes one, Once.HC) says that a list was lost
     c->next=1;
-    //Secrets alone: the first account was never finished. But the start always makes the folder (Once.HC), so if that
-    //isn't there either, the drive can't be read
-    if (!AcctFolder) c->state=ACCTS_DAMAGED;
-    return c;
+    if (AcctSecretsRead(c,"secrets.txt")!=ACCTS_OK) AcctSecretsRead(c,"secrets.bak");
+    if (AcctMarked || !AcctFolder || c->secrets>1 || c->secrets && c->s[0].num>1) {
+      c->state=ACCTS_DAMAGED;
+      LogPut(LP_PERMISSION,LL_ERROR,"Accounts: the list and its copy are gone");
+    }
+    MemSet(c->s,0,sizeof(CAcctSecret)*ACCT_MAX);
+    c->secrets=0;
+    return;
   }
   u=AcctUsersRead(c,"users.txt");
   if (u==ACCTS_NONE) {
@@ -483,14 +545,15 @@ CAccts *AcctLoad()
     if (c->a[i].num>=c->next) c->next=c->a[i].num+1;
   for (i=0;i<c->secrets;i++)
     if (c->s[i].num>=c->next) c->next=c->s[i].num+1;
-  return c;
+  a=AcctByNum(c,c->auto);
+  if (!a || !a->on) c->auto=0;	//Never somebody else, and nobody who is switched off
 }
 
 public U0 AcctFree(CAccts *c)
 {
   if (c) {
     Free(c->users_more);
-    Free(c->secrets_more);
+    if (c->secrets_more) AcctWipe(c->secrets_more,StrLen(c->secrets_more));
     MemSet(c,0,sizeof(CAccts));
     Free(c);
   }
@@ -500,9 +563,11 @@ public U0 AcctFree(CAccts *c)
 
 Bool AcctPut1(U8 *name,U8 *st)
 {//FileWrite puts the new one beside the old one and then changes the name over, so a power cut leaves one of the two
-  U8 *path=AcctPath(name),*b=NULL;
+  U8 *path,*b=NULL;
   I64 size=0,n=StrLen(st);
   Bool res=FALSE;
+  if (!AcctMine || n>ACCT_FILE_MAX) return FALSE;	//A longer one would be refused when it is read
+  path=AcctPath(name);
   try {
     if (FileWrite(path,st,n) && FileFind(path,NULL,FUF_JUST_FILES)) b=FileRead(path,&size);	//Is it really there?
   } catch {
@@ -517,6 +582,31 @@ Bool AcctPut1(U8 *name,U8 *st)
   return res;
 }
 
+Bool AcctLose(U8 *name)
+{//Delete it. TRUE: it is gone
+  U8 *path=AcctPath(name);
+  Bool res=FALSE;
+  try {
+    Del(path,FALSE,FALSE,FALSE);
+    res=!FileFind(path);
+  } catch
+    Fs->catch_except=TRUE;
+  Free(path);
+  return res;
+}
+
+U0 AcctMarkPut()
+{
+  U8 *st="This computer has accounts: their list is in the folder etc. If this file is here and the\n"
+	"list is not, nobody can log in until the list is repaired from a CalicOS stick.\n";
+  if (AcctMarked) return;
+  try
+    FileWrite(acct_mark,st,StrLen(st));
+  catch
+    Fs->catch_except=TRUE;
+  if (!AcctMarked) LogPut(LP_PERMISSION,LL_WARNING,"Accounts: %s can't be written",acct_mark);
+}
+
 Bool AcctPut(U8 *name,U8 *bak,U8 *st)
 {//The file, and when that is safe its copy. Frees st
   U8 sum[32],hex[65],*all;
@@ -529,7 +619,10 @@ Bool AcctPut(U8 *name,U8 *bak,U8 *st)
   n=StrLen(all);
   res=AcctPut1(name,all);
   if (res) {
-    if (!AcctPut1(bak,all)) LogPut(LP_PERMISSION,LL_WARNING,"Accounts: %s can't be written",bak);
+    if (!AcctPut1(bak,all)) {//An old copy must not count later: it could bring an old password back
+      LogPut(LP_PERMISSION,LL_WARNING,"Accounts: %s can't be written",bak);
+      if (!AcctLose(bak)) acct_stale=TRUE;
+    }
   } else LogPut(LP_PERMISSION,LL_ERROR,"Accounts: %s can't be written",name);
   AcctWipe(all,n);
   return res;
@@ -581,6 +674,8 @@ Bool AcctSecretsPut(CAccts *c)
     st=AcctAppend(st,"\n");
   }
   if (c->secrets_more) st=AcctAppend(st,"%s",c->secrets_more);
+  MemSet(salt,0,sizeof(salt));
+  MemSet(hash,0,sizeof(hash));
   return AcctPut("secrets.txt","secrets.bak",st);
 }
 
@@ -615,6 +710,7 @@ Bool AcctSecretSet(CAccts *c,I64 num,U8 *pass)
   CAcctSecret *s=AcctSecret(c,num);
   I64 x;
   if (!s) {
+    if (c->secrets==ACCT_MAX) return FALSE;	//AcctTidy makes room before this
     s=&c->s[c->secrets++];
     MemSet(s,0,sizeof(CAcctSecret));
     s->num=num;
@@ -673,14 +769,31 @@ I64 AcctStateErr(CAccts *c)
   return ACCTE_DAMAGED;
 }
 
+I64 AcctEnd(CAccts *c,I64 res)
+{//The end of every function here, however it went
+  Bool stale=acct_stale;
+  AcctFree(c);
+  AcctOut;
+  if (res==ACCTE_OK && stale) return ACCTE_COPY;
+  return res;
+}
+
 public CAccts *AcctGet()
 {//The list, for a window to show: without the secrets. AcctFree it. state says if there is one
-  CAccts *c;
+  CAccts *c=CAlloc(sizeof(CAccts));
   AcctIn;
-  c=AcctLoad;
-  AcctOut;
+  try
+    AcctLoad(c);
+  catch {
+    Fs->catch_except=TRUE;
+    c->state=ACCTS_DAMAGED;
+    c->num=c->auto=0;
+  }
   MemSet(c->s,0,sizeof(CAcctSecret)*ACCT_MAX);
   c->secrets=0;
+  if (c->secrets_more) AcctWipe(c->secrets_more,StrLen(c->secrets_more));
+  c->secrets_more=NULL;
+  AcctOut;
   return c;
 }
 
@@ -692,19 +805,15 @@ public I64 AcctState()
   return res;
 }
 
-public I64 AcctCheck(U8 *name,U8 *pass,I64 *_num=NULL,I64 *_ms=NULL)
-{//Is this the person? ACCTE_OK, and who in *_num. With ACCTE_WAIT, how long in *_ms. About a quarter of a second on our ThinkStation
-  CAccts *c;
+I64 AcctCheck1(CAccts *c,U8 *name,U8 *pass,I64 *_num,I64 *_ms)
+{
   CAcct *a=NULL;
   CAcctSecret *s=NULL,none;
   CAcctWait *w;
   U8 hash[32];
   I64 i,x,wrong,left,res;
   Bool bad=FALSE;
-  if (_num) *_num=0;
-  if (_ms) *_ms=0;
-  AcctIn;
-  c=AcctLoad;
+  AcctLoad(c);
   res=AcctStateErr(c);
   if (res==ACCTE_OK) {
     a=AcctByName(c,name);
@@ -744,23 +853,33 @@ public I64 AcctCheck(U8 *name,U8 *pass,I64 *_num=NULL,I64 *_ms=NULL)
       MemSet(hash,0,32);
     }
   }
-  AcctFree(c);
-  AcctOut;
   return res;
 }
 
-public I64 AcctAdd(U8 *name,U8 *pass,I64 level=ACCTL_USER,I64 *_num=NULL)
+public I64 AcctCheck(U8 *name,U8 *pass,I64 *_num=NULL,I64 *_ms=NULL)
+{//Is this the person? ACCTE_OK, and who in *_num. With ACCTE_WAIT, how long in *_ms. About a quarter of a second on
+//our ThinkStation. The buffer with the password is the caller's, here and below: wipe it
+  CAccts *c=CAlloc(sizeof(CAccts));
+  I64 res=ACCTE_FAILED;
+  if (_num) *_num=0;
+  if (_ms) *_ms=0;
+  AcctIn;
+  try
+    res=AcctCheck1(c,name,pass,_num,_ms);
+  catch {
+    Fs->catch_except=TRUE;
+    if (_num) *_num=0;
+  }
+  AcctEnd(c,res);	//An old copy doesn't matter here
+  return res;
+}
+
+I64 AcctAdd1(CAccts *c,U8 *name,U8 *pass,I64 level,I64 *_num)
 {//A new person. The first one is an administrator, and from then on this computer has accounts.
 //First the secret, then the name: a power cut in between leaves a secret that belongs to nobody
-  CAccts *c;
   CAcct *a;
   I64 res;
-  if (_num) *_num=0;
-  if (!AcctNameOk(name)) return ACCTE_NAME;
-  if (!AcctPassOk(pass)) return ACCTE_PASS;
-  if (level!=ACCTL_ADMIN && level!=ACCTL_USER) return ACCTE_LEVEL;	//A guest needs more than a line: see the plan
-  AcctIn;
-  c=AcctLoad;
+  AcctLoad(c);
   res=AcctStateErr(c);
   if (res==ACCTE_NONE) {
     res=ACCTE_OK;
@@ -781,14 +900,30 @@ public I64 AcctAdd(U8 *name,U8 *pass,I64 level=ACCTL_USER,I64 *_num=NULL)
       if (!AcctSecretSet(c,a->num,pass)) res=ACCTE_MEM;
       else if (!AcctSecretsPut(c) || !AcctUsersPut(c)) res=ACCTE_WRITE;
       else {
+	AcctMarkPut;
 	if (_num) *_num=a->num;
 	LogPut(LP_PERMISSION,LL_NOTE,"Accounts: %s added, %s",a->name,AcctLevelName(level));
       }
     }
   }
-  AcctFree(c);
-  AcctOut;
   return res;
+}
+
+public I64 AcctAdd(U8 *name,U8 *pass,I64 level=ACCTL_USER,I64 *_num=NULL)
+{//A new person. See AcctAdd1
+  CAccts *c;
+  I64 res=ACCTE_FAILED;
+  if (_num) *_num=0;
+  if (!AcctNameOk(name)) return ACCTE_NAME;
+  if (!AcctPassOk(pass)) return ACCTE_PASS;
+  if (level!=ACCTL_ADMIN && level!=ACCTL_USER) return ACCTE_LEVEL;	//A guest needs more than a line: see the plan
+  c=CAlloc(sizeof(CAccts));
+  AcctIn;
+  try
+    res=AcctAdd1(c,name,pass,level,_num);
+  catch
+    Fs->catch_except=TRUE;
+  return AcctEnd(c,res);
 }
 
 #define ACCTC_NAME	0
@@ -797,13 +932,12 @@ public I64 AcctAdd(U8 *name,U8 *pass,I64 level=ACCTL_USER,I64 *_num=NULL)
 #define ACCTC_DEL	3
 #define ACCTC_AUTO	4
 #define ACCTC_PASS	5
-I64 AcctChange(I64 num,I64 what,I64 val,U8 *st)
+I64 AcctChange1(CAccts *c,I64 num,I64 what,I64 val,U8 *st)
 {//One change to one person
-  CAccts *c;
   CAcct *a,*b;
   I64 i,res;
-  AcctIn;
-  c=AcctLoad;
+  CAcctWait *w;
+  AcctLoad(c);
   res=AcctStateErr(c);
   if (res==ACCTE_OK) {
     a=AcctByNum(c,num);
@@ -833,13 +967,18 @@ I64 AcctChange(I64 num,I64 what,I64 val,U8 *st)
 	else c->auto=num;
 	break;
       case ACCTC_PASS:
+	AcctTidy(c);
 	if (!AcctSecretSet(c,num,st)) res=ACCTE_MEM;
 	break;
     }
     if (res==ACCTE_OK) {
-      if (!AcctAdmins(c)) res=ACCTE_LAST;
+      if (!AcctAdmins(c,TRUE)) res=ACCTE_LAST;
       else if (what==ACCTC_PASS) {
 	if (!AcctSecretsPut(c)) res=ACCTE_WRITE;
+	else {	//Who got a new one doesn't wait for the old one's mistakes
+	  w=AcctWaitOf(num);
+	  w->wrong=w->at=0;
+	}
       } else if (!AcctUsersPut(c)) res=ACCTE_WRITE;
       else if (what==ACCTC_DEL) {//First the name, then the secret: see AcctAdd
 	AcctTidy(c);
@@ -853,9 +992,19 @@ I64 AcctChange(I64 num,I64 what,I64 val,U8 *st)
     if (res==ACCTE_OK) LogPut(LP_PERMISSION,LL_NOTE,"Accounts: number %d, %s",num,
 	  LstSub(what,"new name\0level\0on or off\0removed\0logs in by itself\0new password\0"));
   }
-  AcctFree(c);
-  AcctOut;
   return res;
+}
+
+I64 AcctChange(I64 num,I64 what,I64 val,U8 *st)
+{
+  CAccts *c=CAlloc(sizeof(CAccts));
+  I64 res=ACCTE_FAILED;
+  AcctIn;
+  try
+    res=AcctChange1(c,num,what,val,st);
+  catch
+    Fs->catch_except=TRUE;
+  return AcctEnd(c,res);
 }
 
 public I64 AcctName(I64 num,U8 *name)
@@ -891,19 +1040,28 @@ public I64 AcctPass(I64 num,U8 *pass)
   return AcctChange(num,ACCTC_PASS,0,pass);
 }
 
-public I64 AcctMend()
-{//Write a damaged file anew from its copy, or the other way round. Nothing is written if both are as they should be
-  CAccts *c;
+I64 AcctMend1(CAccts *c)
+{
   I64 res;
-  AcctIn;
-  c=AcctLoad;
+  AcctLoad(c);
   res=AcctStateErr(c);
   if (res==ACCTE_OK) {
     if (c->mend_secrets && !AcctSecretsPut(c)) res=ACCTE_WRITE;
     if (c->mend_users && !AcctUsersPut(c)) res=ACCTE_WRITE;
+    AcctMarkPut;
   }
-  AcctFree(c);
-  AcctOut;
   return res;
+}
+
+public I64 AcctMend()
+{//Write a damaged file anew from its copy, or the other way round. Nothing is written if both are as they should be
+  CAccts *c=CAlloc(sizeof(CAccts));
+  I64 res=ACCTE_FAILED;
+  AcctIn;
+  try
+    res=AcctMend1(c);
+  catch
+    Fs->catch_except=TRUE;
+  return AcctEnd(c,res);
 }
 ;

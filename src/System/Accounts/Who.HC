@@ -198,8 +198,9 @@ public U0 AcctStart()
   res=AcctStateErr(c);
   if (res==ACCTE_OK) {
     LogPut(LP_PERMISSION,LL_DETAIL,"Accounts: %d people",c->num);
-    if (c->auto && (a=AcctByNum(c,c->auto)) && a->on) AcctIs(a,"by itself");
-  } else LogPut(LP_PERMISSION,LL_ERROR,"Accounts: %s",AcctErr(res));
+    if (a=AcctByNum(c,c->auto)) AcctIs(a,"by itself");
+  } else if (res==ACCTE_NONE) acct_on=FALSE;	//Only what an unfinished first account left
+  else LogPut(LP_PERMISSION,LL_ERROR,"Accounts: %s",AcctErr(res));
   AcctFree(c);
 }
 ;

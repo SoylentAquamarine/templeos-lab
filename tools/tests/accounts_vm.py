@@ -35,13 +35,17 @@ U0 Bring()
   Copy("C:/Home/AcA.HC","C:/System/Accounts/Argon2.HC");
   Copy("C:/Home/AcB.HC","C:/System/Accounts/Accounts.HC");
   Copy("C:/Home/AcC.HC","C:/System/Accounts/MakeAccounts.HC");
+  Copy("C:/Home/AcD.HC","C:/System/Accounts/Who.HC");
+  Copy("C:/Home/AcE.HC","C:/System/Accounts/Login.HC");
 }
 Bring;;	//Two: the next line is read before the one in front of it has run
 #include "C:/System/Accounts/MakeAccounts"
 DirMk("C:/Home/AcT");
 acct_dir="C:/Home/AcT";
+acct_mark="C:/Home/AcT/Mark.TXT";
 '''
 UNIT = LOAD + r'''
+#define HASH_X "9B43798FF6124B0C784902409FC8BA1D1E0026649D88FF77175C81959A111CA4"
 U0 Vector(U8 *pass,I64 mem,I64 rounds,I64 size,U8 *want)
 {
   U8 salt[16],out[128],hex[257];
@@ -136,6 +140,91 @@ U0 DiskErrors()
   Check(!acct_lock && !acct_task,"the lock is open");
   DskCacheInvalidate(dv);
   Is(AcctCheck("Steve","correct horse"),ACCTE_OK,"the old password still counts");
+}
+U0 Fresh(U8 *dir)
+{//An empty folder of its own
+  acct_dir=dir;
+  DirMk(dir);
+  acct_mark=MStrPrint("%s/Mark.TXT",dir);
+}
+U8 *FilesAs(U8 *name) {return MStrPrint("%s/%s",acct_dir,name);}
+U0 PutAs(U8 *name,U8 *st) {FileWrite(FilesAs(name),st,StrLen(st));}
+U0 LoseAs(U8 *name) {Del(FilesAs(name),FALSE,FALSE,FALSE);}
+U8 *OneSecret(I64 num)
+{
+  return MStrPrint("secret %d argon2id 8 1 0 000102030405060708090A0B0C0D0E0F "
+	HASH_X "\n",num);
+}
+U0 Review()
+{//What the security review of 2 January 2027 found
+  I64 i,ms,old=HashFind("AcctCheck",Fs->hash_table,HTT_FUN);
+  U8 *st,*s2,*b;
+  Say("found in the review");
+  ExePutS("#include \"C:/System/Accounts/MakeAccounts\";");
+  Check(HashFind("AcctCheck",Fs->hash_table,HTT_FUN)==old,"3: taken in twice, there is still one copy");
+
+  Fresh("C:/Home/AcR1");
+  Is(AcctAdd("Steve","one",ACCTL_ADMIN),ACCTE_OK,"1: an account");
+  LoseAs("users.txt");
+  LoseAs("users.bak");
+  Check(AcctState==ACCTS_DAMAGED,"its list and the copy are lost: damaged");
+  Is(AcctAdd("Evil","x",ACCTL_ADMIN),ACCTE_DAMAGED,"nobody begins anew");
+  LoseAs("secrets.txt");
+  LoseAs("secrets.bak");
+  Check(AcctState==ACCTS_DAMAGED,"all four lost: the mark still says so");
+  LoseAs("Mark.TXT");
+  Check(AcctState==ACCTS_NONE,"without the mark there are none");
+  PutAs("secrets.txt",MStrPrint("CalicOS secrets 1\n%ssum by-hand\n",OneSecret(1)));
+  Check(AcctState==ACCTS_NONE,"one secret alone: an unfinished first account");
+  PutAs("secrets.txt",MStrPrint("CalicOS secrets 1\n%ssum by-hand\n",OneSecret(2)));
+  Check(AcctState==ACCTS_DAMAGED,"a secret of number 2 alone: a list was lost");
+
+  Fresh("C:/Home/AcR2");
+  AcctAdd("Steve","one",ACCTL_ADMIN);
+  LoseAs("secrets.bak");
+  DirMk(FilesAs("secrets.bak"));
+  Is(AcctPass(1,"two"),ACCTE_COPY,"2: the copy can't be written or deleted: it is said");
+  Is(AcctCheck("Steve","two"),ACCTE_OK,"and the new password counts");
+
+  Fresh("C:/Home/AcR4");
+  PutAs("users.txt","CalicOS users 1\nnext 90\nauto 2\nuser 1 administrator on A A\nuser 2 user off B B\nuser 3 administrator on C C\nsum by-hand\n");
+  st=StrNew("CalicOS secrets 1\n");
+  for (i=0;i<32;i++) {
+    if (!i) s2=MStrPrint("%s%s",st,OneSecret(1));
+    else s2=MStrPrint("%s%s",st,OneSecret(40+i));
+    Free(st);
+    st=s2;
+  }
+  PutAs("secrets.txt",MStrPrint("%ssum by-hand\n",st));
+  Is(AcctCheck("A","x"),ACCTE_OK,"4: 32 secrets, and somebody without one");
+  Is(AcctDel(1),ACCTE_LAST,"6: an administrator without a password isn't one who is left");
+  Is(AcctPass(3,"three"),ACCTE_OK,"4: a password for who had none");
+  Is(AcctCheck("C","three"),ACCTE_OK,"is right");
+  Is(AcctDel(1),ACCTE_OK,"6: now the first can go");
+  b=AcctGet;
+  Check(!b(CAccts *)->auto,"14: nobody who is switched off logs in by itself");
+  AcctFree(b);
+
+  for (i=0;i<6;i++) AcctCheck("C","no");
+  Is(AcctCheck("C","three",,&ms),ACCTE_WAIT,"5: a wait");
+  Is(AcctPass(3,"four"),ACCTE_OK,"a new password");
+  Is(AcctCheck("C","four"),ACCTE_OK,"ends it");
+
+  PutAs("users.txt","CalicOS users 1\r\nnext 90\r\nauto 0\r\nuser 3 administrator on \x05Cleo C\r\nsum by-hand");
+  Is(AcctCheck("Cleo","four"),ACCTE_OK,"7: saved by an editor, with its cursor, \\r and no end of the last line");
+
+  Check(!AcctPut1("users.txt","x"),"9: nobody writes who hasn't got the lock");
+  Is(AcctCheck("Cleo","four"),ACCTE_OK,"nothing was written");
+
+  st=CAlloc(70000);
+  StrCpy(st,"CalicOS users 1\nnext 90\nauto 0\nuser 3 administrator on C C\n");
+  while (StrLen(st)<65420) CatPrint(st,"color blueblueblueblueblueblueblueblueblue\n");
+  CatPrint(st,"sum by-hand\n");
+  PutAs("users.txt",st);
+  Is(AcctCheck("C","four"),ACCTE_OK,"11: a list that is nearly too long");
+  Is(AcctAdd("Dora","d"),ACCTE_WRITE,"one more line doesn't fit");
+  Is(AcctCheck("C","four"),ACCTE_OK,"and everybody else still gets in");
+  Check(!acct_lock && !acct_task,"the lock is open");
 }
 U0 Limits()
 {
@@ -314,14 +403,17 @@ VECTORS
   DirMk("C:/Home/AcT2");
   DirMk("C:/Home/AcT2/secrets.txt");	//A folder is in the way
   acct_dir="C:/Home/AcT2";
+  acct_mark="C:/Home/AcT2/Mark.TXT";
   Is(AcctAdd("Steve","x",ACCTL_ADMIN),ACCTE_WRITE,"says so");
   Check(AcctState==ACCTS_NONE,"and there is no half account");
   acct_dir="Q:/etc";
   Check(AcctState==ACCTS_DAMAGED,"a disk that can't be read: damaged, not without accounts");
   Is(AcctAdd("Steve","x",ACCTL_ADMIN),ACCTE_DAMAGED,"and nobody begins anew there");
   acct_dir="C:/Home/AcT";
+  acct_mark="C:/Home/AcT/Mark.TXT";
   Check(!acct_lock && !acct_task,"the lock is open");
   DiskErrors;
+  Review;
 }
 '''
 CUT = LOAD + r'''
@@ -341,7 +433,8 @@ Mark("C:/Logs/BINTEND.TXT");
 def sources():
     d = ROOT / "src/System/Accounts"
     return {"Home/AcA.HC": (d / "Argon2.HC").read_bytes(), "Home/AcB.HC": (d / "Accounts.HC").read_bytes(),
-            "Home/AcC.HC": (d / "MakeAccounts.HC").read_bytes()}
+            "Home/AcC.HC": (d / "MakeAccounts.HC").read_bytes(), "Home/AcD.HC": (d / "Who.HC").read_bytes(),
+            "Home/AcE.HC": (d / "Login.HC").read_bytes()}
 
 
 def read(c, name):

@@ -44,7 +44,7 @@ Bool OnceAccounts()
 {
   Bool res=TRUE;	//A disk error isn't the same as no accounts
   try
-    res=FileFind("::/etc/users.txt") || FileFind("::/etc/users.bak");
+    res=FileFind("::/Accounts.TXT") || FileFind("::/etc/users.txt") || FileFind("::/etc/users.bak") || FileFind("::/etc/secrets.txt");
   catch
     Fs->catch_except=TRUE;
   return res;

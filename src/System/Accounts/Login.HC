@@ -23,7 +23,7 @@ public U0 AcctLogin()
 {//Returns when somebody is logged in. What runs without a person (network, SSH, logs) goes on meanwhile
   I64 i,num;
   CTask *t;
-  if (acct_who) {	//By itself
+  if (acct_who || !acct_on) {	//By itself, or there are none
     sys_key_hold=0;
     return;
   }
