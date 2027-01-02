@@ -348,6 +348,8 @@ Bool R3MenuList(U8 **_st,CMenuEntry **_list,I64 deep)
       e->msg_code=val[0];
       e->arg1=val[1];
       e->arg2=val[2];
+      if (e->msg_code==MSG_KEY_DOWN || e->msg_code==MSG_KEY_DOWN_UP || e->msg_code==MSG_KEY_UP)
+	e->arg2&=~SCF_PRINTED;	//Whoever clicks it is a person
     }
   }
 }

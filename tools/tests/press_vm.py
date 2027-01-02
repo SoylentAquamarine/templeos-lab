@@ -328,7 +328,7 @@ def main():
     check("In and InStr type what ring 0 prints", {"1", "2", "3"} <= typed, str(typed))
     check("and not what a program prints", not typed & {"50", "51"} and bool(get("::/Home/Ring3/Files/Press2/ran.TXT")), str(typed))
     check("a real menu is one, with its numbers", bool(show("real", "GOOD") and show("all", "GOOD")))
-    got = [get("::/Home/Ring3/Files/Own/ran.TXT"), get("::/Home/OUT/typed60.TXT")]
+    got = [get("::/Home/Ring3/Files/Home-Own/ran.TXT"), get("::/Home/OUT/typed60.TXT")]
     check("a file's name that the system repeats runs nothing in ring 0", got == ["x", ""], str(got))
     keys = {(x[1], x[2]) for x in parts.get("keys", []) if x[0] == "PRESSED"}
     missing = [(k, c) for k in range(16) for c in range(2) if (str(k), str(c)) not in keys]
