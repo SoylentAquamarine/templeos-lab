@@ -182,7 +182,7 @@ BS_TARGET: DU16 0;
 BS_LEFT_BAD: DU8 0;
 BS_LONE: DU8 0; //Copies of the record that can't be read
 BS_STOP_MSG:
-	DU8	"\n\r\n\rCalicOS can't start: system B is damaged and A isn't whole.\n\rRestart and choose 3 for safe mode.\n\r",0;
+	DU8	"\n\r\n\rCalicOS can't start: system B is damaged and A isn't whole.\n\rRestart with 3, if it is there, or from a stick.\n\r",0;
 
 // AX relative sector, DI buffer. EDD can change the transfer count.
 // BIOS has no portable cache flush. Never retry or assume a failed write stuck.
