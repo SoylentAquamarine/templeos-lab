@@ -1122,11 +1122,15 @@ public class CHashGlblVar:CHashSrcSym
 #define DOCEf_DFT_RAW_TYPE	61
 #define DOCEf_FLAGS_NUM		62
 
+#define PIC_BAD		-1	//Its data is no whole picture, or it would take too long: gr.empty_sprite instead
+#define PIC_CUT		-2	//The file ends before its data does
+
 public class CDocBin
 {
   CDocBin *next,*last;
   I32	tmp_use_cnt,renum_num;
   U8	*tag;
+  I64	pic;		//Only in memory. What DocBinPic found: PIC_BAD, 0 not looked at yet, or what one drawing costs
   U0	start;
   U32	num,flags,size,use_cnt;
   U0	end;

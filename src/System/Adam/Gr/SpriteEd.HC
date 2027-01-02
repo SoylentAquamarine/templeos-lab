@@ -57,6 +57,7 @@ U0 SpriteEdUpdate(CDoc *doc,CDocEntry *doc_ce,CSprite *head)
   Free(tmpb->data);
   tmpb->data=SpriteQue2Sprite(head,&size);
   tmpb->size=size;
+  tmpb->pic=0;
   if (unlock)
     DocUnlock(doc);
 }
@@ -685,7 +686,7 @@ I64 SpriteEd(CDoc *doc,CDocEntry *doc_ce,I64 x,I64 y,
 	  unlock=DocLock(sys_clip_doc);
 	  doc_e2=sys_clip_doc->head.next;
 	  while (doc_e2!=sys_clip_doc) {
-	    if (doc_e2->type_u8==DOCT_SPRITE) {
+	    if (doc_e2->type_u8==DOCT_SPRITE && doc_e2->bin_data && DocBinPic(doc_e2->bin_data)>0) {
 	      head2=Sprite2SpriteQue(doc_e2->bin_data->data);
 	      if (head2->next!=head2) {
 		tmpg=head2->next;

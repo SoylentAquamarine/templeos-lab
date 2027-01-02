@@ -327,6 +327,11 @@ I64 WinMgrSleep(Bool flush_msgs=FALSE)
       Free(music.cur_song);
       music.cur_song=NULL;
     }
+    if (music.song_new && music.cur_song_task) {
+      Kill(music.cur_song_task);
+      music.cur_song_task=NULL;
+    }
+    music.song_new=FALSE;
     if (music.cur_song) {
       if (!music.cur_song_task)
 	music.cur_song_task=Spawn(&CurSongTask,NULL,"Song");
