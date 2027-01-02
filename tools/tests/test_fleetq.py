@@ -15,7 +15,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from tests.test_fleet import FAKE_SSH, HOLD  # noqa: E402
+from tests.test_fleet import FAKE_SSH, HOLD, PATIENCE  # noqa: E402
 import fleet  # noqa: E402
 
 # What the stuck build leaves running: times of this process's own, so that no other run of these tests looks the same
@@ -94,7 +94,7 @@ class Queue(unittest.TestCase):
         for p in self.started:
             if p.poll() is None:
                 p.kill()
-            p.communicate(timeout=30)
+            p.communicate(timeout=PATIENCE)
         for f in [*self.t.glob("home/queue/*/steps/*.pid"), *self.t.glob("home/standing/run/*.pid")]:
             try:
                 os.kill(json.loads(f.read_text())["step"], signal.SIGTERM)
@@ -122,7 +122,7 @@ class Queue(unittest.TestCase):
 
     def fleet(self, *a, ok=True, **env):
         p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), *a], env=dict(self.env, **env),
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=PATIENCE)
         if ok:
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         return p.stdout + p.stderr
@@ -150,7 +150,7 @@ class Queue(unittest.TestCase):
                                   for e in fleet.sheet_entries(sheet)))
         return p
 
-    def wait_for(self, what, seconds=60):
+    def wait_for(self, what, seconds=PATIENCE):
         end = time.time() + seconds
         while not what():
             self.assertLess(time.time(), end, "waited too long:\n" + self.fleet("queue", "--all") + self.news())
@@ -253,7 +253,7 @@ class Queue(unittest.TestCase):
     def test_a_computer_that_does_nothing_while_tests_wait(self):
         self.hosts(1, 1)
         (self.t / "fake/box/down").touch()
-        self.occupy("run", 120)
+        self.occupy("run", PATIENCE)
         (self.t / "sheet/places").write_text("1\n")
         self.fleet("add", "a", str(self.repo), "--tests", f"t:{self.mark()}")
         self.serve(FLEET_IDLE="1")
@@ -284,7 +284,7 @@ class Queue(unittest.TestCase):
         self.fleet("add", "a", str(self.repo), "--tests", f"t:{self.mark()}")
         (self.t / "sched-short").write_text("")
         s = self.serve(FLEET_MINDISK="999999999", FLEET_POLL="0.05")
-        self.wait_for(lambda: "stuck: no computer can run it" in self.news(), 90)
+        self.wait_for(lambda: "stuck: no computer can run it" in self.news())
         self.assertEqual(list(self.t.glob("home/done/*")), [])
 
     def test_broken_build(self):
@@ -313,7 +313,7 @@ class Queue(unittest.TestCase):
         self.assertEqual(again.count("It stood at"), 1, again)                   # the turn is free
 
     def test_build_goes_where_no_build_runs(self):
-        self.occupy("build", 120)
+        self.occupy("build", PATIENCE)
         out = self.fleet("build", str(self.repo))
         self.assertIn("built on box", out)
         rev = self.git("rev-parse", "--short", "HEAD")
@@ -351,7 +351,7 @@ class Queue(unittest.TestCase):
         t = time.time()
         self.fleet("add", "core", str(self.repo), "--tests", f"t:{self.mark()}")
         self.assertIn("PASSED", self.done()[0])
-        self.assertLess(time.time() - t, 30)
+        self.assertLess(time.time() - t, 55)          # a standing test sleeps 60 s
         self.assertNotIn("FAILED standing", self.news())
         self.fleet("standing", "off")
 

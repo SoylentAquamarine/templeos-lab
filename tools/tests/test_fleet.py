@@ -41,9 +41,12 @@ while p.poll() is None:
 sys.exit(p.returncode if p.returncode >= 0 else 255)
 '''
 
+# How long a test waits before it calls something hung. Far more than it takes, also on a computer that is very busy
+PATIENCE = 300
+
 # Somebody's command that holds a place until $0 says so: $1 is a file that must appear, or a sheet on which someone
 # must be waiting. A fixed time would be too short on a loaded computer and too long on a free one
-HOLD = ('n=0; until [ -f "$1" ] || grep -qs "^[^|]*|waiting|[^|]*|[^|]*|run" "$1"/sheet/[0-9]* || [ $n -ge 2400 ]; '
+HOLD = ('n=0; until [ -f "$1" ] || grep -qs "^[^|]*|waiting|[^|]*|[^|]*|run" "$1"/sheet/[0-9]* || [ $n -ge 6000 ]; '
         'do sleep 0.05; n=$((n+1)); done')
 
 # The "test" of the made-up worktree: IMAGE [sleep=S] [fail-on=NAME] [vanish=NAME] [result] [say=WORD]
@@ -92,7 +95,7 @@ class Made(unittest.TestCase):
         for p in self.started:
             if p.poll() is None:
                 p.terminate()
-            p.communicate(timeout=30)
+            p.communicate(timeout=PATIENCE)
         self.tmp.cleanup()
 
     def hosts(self, **others):
@@ -108,7 +111,7 @@ class Made(unittest.TestCase):
         return p
 
     def end(self, p):
-        out, err = p.communicate(timeout=120)
+        out, err = p.communicate(timeout=PATIENCE)
         return p.returncode, out, err
 
     def run_(self, *a, **k):
@@ -127,7 +130,7 @@ class Made(unittest.TestCase):
         p.communicate = lambda timeout=None: p.wait(timeout)
         return p
 
-    def wait_for(self, what, seconds=60):
+    def wait_for(self, what, seconds=PATIENCE):
         end = time.time() + seconds
         while not what():
             self.assertLess(time.time(), end, "waited too long")
@@ -141,9 +144,9 @@ class Made(unittest.TestCase):
     def test_unit_tests_take_no_place(self):
         (self.t / "work/tools/tests").mkdir()
         (self.t / "work/tools/tests/units.py").write_text("import sys\nprint('ran', sys.argv[1])\nsys.exit(3)\n")
-        self.occupy(120)
+        self.occupy(PATIENCE)
         p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", str(self.t / "work"), "build/i.raw",
-                            "tools/tests/units.py"], env=self.env, capture_output=True, text=True, timeout=60)
+                            "tools/tests/units.py"], env=self.env, capture_output=True, text=True, timeout=PATIENCE)
         self.assertEqual((p.returncode, p.stdout), (3, "ran build/i.raw\n"), p.stderr)
         self.assertEqual(gate.judge(p.returncode, p.stdout + p.stderr)[0], "here")
 
@@ -153,7 +156,7 @@ class Made(unittest.TestCase):
         self.assertEqual(list(self.t.glob("fake/box/calicos/w/*")), [])    # nothing copied there
 
     def test_other_computer_when_here_is_full(self):
-        self.occupy(120)
+        self.occupy(PATIENCE)
         r, out, err = self.run_("say=a b'c")
         self.assertEqual((r, out), (0, "running on box\npassed on box\n"), err)
         self.assertIn("done: exit 0 on box", err)
@@ -178,7 +181,7 @@ class Made(unittest.TestCase):
 
     def test_repeated_elsewhere_while_all_holds_this_computer(self):
         self.hosts(box=1, other=1)
-        p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", "120"], env=dict(self.env, VMSLOT_TRIAL="1"))
+        p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", str(PATIENCE)], env=dict(self.env, VMSLOT_TRIAL="1"))
         self.started.append(p)
         self.wait_for(lambda: any(e["state"] == "all" for e in fleet.sheet_entries(self.t / "sheet")))
         p.communicate = lambda timeout=None: p.wait(timeout)
@@ -216,7 +219,7 @@ class Made(unittest.TestCase):
         self.occupy()
         p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", str(self.t / "work"),
                             "build/i.raw", "big.py"], env=dict(self.env, FLEET_FETCH_MAX="2"), capture_output=True,
-                           text=True, timeout=60)
+                           text=True, timeout=PATIENCE)
         self.assertIn("left/big not brought back", p.stdout + p.stderr)
         back = self.t / "work/build/left.on-box"
         self.assertEqual(sorted(f.name for f in back.iterdir()), ["log"])
@@ -236,7 +239,7 @@ class Made(unittest.TestCase):
         p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", str(self.t / "work"),
                             "build/i.raw", "tools/w.py", *a],
                            env=dict(self.env, FLEET_RAMKEEP="1", FLEET_RAMFIRST="1", FLEET_MEASURE="0.2", **env), capture_output=True,
-                           text=True, timeout=60)
+                           text=True, timeout=PATIENCE)
         self.assertEqual(list((self.t / "ram").glob("jobs/*")), [], p.stderr)
         self.assertEqual(list((self.t / "ram").glob("reserved/*")), [])
         self.assertEqual(list((self.t / "home/work").iterdir()), [])
@@ -279,7 +282,7 @@ class Made(unittest.TestCase):
 
     def test_failing_on_both_computers_ends_there(self):
         self.hosts(box=1, other=1)
-        p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", "120"], env=dict(self.env, VMSLOT_TRIAL="1"))
+        p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", str(PATIENCE)], env=dict(self.env, VMSLOT_TRIAL="1"))
         self.started.append(p)
         self.wait_for(lambda: any(e["state"] == "all" for e in fleet.sheet_entries(self.t / "sheet")))
         p.communicate = lambda timeout=None: p.wait(timeout)
@@ -315,7 +318,7 @@ class Made(unittest.TestCase):
         self.assertIn("box is short of room", err)
 
     def test_waiting_job_moves_to_a_place_that_frees(self):
-        self.occupy(120)
+        self.occupy(PATIENCE)
         (self.t / "fake/box/.vmslots").mkdir()
         (self.t / "fake/box/.vmslots/places").write_text("1\n")
         theirs = self.occupy(3, self.t / "fake/box/.vmslots")
@@ -335,7 +338,7 @@ class Made(unittest.TestCase):
         (self.t / "fake/box/.vmslots").mkdir()
         (self.t / "fake/box/.vmslots/places").write_text("1\n")
         self.occupy(until=self.t / "go")
-        self.occupy(120, self.t / "fake/box/.vmslots")
+        self.occupy(PATIENCE, self.t / "fake/box/.vmslots")
         self.occupy_waiting()                                             # here has the longer queue
         a = self.start()
         self.wait_for(lambda: any(e["state"] == "waiting" for e in
@@ -348,7 +351,7 @@ class Made(unittest.TestCase):
     def test_switched_on_while_queued(self):
         on = [sys.executable, str(TOOLS / "fleet.py")]
         subprocess.run([*on, "off", "box"], env=self.env, check=True)
-        self.occupy(120)
+        self.occupy(PATIENCE)
         a = self.start()
         self.wait_for(lambda: any(e["state"] == "waiting" for e in fleet.sheet_entries(self.t / "sheet")))
         subprocess.run([*on, "on", "box"], env=self.env, check=True)
@@ -363,7 +366,7 @@ class Made(unittest.TestCase):
         fake = self.t / "bin/systemd-run"                                 # says its limits, then runs the command
         fake.write_text('#!/bin/bash\necho "limits $*" >&2\nwhile [ "$1" != nice ] && [ "$1" != bash ]; do shift; done\nexec "$@"\n')
         fake.chmod(0o755)
-        self.occupy(120)
+        self.occupy(PATIENCE)
         r, out, err = self.run_(PATH=f"{self.t / 'bin'}:{os.environ['PATH']}")
         self.assertEqual((r, "passed on box" in out, "MemoryMax=321M" in err), (0, True, True), err)
 
@@ -386,7 +389,7 @@ class Made(unittest.TestCase):
         self.assertIn("passed on here", out)
 
     def test_ended_caller_ends_the_test_there(self):
-        self.occupy(120)
+        self.occupy(PATIENCE)
         a = self.start("sleep=30")
         self.wait_for(self.box_runs)
         a.terminate()
@@ -396,7 +399,7 @@ class Made(unittest.TestCase):
         self.assertEqual(list((self.t / "home/jobs").glob("*.json")), [])
 
     def test_killed_caller_ends_the_test_there(self):
-        self.occupy(120)
+        self.occupy(PATIENCE)
         a = self.start("sleep=30")
         self.wait_for(self.box_runs)
         a.kill()
@@ -425,7 +428,7 @@ class Made(unittest.TestCase):
             self.assertEqual(p.returncode, 1)
 
     def test_list_log_report(self):
-        self.occupy(120)
+        self.occupy(PATIENCE)
         def fl(*a):
             return subprocess.run([sys.executable, str(TOOLS / "fleet.py"), *a], env=self.env, capture_output=True,
                                   text=True, check=True).stdout
@@ -566,7 +569,7 @@ class Gate(unittest.TestCase):
 
     def gate(self, tests, *a):
         p = subprocess.run([sys.executable, "-B", str(TOOLS / "gate.py"), str(self.repo), "--tests", tests, *a],
-                           env=self.env, capture_output=True, text=True, timeout=120)
+                           env=self.env, capture_output=True, text=True, timeout=PATIENCE)
         return p.returncode, p.stdout + p.stderr
 
     def test_ready(self):
