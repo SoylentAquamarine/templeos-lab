@@ -271,16 +271,16 @@ U0 SetClockOpen(I64)
 {
   CDoc *doc;
   I64 choice,tz;
-  U8 st[16];
+  U8 st[16],*keeps;
   do {
     tz=SetNum("time_zone",-300,-720,840);
-    doc=SetMenu("Date and time","%D  %T\n\nThis sets the computer's own clock.\n"
-	  "Time zone %s, summer time %Z.\n",Now,Now,SetTzSt(st,tz),
-	  SetNum("summer_time",1,0,1),"ST_OFF_ON");
     if (SetNum("clock_utc",0,0,1))
-      DocPrint(doc,"The clock keeps world time (UTC), as Linux on\nthe same computer expects.\n");
+      keeps="It keeps world time (UTC), as Linux on the same\ncomputer expects.";
     else
-      DocPrint(doc,"The clock keeps local time. If Linux on the same\ncomputer shows a wrong time, change that here.\n");
+      keeps="It keeps local time. If Linux on the same\ncomputer shows a wrong time, change that here.";
+    doc=SetMenu("Date and time","%D  %T\n\nThis sets the computer's own clock.\n%s\n\n"
+	  "Time zone %s, summer time %Z.\n",Now,Now,keeps,SetTzSt(st,tz),
+	  SetNum("summer_time",1,0,1),"ST_OFF_ON");
     if (set_clock_net)
       DocPrint(doc,"$$MU,\"Set from the network now\",LE=7$$\n");
     DocPrint(doc,"$$MU,\"One hour later\",LE=1$$\n$$MU,\"One hour earlier\",LE=2$$\n"

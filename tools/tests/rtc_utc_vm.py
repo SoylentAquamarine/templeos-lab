@@ -54,6 +54,11 @@ Bool RtAsk(I64,I64 *_unix)
   *_unix=NETUTC;
   return TRUE;
 }
+U0 RtEnd(I64)
+{//When the window is there, for the picture
+  Sleep(4000);
+  FileWrite("::/Home/StOut.TXT",rt_out,StrLen(rt_out));
+}
 U0 RtMain()
 {
   CDateStruct ds;
@@ -62,6 +67,8 @@ U0 RtMain()
   Bool keep_up;
   U8 *f;
   rt_out=StrNew("");
+  for (i=0;i<90 && !FileFind("::/Logs/System.log");i++) Sleep(1000);	//Its first line must come before the clock is changed
+  Sleep(7000);
   RtShow("start");
   if (clock_utc) {
     MemSet(&ds,0,sizeof(CDateStruct));
@@ -95,9 +102,8 @@ U0 RtMain()
     RtShow("net");
   }
   RtSay("END");
-  Sleep(7000);	//The log is written every few seconds
-  FileWrite("::/Home/StOut.TXT",rt_out,StrLen(rt_out));
-  SetClockOpen(0);
+  Spawn(&RtEnd,NULL,"RtEnd");
+  User("SetClockOpen(0);\n");
 }
 RtMain;
 '''

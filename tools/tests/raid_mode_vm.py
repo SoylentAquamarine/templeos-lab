@@ -6,10 +6,13 @@ one: in AhciIs (Kernel/BlkDev/DskAhci.HC) set cls to 0x010400 for the id 0x29228
     python3 -B tools/tests/raid_mode_vm.py PRETENDIMAGE [nolink]
 nolink: the kernel was also built with
     if ((r(I64)&0xFFF)>=0x180 && !(r[11]&0xF00)) return 0;
-as the first line of AhciLink: like a controller whose firmware woke only the disk that it started from. On the HP 17
+as the first line of AhciLink, and in AhciHba, before AhciLinks is called, with
+    for (i=1;i<6;i++) *(abar+0x12C+i*0x80)(U32 *)=0;
+That is a controller whose firmware woke only the disk that it started from. On the HP 17
 laptop CalicOS saw no link at the second disk (2 January 2027). The kernel must wake it.
 """
 import hashlib
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -18,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.tests import slot_vm as sv, storage_vm as st  # noqa: E402
 
 PROGRAM = r'''
+U8 rm_line[100];
 U0 RmMain()	//A kernel variable without a declaration is its address
 {
   U8 *s=MStrPrint("disks %d\n",*ahci_cnt(I64 *)),*t,*name;
@@ -28,6 +32,11 @@ U0 RmMain()	//A kernel variable without a declaration is its address
       t=MStrPrint("%smark %c\n",s,i); Free(s); s=t;
     }
     Free(name);
+  }
+  if (name=StrFind("AHCI ports ",*(boot_screen(I64 *)+2))) {	//What the start-up said about sleeping ports
+    for (i=0;name[i] && name[i]!='\n' && i<99;i++) rm_line[i]=name[i];
+    rm_line[i]=0;
+    t=MStrPrint("%s%s\n",s,rm_line); Free(s); s=t;
   }
   t=MStrPrint("%sEND\n",s); Free(s);
   FileWrite("::/Home/StOut.TXT",t,StrLen(t));
@@ -56,11 +65,16 @@ def run(image, member):
 
 def main():
     image, bad = Path(sys.argv[1]).resolve(), 0
+    nolink = "nolink" in sys.argv[2:]
     for member in (False, True):
         lines, same = run(image, member)
         marks = [x for x in lines if x.startswith("mark")]
         ok = "END" in lines and (not marks and "disks 1" in lines and same if member else
                                  len(marks) == 1 and "disks 2" in lines)
+        woke = [x for x in lines if x.startswith("AHCI ports")]
+        if nolink:
+            m = re.search(r"without a link ([0-9A-F]+), with one after a reset ([0-9A-F]+)", " ".join(woke))
+            ok = ok and m and int(m[1], 16) & 2 and m[2] == "2"
         bad += not ok
         print("ok  " if ok else "FAIL", "a disk of an array is left alone" if member else "a plain disk is mounted", lines,
               "" if not member else "unchanged" if same else "CHANGED", flush=True)
