@@ -162,29 +162,6 @@ I64 ClockUTC(I64 mins)
   return t;
 }
 
-I64 ClockNum(U8 *txt,U8 *name,I64 dft,I64 lo,I64 hi)
-{
-  U8 *s=StrFind(name,txt);
-  I64 n;
-  if (!s) return dft;
-  s+=StrLen(name);
-  if (*s=='-') n=-Str2I64(s+1);
-  else n=Str2I64(s);
-  if (lo<=n<=hi) return n;
-  return dft;
-}
-
-U0 ClockRead()
-{//Once, when drive C is there: what the clock chip holds, from the saved settings (Settings/Settings.HC loads
-//them much later). So files and the log have the right time from here on.
-  U8 *txt;
-  if (!FileFind("::/etc/Settings.TXT") || !(txt=FileRead("::/etc/Settings.TXT"))) return;
-  clock_zone=ClockNum(txt,"time_zone=",-300,-720,840);
-  clock_summer=ClockNum(txt,"summer_time=",1,0,1);
-  clock_utc=ClockNum(txt,"clock_utc=",0,0,1);
-  Free(txt);
-}
-
 U0 NowDateTimeStruct(CDateStruct *_ds)
 {
   CDate cdt=0;
