@@ -320,6 +320,16 @@ class Test:
     def sizes(self):
         for name in SIZES:
             self.opens(name)
+        # What lies behind a picture's data is luck. Here it is red, and then comes an end: none of it may be seen
+        g = self.guest()
+        g.ask('xw=User("WinBorder(ON);Ed(\\"C:/Home/Xtext.DD\\");\\n");Sleep(1500);'
+              'CDoc *to=DocPut(xw),*d=DocRead("C:/Home/Xbitmap.DD");CDocEntry *e=d->head.next;U8 *b=CAlloc(200000,xw);'
+              'while (e->type_u8!=DOCT_SPRITE) e=e->next;'
+              'MemSet(b,RED,180100);MemCpy(b,e->bin_data->data,e->bin_data->size-1);MemSet(b+180017,0,100);e->bin_data->data=b;'
+              'DocLock(to);DocInsDoc(to,d);DocUnlock(to);Sleep(1500);')
+        n = red(g.shot("x-behind"))
+        self.say(n < 300, f"bitmap: nothing of the memory behind it is shown ({n} red dots)")
+        self.stop()
 
     def slow(self):
         for name in SLOW:
@@ -366,7 +376,7 @@ class Test:
                 g = self.guest()
                 g.ask('Adam("#include \\"::/Home/Ps\\";");', 60)
         for name in ("bitmap", "loop"):
-            g.ask(f'xw=User("WinBorder(ON);Plain;Ed(\\"C:/Home/Xgood.DD\\");\\n");Sleep(1500);')
+            g.ask(f'xw=User("WinBorder(ON);Ed(\\"C:/Home/Xgood.DD\\");\\n");Sleep(1500);')
             try:
                 g.ask(f'CDoc *d=DocRead("C:/Home/X{name}.DD"),*to=DocPut(xw);DocLock(to);DocInsDoc(to,d);DocUnlock(to);DocDel(d);Sleep(1000);', 15)
                 n = self.rate()
