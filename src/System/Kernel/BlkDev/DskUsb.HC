@@ -541,7 +541,8 @@ Bool UsbTabSetup(CUsbDev *d,Bool (*ctl)(CUsbDev *d,I64 rt,I64 req,I64 val,I64 id
   }
   if ((*ctl)(d,0x81,6,0x2200,d->ms_iface,n,b)) {
     d->pad=PadSetup(d,b,n,ctl);
-    res=d->pad || UsbTabParse(b,n);
+    if (d->pad) res=TRUE;	//Not with ||: as a value, both sides run, and a gamepad took the tablet's place in usb_tab
+    else res=UsbTabParse(b,n);
   }
   Free(b);
   return res;

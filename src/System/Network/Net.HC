@@ -145,8 +145,10 @@ Bool NetSendFrame(U8 *buf,I64 size)
 				//own server is gone and another may keep it going (rebinding)
     ok=p.ip_proto==NET_UDP && p.src_port==68 && p.dst_port==67 && (!p.ip_src || p.ip_src==net.ip) &&
 	  FwReady;
-  else
-    ok=net.ip && p.ip_src==net.ip && FwOut(&p);
+  else {
+    ok=net.ip && p.ip_src==net.ip;
+    if (ok) ok=FwOut(&p);	//It counts. Not with &&: as a value, both sides run
+  }
   if (!ok)
     return FALSE;
   if (!(*net.hw->driver->net_send)(net.hw,buf,size))

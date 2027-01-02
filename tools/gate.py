@@ -36,7 +36,7 @@ FULL = ["shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for
         "shell_fuzz:--constants", "shell_fuzz:--after-errors",
         "usb_plug_vm", "term_vm", "ring3_lines_vm", "dotdot_vm",
         *(f"worker_vm:--only {p}" for p in ("off+kinds+soak+ring3", "asks+asksfree", "log+page+switch+refuse", "debugger+record", "crash")), "video_vm", "disk_error_vm", "clock_vm",
-        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
+        "popup_vm", "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
         "pad_vm", "high_screen_vm", "battery_vm", "last_block_vm", "prompt_vm", "packetview_vm", "macros_vm", "pictures_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
 BY_HAND = {"vbox_vm", "arch_beside_vm", "raid_mode_vm", "update_vm"}      # VirtualBox, an Arch image, a kernel of its own, the key
 # Test -> (the dictionary in it that names its parts, or the parts; parts that are left out; parts in one run).
@@ -54,6 +54,7 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
          "mem_vm": (["plain-4", "holes-4", "holes-safe", "twice-4", "odd-4", "far-4", "vast-4", "full-4"], set(), 1),
          "prompt_vm": ([["lang", "fuzz"], "change", "stick", "window"], set(), 1),
          "macros_vm": (["ask", ["walls", "file"], ["keep", "system"]], set(), 1),
+         "popup_vm": (["uefi-2-1", "uefi-2-2", "uefi-3-1", "uefi-3-2", "bios-2-1", "bios-2-2", "bios-3-1", "bios-3-2"], set(), 2),
          "pictures_vm": (["sizes", "slow", ["songs", "keep"], "shipped", "random"], set(), 1),
          "dir_cut_vm": (["fat", "red", "causes-fat", "causes-red", ["usb", "nvme", "ide", "two-fix", "two-part"]], set(), 1),
          "damaged_vm": ([["start-compiler", "start-opcodes", "start-startos", "start-header", "start-adam"],
