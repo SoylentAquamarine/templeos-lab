@@ -12,10 +12,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from tools.tests import attic  # noqa: E402
 from tools.tests.ssh_guest import Guest  # noqa: E402
 
 OUT = ROOT / "build/ring3_examples"
-FOLDER = ROOT / "src/Programs/Examples"
+FOLDERS = [ROOT / "src/Programs/Examples", attic.FOLDER]  # those in the image, and those put in for this test
 RING0 = ["Directives", "DolDoc/TextDemo", "MultiCore/Lock", "PullDownMenu", "RegistryDemo"]
 MENU = {"Templates/Game1": "Play", "PullDownMenu": "Misc"}  # An entry of its own menu
 # What a program says when it has run: the same words as with the system's rights
@@ -39,7 +40,7 @@ def listed():
 
 def table():
     """Every example is accounted for"""
-    everything = {str(p.relative_to(FOLDER))[:-3] for p in FOLDER.rglob("*.HC")}
+    everything = {str(p.relative_to(f))[:-3] for f in FOLDERS for p in f.rglob("*.HC")}
     walled, text = set(listed()), (ROOT / "docs/ring3/STILL-RING-0.md").read_text()
     say(walled <= everything, f"the list names only examples that are there: {sorted(walled - everything)}")
     stay = {n for n in everything if f"`{n}`" in text}
@@ -111,6 +112,7 @@ def main():
         table()
     folder = OUT / str(n)
     folder.mkdir(parents=True, exist_ok=True)
+    image = attic.image(image, folder / "examples.raw")
     g = None
     try:
         if n == 1 and not args:
@@ -131,6 +133,7 @@ def main():
         if g:
             g.stop()
         (folder / "disk.raw").unlink(missing_ok=True)
+        image.unlink(missing_ok=True)
     print(f"{len(fails)} failures")
     sys.exit(bool(fails))
 
