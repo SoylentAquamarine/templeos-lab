@@ -234,6 +234,11 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - *Found:* the same tests. It starts the boot sector's own kernel although the record is settled and knows B
 - *Repaired on a branch, for the build after 15*
 
+**140. Without a usable picture from UEFI, number 4 of the start menu starts the Command Prompt instead of the Calico C Shell.** Low.
+- *Course:* the loader can only hand over the choice together with the picture
+- *Found:* 2 January, a review by Codex. Read in the source, not seen on a computer
+- *State:* open
+
 ### Seen once
 
 **26. Attack round 30 stopped answering.** 31 December, 15:01, in QEMU, on the build just before build 5 (8e05aad, read from the time of the file).
@@ -357,4 +362,8 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 133 | Text that a program behind walls printed went the way of typed keys. A line end or a space could press the link or button under the cursor, with full rights. An entry of such a program's menu could do that too, and could start the system's keys. From TempleOS: printed text was always typed text | 2 Jan, random calls, then a review | For build 15. Printed text presses nothing, and a program's menu entries reach only that program. Not tried on a real computer yet | `press_vm.py`, `esc_vm.py` |
 | 134 | A mark at a menu entry without a name was written behind the menu, into memory of something else, and the computer could stop much later. From TempleOS | 2 Jan, random calls: 5 of 6 runs stopped | For build 15. 6 of 6 pass | `ring3_vm.py` (Window.HC), `calls_fuzz_vm.py` |
 | 135 | Without the desktop (safe mode), any question in a window restarted the computer or stopped it in the debugger. Since the test worker came in | 2 Jan, tests of the Command Prompt | For build 15. Ten kinds of question in eight kinds of start | `popup_vm.py` |
+| 136 | A disk that the firmware had left asleep was woken and could come before the disk of the start: on a computer started by BIOS it could become C, and with four of them the system's own disk wasn't used at all. Since the waking came in, on a branch | 2 Jan, a review by Codex | For build 15. Woken disks come last. With four of them the old kernel doesn't start, the new one does | `raid_mode_vm.py first`, with a pretended controller |
+| 137 | Saved with Ctrl-S, undone with Alt-Backspace, closed with Esc: the file kept what had been undone. On a branch | 2 Jan, a review by Codex | For build 15 | `esc_vm.py` |
+| 138 | The Command Prompt or the simple screen chosen while an update waited for its first try: the try was made without a desktop, and a good update was thrown away | 2 Jan, a review by Codex | For build 15. The try waits for a normal start | `efi_slot.py` and `bios_slot.py`, prompt |
+| 139 | Without a desktop, the power button set to "ask" switched off without a question, and one set to "restart" could switch off when the settings loaded late. On a branch | 2 Jan, a review by Codex | For build 15. Set to ask, nothing happens there. The late settings weren't tried | `shutdown_vm.py textonly` |
 | 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10, 12 and 13 passed on all seven machines |
