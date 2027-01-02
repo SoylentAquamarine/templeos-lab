@@ -379,7 +379,7 @@ U0 CmdpCount(CCmdp *c,I64 done,I64 n,Bool move)
   U8 *word="copied";
   Bool stop=CmdpSayOn(c);
   if (move) word="moved";
-  if (stop) CmdpPrint(c,"Stopped: %d of %d files were %s.\n",done,n,word);
+  if (stop && done<n) CmdpPrint(c,"Stopped: %d of %d files were %s.\n",done,n,word);
   else if (done<n) CmdpPrint(c,"%d of %d files %s.\n",done,n,word);
   else if (done==1) CmdpPrint(c,"1 file %s.\n",word);
   else CmdpPrint(c,"%d files %s.\n",done,word);
