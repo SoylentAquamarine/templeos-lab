@@ -563,7 +563,7 @@ pd_err:
       doc_e->type=DOCT_ERROR;
       doc_e->de_flags=0;
     }
-    if (walled) DocEntrySafe(doc,doc_e,said || doc->flags&DOCF_STRANGE);
+    if (walled) DocEntrySafe(doc,doc_e,said || doc->flags&DOCF_STRANGE || Fs->r3_proc);
     if (doc_e->de_flags&DOCEF_LST && (doc_e->de_flags&DOCEF_REMALLOC_DATA ||
 	  !(doc_e->de_flags&DOCEF_DEREF_DATA))) {
       DocDataScan(doc,doc_e);

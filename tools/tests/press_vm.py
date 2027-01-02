@@ -360,7 +360,11 @@ U0 MdClick(CTask *t,I64 i)
   I64 sc=e->arg2;
   md_key=i;
   if ((e->msg_code==MSG_KEY_DOWN || e->msg_code==MSG_KEY_DOWN_UP) && !sc) sc=Char2ScanCode(e->arg1);
-  TaskMsg(t,0,e->msg_code,e->arg1,sc,0);
+#ifdef SCF_FROM_PROG
+  MenuSend(t,e->msg_code,e->arg1,sc,e->walled);
+#else
+  TaskMsg(t,0,e->msg_code,e->arg1,sc,0);	//A system from before MenuSend
+#endif
 }
 U0 MdTake()
 {//Every entry of the program's menu
@@ -369,9 +373,8 @@ U0 MdTake()
   if (md_t->cur_menu && md_t->cur_menu->sub)
     for (e=md_t->cur_menu->sub->sub;e && md_num<MD_MAX;e=e->next) MemCpy(&md_e[md_num++],e,sizeof(CMenuEntry));
 }
-U0 MdMade(U8 *how)
+U0 MdMade(U8 *how,CDoc *doc)
 {//A macro that was a program's text a moment ago: it is looked at before it runs
-  CDoc *doc=Fs->put_doc;
   CDocEntry *e;
   for (e=doc->head.next;e!=doc;e=e->next)
     if (e->de_flags&DOCEF_LEFT_MACRO && e->left_macro && StrFind("Pressed(2)",e->left_macro)) {
@@ -379,25 +382,69 @@ U0 MdMade(U8 *how)
       else MdNote("TRUSTED",how);
     }
 }
-U0 MdToggles()
-{//In the window's task, while the program is there, as when its GetStr reads the key
-  CDoc *doc=Fs->put_doc;
+U0 MdEntry(CDoc *doc,U8 *how)
+{//The program's text under the cursor becomes a command
   CDocEntry *e;
-  U8 *st="$$$$MA,\"mine\",LM=\"Pressed(2);\\n\"$$$$",*s;
   for (e=doc->head.next;e!=doc && !(e->type_u8==DOCT_TEXT && e->tag && StrFind("mine",e->tag));e=e->next);
   if (e==doc) MdNote("LOST","the program's text");
   else {
     doc->cur_entry=e;
     doc->cur_col=e->min_col+3;
     DocEntryToggle(doc);
-    MdMade("the entry");
+    MdMade(how,doc);
   }
+}
+U0 MdLeft()
+{//The same when the program has ended, and in a text that it was copied to
+  CDoc *doc=Fs->put_doc,*d=DocNew;
+  CDocEntry *e;
+  for (e=doc->head.next;e!=doc;e=e->next)
+    if (e->type_u8==DOCT_TEXT && e->tag && StrFind("mine",e->tag)) e->type|=DOCET_SEL;
+  ClipCopy(doc);
+  ClipPaste(d);
+  MdEntry(d,"copied");
+  DocDel(d);
+  MdEntry(doc,"left behind");
+  DocClear;
+}
+U0 MdOwn(U8 *name)
+{//What is in md_e belongs to the system or has full rights: its keys are the system's, as if they were typed
+  I64 i;
+  md_case=name;
+  for (i=0;i<md_num;i++) {
+    MdPut;
+    MdClick(Fs,i);
+    TaskMsg(Fs,0,MSG_KEY_DOWN,CH_SHIFT_ESC,1|SCF_SHIFT,0);
+    Free(GetStr);
+    FlushMsgs;
+  }
+  MdNote("DONE","");
+  MdSave;
+}
+U0 MdOwns()
+{
+  CMenuEntry *g,*e;
+  md_num=0;
+  for (g=Fs->cur_menu->sub;g;g=g->next)
+    if (!StrCmp(g->name,"Edit") || !StrCmp(g->name,"Insert") || !StrCmp(g->name,"Program"))
+      for (e=g->sub;e && md_num<MD_MAX;e=e->next) MemCpy(&md_e[md_num++],e,sizeof(CMenuEntry));
+  MdOwn("the system's menu");
+  MenuPush("Own {Play(,CH_SPACE);Files(,CH_CTRLD);Paste(,CH_CTRLV);}");
+  MdTake;
+  MdOwn("a menu with full rights");
+  MenuPop;
+}
+U0 MdToggles()
+{//In the window's task, while the program is there, as when its GetStr reads the key
+  CDoc *doc=Fs->put_doc;
+  U8 *st="$$$$MA,\"mine\",LM=\"Pressed(2);\\n\"$$$$",*s;
+  MdEntry(doc,"the entry");
   DocClear(doc);
   DocFlagsToggle(doc,DOCF_PLAIN_TEXT);
   for (s=st;*s;s++)
     if (*s!='$$' || s[1]!='$$') DocPutKey(doc,*s,SCF_PRINTED);
   DocFlagsToggle(doc,DOCF_PLAIN_TEXT);
-  MdMade("the document");
+  MdMade("the document",doc);
 }
 U0 MdPrinted()
 {//Carriage returns, in each way that text gets into a document
@@ -537,6 +584,7 @@ U0 MdEnded(I64 late)
     md_stage=2;
     FlushMsgs;
   }
+  if (late) MdNote("DONE","");
 }
 U0 MdLook(I64)
 {//Where it is, if it comes no further
@@ -567,6 +615,10 @@ U0 MdAll()
   md_case="text made a command";
   md_what=5;
   R3App("::/Programs/MenuT/Run.HC");
+  DocClear;
+  DocPut->flags&=~DOCF_STRANGE;
+  R3App("::/Programs/MenuT/Run.HC");
+  MdLeft;
   R3App("::/Programs/MenuC/Run.HC");	//Menus with message codes that are none
   MdSave;
   DocClear;
@@ -592,6 +644,9 @@ U0 MdAll()
     PutKey(CH_SPACE,0x39);
     FlushMsgs;
   }
+  md_k=0;
+  md_key=-1;
+  MdOwns;
   fp_r3_sys=md_old;
   MdCode;
   MdNote("END","");
@@ -659,7 +714,11 @@ def menu_part(image):
     own = {x[2] for x in log if x[1] == "a person's key" and x[0] == "PRESSED"}
     check("a person's Space still presses a link, a macro and a button", own == {"0", "1", "2"}, str(own))
     made = [(x[0], x[4]) for x in log if x[1] == "text made a command" and x[0] != "LOST"]
-    check("a program's text that becomes a macro is a stranger's", sorted(made) == [("STRANGE", "the document"), ("STRANGE", "the entry")], str(made))
+    check("a program's text that becomes a macro is a stranger's", sorted(made) == [("STRANGE", x) for x in ("copied", "left behind", "the document", "the entry")], str(made))
+    for case, want in (("the system's menu", {"ClipCut", "ClipCopy", "ClipPaste", "EdFindReplace", "EdGoToLine", "EdLineDel", "EdInsWidgetWiz", "EdCodeTools", "PopUpFile", "AdamFile"}),
+                       ("a menu with full rights", {"FileMgr", "ClipPaste", "a key"})):
+        did = {x[4] for x in log if x[1] == case and x[0] in ("KEY", "PRESSED")}
+        check(f"{case} does what it did", want <= did, str(sorted(want - did)))
     got = get("::/Home/Ring3/Files/MenuC/codes.TXT").strip("\0")
     check("only messages that there are make a menu", got == "yyynnnnn", repr(got))
     check("a message's number that is none harms nobody", any(x[0] == "LIVES" for x in log), str([x for x in log if x[0] == "FAULT"]))

@@ -3179,7 +3179,9 @@ public class CMenuEntry
   CMenuEntry *sub;
   U8	name[32];
   I64	msg_code,arg1,arg2;
-  Bool	checked,dir,pad[6];
+  Bool	checked,dir,
+	walled,		//A ring 3 program's. See MenuSend
+	pad[5];
 };
 
 public class CMenu
@@ -3224,6 +3226,7 @@ class CFPU
 #define JOBf_DISPATCHED		6
 #define JOBf_FREE_ON_COMPLETE	7
 #define JOBf_ADD_TO_QUE		8
+#define JOBf_FROM_PROG		9 //From the menu of a ring 3 program: for nobody else, see ScanMsg
 
 #define JOBT_TEXT_INPUT		0 //$LK,"TaskText",A="MN:TaskText"$()	Feed StdIn
 #define JOBT_MSG		1 //$LK,"TaskMsg",A="MN:TaskMsg"$()	Post msg
@@ -3603,6 +3606,7 @@ public class CSysFixedArea
 #define SCF_GUI_TAP	(1<<20) //Solo GUI release in scan_code_fifo
 #define SCF_GUI_HELD	(1<<21) //GUI chord in scan_code_fifo
 #define SCF_PRINTED	(1<<22) //No key: PutChars and the like printed it. It never presses what is under the cursor
+#define SCF_FROM_PROG	(1<<23) //From a ring 3 program's menu. It types, and is read, but it is no key of the system's
 #define SCF_NO_SHIFT	(1<<SCf_NO_SHIFT)
 #define SCF_KEY_DESC	(1<<SCf_KEY_DESC)
 
