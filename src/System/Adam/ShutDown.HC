@@ -1577,9 +1577,30 @@ U0 SdFinal(CDC *dc)
   if (sd_old_final) (*sd_old_final)(dc);
 }
 
+I64 SdFileSet(U8 *name,I64 dft)
+{//A setting of one digit from the file itself, before Settings/Settings.HC is loaded
+  U8 *txt=NULL,*s;
+  I64 res=dft,n=StrLen(name);
+  try {
+    if (FileFind("::/etc/Settings.TXT")) txt=FileRead("::/etc/Settings.TXT");
+    for (s=txt;s && *s;) {
+      if (!StrNCmp(s,name,n)) {
+	if (s[n]=='=' && '0'<=s[n+1]<='9' && !('0'<=s[n+2]<='9')) res=s[n+1]-'0';
+      }
+      while (*s && *s!='\n') s++;
+      if (*s) s++;
+    }
+  } catch
+    Fs->catch_except=TRUE;
+  Free(txt);
+  return res;
+}
+
+I64 sd_btn_set=0;	//What the file said at a start without a desktop, before the settings are loaded
+
 U0 SdButton()
 {//A short press of the power button, by the setting "power_button": 0 off, 1 restart, 2 ask, 3 nothing
-  I64 what=SdSet("power_button",0,0,3);
+  I64 what=SdSet("power_button",sd_btn_set,0,3);	//Nothing is read from the disk here: it may be stuck
   Bool *ask=SdVar("cdShut");
   I64 *sel=SdVar("sdSel");
   LogPut(LP_START,LL_DETAIL,"The power button was pressed");
@@ -1587,6 +1608,10 @@ U0 SdButton()
   if (what==2 && ask && sel && SdDesk) {	//The Start menu's own question
     *sel=0;
     *ask=TRUE;
+    return;
+  }
+  if (what==2 && !SdDesk) {	//Nobody can be asked: then nothing is switched off either
+    LogPut(LP_START,LL_NOTE,"The power button is set to ask, and without a desktop there is no question: nothing done");
     return;
   }
   if (what==1) ShutDown(SD_RESTART,-1,"the power button");
@@ -1597,8 +1622,23 @@ U0 SdWatchTask(I64)
 {//Five times a second: was Ctrl-Alt-Del pressed, or the power button? And how long has nobody
 //touched anything?
   I64 *key=SdKernel("shut_key"),min,i,have=0;
-  Bool btn=FALSE,tried=FALSE,moved;
-  for (i=0;i<100 && !desktop_drawn;i++) Sleep(200);	//The settings are loaded by then
+  Bool btn=FALSE,tried=FALSE,moved,desk=sys_boot_blk!=2 && sys_boot_blk!=3;
+  if (sys_boot_blk==2) {//No desktop comes, and the settings only in some seconds. The hardware keeps a press until
+    //then. The press that switched the computer on is forgotten here, before anyone can have meant another one
+    sd_btn_set=SdFileSet("power_button",0);
+    if (sd_btn_set>3) sd_btn_set=0;
+    if (sd_btn_set!=3) {
+      tried=TRUE;
+      btn=PowerButtonOn;
+      LogPut(LP_START,LL_DETAIL,"Power: %s, button watched: %d",acpi.how,btn);
+    }
+  }
+  for (i=0;i<100 && !desktop_drawn;i++) {	//The settings are loaded by then
+    if (!desk) {
+      if (SdFun("SetNum")) break;
+    }
+    Sleep(200);
+  }
   Sleep(1000);
   sd_idle_at=cnts.jiffies;
   while (TRUE) {

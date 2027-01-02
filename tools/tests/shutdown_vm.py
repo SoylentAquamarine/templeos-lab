@@ -90,7 +90,7 @@ class VM(lv.VM):
         self.vm = subprocess.Popen(
             ["qemu-system-x86_64", "-name", self.folder.name, "-machine", "q35", "-accel", "kvm", "-smp", "2", "-m", "2048",
              "-nic", self.nic, "-display", "none", "-monitor", "stdio", "-serial", f"file:{self.folder}/serial", *flash,
-             *self.drives], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+             *self.drives], stdin=subprocess.PIPE, stdout=open(self.folder / "monitor", "wb"))
         self.began = time.time()
 
     def say(self, text):
@@ -1903,41 +1903,72 @@ def loader_menu(vm):
     return {(255, 246, 231), (240, 160, 80)} <= colors
 
 
+def button_on(vm, seconds=90):
+    """Until CalicOS has the power button noted in the hardware: bit 8 of the register at 602h. Within a fifth of a second."""
+    end = time.time() + seconds
+    while time.time() < end and vm.alive():
+        vm.say("i /1xh 0x602")
+        time.sleep(.2)
+        found = re.findall(rb"portw\[0x0*602\] = 0x(\w+)", (vm.folder / "monitor").read_bytes())
+        if found and int(found[-1], 16) != 0xFFFF and int(found[-1], 16) & 0x100:   # FFFF: nothing answers yet
+            return True
+    return False
+
+
 def textonly(image):
-    """The Command Prompt without a desktop loads the settings too, so the power button goes by its setting there:
-    it switches off in order, and with "do nothing" its hardware is left alone."""
-    bad, took = [], 0
-    for value in (0, 3):
-        name = "textonly" + ("-nothing" if value else "")
+    """The Command Prompt without a desktop: the power button goes by its setting there. It switches off in order, also
+    when it is pressed before the settings are loaded, and with "do nothing" its hardware is left alone.
+    Ctrl-Alt-Del restarts there as soon as the settings are loaded."""
+    bad = []
+    for name, value, early in (("textonly", 0, False), ("textonly-early", 0, True), ("textonly-nothing", 3, False),
+                               ("textonly-ask", 2, False), ("textonly-keys", 0, False)):
         vm = VM(image, name, uefi=True, files=[("etc/Settings.TXT", f"power_button={value}\n".encode())])
         vm.start()
         try:
             if not vm.wait(60, lambda: loader_menu(vm)):
                 return bad + [f"{name}: the loader's menu didn't come: no test"]
             vm.say("sendkey 2")
-            if not vm.wait_log(r"Start \d+: CalicOS .*command prompt", 120):
+            if early:       # As soon as QEMU's register says that the button is looked at: long before the settings
+                if not button_on(vm):
+                    return bad + [f"{name}: the power button's hardware isn't set up"]
+            elif not vm.wait_log(r"Start \d+: CalicOS .*command prompt", 120):
                 return bad + [f"{name}: no start without a desktop: no test"]
+            vm.wait(.3 if early else 25 if value else 4)
             t = time.time()
-            if not value:
-                if not vm.wait_log(r"Power: .*button watched: 1", 60):
-                    return [f"{name}: the power button isn't watched"]
-                took = time.time() - t
-                print(f"    watched {took:.0f} s after the start's line in the log")
-            else:
-                vm.wait(2 * took + 15)        # Long after the other one was watched
+            if name == "textonly-keys":
+                vm.say("sendkey ctrl-alt-delete")
+                lines_after = vm.wait(40, lambda: loader_menu(vm))
+                print(f"    {name}: the start menu again after {time.time()-t:.0f} s")
+                if not lines_after:
+                    bad.append(f"{name}: no restart 40 s after Ctrl-Alt-Del")
+                vm.stop()
+                lines(vm, r"note start ShutDown Restart asked for by Ctrl-Alt-Del", r"Shutdown steps:", r"Clean stop",
+                      bad=bad, what=name + ": ")
+                continue
             vm.say("system_powerdown")
-            off = vm.off_within(30)
+            off = vm.off_within(40 if early else 15)
             vm.stop()
             text = vm.log()
             if not value:
                 if off is None:
-                    bad.append(f"{name}: the machine is still on 30 s after the power button")
-                lines(vm, r"note start ShutDown Power off asked for by the power button", r"Shutdown steps:", r"Clean stop",
-                      bad=bad, what=name + ": ")
+                    bad.append(f"{name}: the machine is still on after the power button")
+                else:
+                    print(f"    {name}: off {time.time()-t:.0f} s after the button")
+                lines(vm, r"Power: .*button watched: 1", r"note start ShutDown Power off asked for by the power button",
+                      r"Shutdown steps:", r"Clean stop", bad=bad, what=name + ": ")
                 clean_disk(vm, bad)
+                at = [re.search(rf" \d+ (\d+\.\d+) \d+ \S+ \S+ \S+ {w}", text) for w in ("Power: .*watched", "The power button was")]
+                if all(at):
+                    a, b = (float(m[1]) for m in at)
+                    print(f"    {name}: watched {a} s after the start, the press was dealt with at {b} s")
+                    if early and b - a < 2:     # It was pressed within a second after the first
+                        bad.append(f"{name}: the settings came too soon: a press before them was not tried")
             else:
                 if off is not None or "asked for by the power button" in text:
-                    bad.append(f"{name}: the power button switched off, although it is set to do nothing")
+                    bad.append(f"{name}: the power button switched off, although its setting is {value}")
+                if value == 2:      # Ask: nobody can be asked there. The press is noted and nothing else
+                    lines(vm, r"Power: .*button watched: 1", r"without a desktop there is no question: nothing done", bad=bad, what=name + ": ")
+                    continue
                 found = re.search(r"Power: .*button watched: \d", text)
                 if found:
                     bad.append(f"{name}: the log says: " + found.group(0))

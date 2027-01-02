@@ -396,7 +396,9 @@ def clock(folder, a, file):
     """Tell CalicOS what the clock holds, unless its settings say so already."""
     utc = a.clock == "utc" if a.clock else not file and keeps_utc()
     at = Path(folder) / "etc/Settings.TXT"
-    old = at.read_bytes() if at.is_file() else b""
+    before = Path(folder) / "Home/Settings.TXT"     # where older ones kept it: Once.HC moves it only if etc has none
+    have = at if at.is_file() else before
+    old = have.read_bytes() if have.is_file() else b""
     if re.search(rb"^clock_utc=", old, re.M):
         if not a.clock:
             return "as its settings say"

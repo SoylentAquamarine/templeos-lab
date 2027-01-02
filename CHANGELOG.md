@@ -4,7 +4,7 @@ What people who use CalicOS notice, newest on top. How it is written: [docs/VERS
 
 ## Coming next
 
-Not a version yet. Our two computers run **build 14 of 0.1.4** since 2 January 2027. It becomes 0.1.5 when it has passed every test, on the hardware and in VirtualBox too. "In QEMU" below means: tried only in a virtual machine so far.
+Not a version yet. Our two computers run **build 15 of 0.1.4** since 2 January 2027. It becomes 0.1.5 when it has passed every test, on the hardware and in VirtualBox too. "In QEMU" below means: tried only in a virtual machine so far.
 
 **New since 0.1.4**
 - When the settings file is damaged, CalicOS says so in a window, starts with the usual settings and keeps up to three old files. In QEMU
@@ -25,7 +25,7 @@ Not a version yet. Our two computers run **build 14 of 0.1.4** since 2 January 2
 - A test job never opens a question on the screen: every question gets No, and the job's output says how many there were. In QEMU, comes with build 14
 - The Command Prompt, for files and programs without programming: `dir`, `copy`, `move`, `del`, `help` and more, in a window or without the desktop. In QEMU, comes with build 15
 - The start menu has the Command Prompt (2), and safe mode with it (3) or with the Calico C terminal (4). In QEMU, comes with build 15
-- The computer's clock can keep UTC, as Linux does. See Date and Time. In QEMU, comes with build 15
+- The computer's clock can keep UTC, as Linux does. See Date and Time. Comes with build 15
 
 - The help was checked from beginning to end: about 45 pages corrected, and new ones about the desktop, programs and developing
 - The licence notices come with the system, in `C:/System`
@@ -40,7 +40,7 @@ Not a version yet. Our two computers run **build 14 of 0.1.4** since 2 January 2
 
 **Fixed since 0.1.4**
 - On some computers only about 2 GB of the memory was used. From build 15 on all of it is, after the new loader is installed
-- Disks that sleep when CalicOS starts are woken and found. In QEMU, comes with build 15
+- Disks that sleep when CalicOS starts are woken and found. Comes with build 15
 - A link, macro, picture or song in a document from elsewhere can no longer do harm by itself: what it starts runs behind walls, or you are asked first. In QEMU, comes with build 15
 - Text that a program prints can no longer press a link or button. In QEMU, comes with build 15
 - A help page or text that you only read is not written again when you close it with Esc. In QEMU, comes with build 15
