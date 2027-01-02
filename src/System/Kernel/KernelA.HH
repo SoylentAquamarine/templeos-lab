@@ -1527,7 +1527,6 @@ public class CAutoCompleteGlbls
 #help_index "AutoComplete/Dictionary"
 #define ACD_WORD_FILENAME	"/System/Adam/AutoComplete/ACWords.DATA.Z"
 #define ACD_DEF_FILENAME	"/System/Adam/AutoComplete/ACDefs.DATA"
-#define ACD_DEF_FILENAME_Z	"/System/Adam/AutoComplete/ACDefs.DATA.Z"
 
 #define ACD_H1			0
 #define ACD_H1_END		1

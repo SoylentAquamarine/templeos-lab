@@ -1,6 +1,6 @@
 #help_index "AutoComplete/Dictionary"
 acd.has_words=FileFind(ACD_WORD_FILENAME);
-acd.has_defs =FileFind(ACD_DEF_FILENAME)||FileFind(ACD_DEF_FILENAME_Z);
+acd.has_defs =FileFind(ACD_DEF_FILENAME);
 
 public U0 ACDWordsLoad()
 {//Put words from word list into hash table.
@@ -110,42 +110,61 @@ U0 ACMainFileLstTraverse(U8 *files_find_mask)
   DirTreeDel(tmpde1);
 }
 
-U0 ACProgressTask(Bool *_start_flag)
+#define ACD_OLD_MIN	0x10000	//The old files were far bigger, even packed. Ours are far smaller
+
+Bool ACDOldFile(U8 *name)
 {
-  I64 start=blkdev.write_cnt;
-  progress1=0;
-  progress1_max=(Size(ACD_DEF_FILENAME_Z,"+x+s")+BLK_SIZE-1)>>BLK_SIZE_BITS;
-  StrCpy(progress1_desc,"Uncompressing Dictionary");
-  start=blkdev.write_cnt;
-  *_start_flag=TRUE;
-  while (progress1<progress1_max) {
-    progress1=blkdev.write_cnt-start;
-    Sleep(10);
+  CDirEntry de;
+  if (!FileFind(name,&de)) return FALSE;
+  Free(de.full_name);
+  return de.size>ACD_OLD_MIN;
+}
+
+U0 ACDOldSwap(U8 *dir,U8 *leaf)
+{//Where an old file is, packed or not, put this system's. leaf is the name of ours
+  U8 *new=MStrPrint("::/System/Adam/AutoComplete/%s",leaf),
+	*dst=MStrPrint("%s/Adam/AutoComplete/%s",dir,leaf),
+	*other=StrNew(dst);
+  I64 len=StrLen(other);
+  if (len>2 && !StrCmp(other+len-2,".Z")) other[len-2]=0;
+  else {
+    Free(other);
+    other=MStrPrint("%s.Z",dst);
   }
-  *progress1_desc=progress1=progress1_max=0;
+  if ((ACDOldFile(dst) || ACDOldFile(other)) && !ACDOldFile(new)) {
+    if (FileFind(dst)) Del(dst);
+    if (FileFind(other)) Del(other);
+    Copy(new,dst);
+  }
+  Free(new);
+  Free(dst);
+  Free(other);
+}
+
+U0 ACDOldGone()
+{//An update leaves the version before on the disk, and never writes the rescue copy on D.
+//Their dictionary and word list, from before CalicOS had its own, go out here.
+  U8 *dir="C:/System\0C:/SystemA\0C:/SystemB\0D:/System\0";
+  while (*dir) {
+    try {
+      if (Let2Drv(*dir,FALSE)) {
+	ACDOldSwap(dir,"ACDefs.DATA");
+	ACDOldSwap(dir,"ACWords.DATA.Z");
+      }
+    } catch
+      Fs->catch_except=TRUE;	//A drive that can't be read or written keeps its files
+    dir+=StrLen(dir)+1;
+  }
 }
 
 public U0 ACInit(U8 *mask=NULL)
 {//Read files and build AutoComplete statistics.
-  Bool start_flag;
-  CBlkDev *bd=Let2BlkDev;
-
   LBtr(&sys_run_level,RLf_AUTO_COMPLETE);
   AutoComplete;
   while (LBts(&ac.flags,ACf_INIT_IN_PROGRESS))
     Yield;
   try {
-//Not in safe mode: unpacked it is 26 MB, too much for its 128 MB.
-    if (sys_boot_blk!=3 && DrvIsWritable && FileFind(ACD_DEF_FILENAME_Z) &&
-	  !FileFind(ACD_DEF_FILENAME)) {
-      if (bd->type!=BDT_RAM) {
-        start_flag=FALSE;
-        Spawn(&ACProgressTask,&start_flag);
-        while (!start_flag)
-	  Yield;
-      }
-      Move(ACD_DEF_FILENAME_Z,ACD_DEF_FILENAME);
-    }
+    ACDOldGone;
 
     HashTableDel(ac.hash_table);
     ac.hash_table=HashTableNew(2048,adam_task);

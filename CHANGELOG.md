@@ -7,6 +7,7 @@ What people who use CalicOS notice, newest on top. How it is written: [docs/VERS
 Not a version yet. Our two computers run **build 14 of 0.1.4** since 2 January 2027. It becomes 0.1.5 when it has passed every test, on the hardware and in VirtualBox too. "In QEMU" below means: tried only in a virtual machine so far.
 
 **New since 0.1.4**
+- The dictionary is now ten everyday words with meanings written for CalicOS, in place of the old one, which had slurs in it. Word lookup, suggestions while typing and the Vocabulary quiz work with these ten. An update removes the old files from your disk, the rescue copy's too. More words can be added in one text file. In QEMU
 - When the settings file is damaged, CalicOS says so in a window, starts with the usual settings and keeps up to three old files. In QEMU
 - CalicOS uses the memory above 2 GB. On our HP that is 5.6 GB more, on our MacBook 1.8 GB. The disk's cache lies there now, so programs get more room below
 - A program that runs behind walls (ring 3) can use up to 4 GB instead of 256 MB. In QEMU, with 1 GB

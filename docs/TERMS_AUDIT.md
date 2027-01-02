@@ -100,7 +100,7 @@ The worst items are one game and Terry’s essay, HSNotes.DD. None of this is ne
 | Jokes about PTSD and wounded soldiers | `Doc/Snd.DD`, `Doc/Charter.DD`, `Doc/StdTempleOSPC.DD` | Help text only |
 | Remarks on Sandy Hook, Katrina, women’s dress and adultery | `Adam/God/HSNotes.DD` | Essay text only |
 | Master and slave, the older computing terms for processor cores and disk drives | `Adam/AMathODE.HC` (`slave_tasks`), `Kernel/KernelA.HH`, `Adam/ABlkDev/Mount.HC`, `Misc/OSInstall.HC`, five help files | Technical names. Not aimed at anyone, but many projects now use main and worker |
-| An old Webster’s dictionary that includes slurs as entries | `Adam/AutoComplete/ACDefs.DATA`, `ACWords.DATA` | Used by autocomplete and the vocabulary quiz |
+| ~~An old dictionary and word list that include slurs as entries~~ Done 2 January 2027: ten words and meanings of our own | `Adam/AutoComplete/Words.TXT` | Old versions still have them in the repository history |
 | Words such as heathen, savage, slaves and harlotries | `Adam/God/Vocab.DD` | Can appear at random with F7 |
 
 ### Decision to make

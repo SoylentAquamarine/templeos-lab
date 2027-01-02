@@ -30,8 +30,6 @@ U0 MakeMyISO(U8 *_out_iso_filename)
   CopyTree("/System/Kernel",	"/Distro/Kernel");
   CopyTree("/System",	"/Distro/Misc");
 
-  //To save space, optionally delete dictionary.
-  //Del("/Distro/Adam/AutoComplete/ACDefs.DATA");
   CopyTree("/Tools","/Distro/Tools");	  //You can leave this out.
   DirMk("/Distro/Tmp");
   DirMk("/Distro/Tmp/ScrnShots");
