@@ -341,7 +341,7 @@ sum ...
 |---|---|
 | No `users.txt` and no `users.bak` | No accounts. CalicOS starts as it does today |
 | One damaged or gone, its copy good | The copy is used, the log says so, and the file is written anew |
-| Both damaged, or no secrets | **Damaged, not "no accounts".** Nobody gets in by that, and nobody can add an administrator. See [A way back in](#a-way-back-in) |
+| Both damaged, no secrets, no `etc` folder, or the disk gives an error | **Damaged, not "no accounts".** Nobody gets in by that, and nobody can add an administrator. See [A way back in](#a-way-back-in) |
 
 Every call reads the files anew. Nothing is remembered that could be out of date, but for the wrong tries.
 
@@ -394,7 +394,7 @@ The login screen again, over everything, for the one who is logged in. Programs 
 
 Each can be tested and merged alone. Until step 4 nobody sees anything of it.
 
-1. [x] The files and passwords: `System/Accounts`, read, check, add, change, remove, mend. Not loaded at the start. Test: `tools/tests/accounts_vm.py`, with power cuts
+1. [x] The files and passwords: `System/Accounts`, read, check, add, change, remove, mend. Not loaded at the start. Test in QEMU: `tools/tests/accounts_vm.py`, with disk errors and a power cut after each write. A check takes about 0.2 seconds on our PCs. Not measured on the MacBook
 2. [ ] Loaded at the start, in all modes, and only if `users.txt` or its copy is there. `AcctMend`. Who is logged in, in the kernel. `auto`. Without the files: not one line of change
 3. [ ] Settings > Users, and commands that do the same. Only on a computer where a developer switches it on, until step 4 is there
 4. [ ] The login screen, also as text for the Command Prompt and safe modes. The start to the desktop goes through it. The keyboard is held as described for the lock screen. SlotWatch counts it as a good start. **From here on it can be given to people**
