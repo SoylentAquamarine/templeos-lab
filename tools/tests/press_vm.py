@@ -49,6 +49,12 @@ R3Sys(R3S_WIN,R3W_MENU,"Good {\n\tUp(,,SC_CURSOR_UP|SCF_SHIFT);Cmd( MSG_CMD , 0x
 U8 *st=MStrPrint("%d\n",good);
 FileWrite("good.TXT",st,StrLen(st));
 '''
+OWN_PROGRAM = b"""//A program of the person's own: when it ends, the system says which file it didn't find
+U8 *name=StrNew("~CM,PvTyped(60),0~.TXT"),*d;
+for (d=name;*d;d++) if (*d=='~') *d=36;
+FileRead(name);
+FileWrite("ran.TXT","x",1);
+"""
 GUEST = r'''
 #define KINDS	17
 U8 *kind[KINDS]={
@@ -227,7 +233,9 @@ User("In(\"PvTyped(2);\\n\");\n");
 Sleep(1000);
 User("InStr(\"'' 'Pv';\\\"Typed(3)\\\";'' ';\\\\n';\");\n");
 Sleep(1000);
-Sleep(500);
+//A name that the program chose, repeated by the system when it ends
+User("R3App(\"::/Home/Own/Run.HC\");\n");
+Sleep(4000);
 FileWrite("::/Home/OUT/END.TXT","x",1);
 '''
 
@@ -251,6 +259,8 @@ def main():
         put(f"Programs/Press{k}/Run.HC", PROGRAM.replace(b"@HALF@", b"%d" % (7 * k)))
     sv.run("mmd", "-i", c, "::/Programs/Press2", ok=False)
     put("Programs/Press2/Run.HC", b'"\\nPvTyped(50);\\n";\'\' \'\\n\';"PvTyped(51);";\'\' \'\\n\';FileWrite("ran.TXT","x",1);\n')
+    sv.run("mmd", "-i", c, "::/Home/Own", ok=False)
+    put("Home/Own/Run.HC", OWN_PROGRAM)
     put("Home/T.HC", b'U0 PvTyped(I64 n)\n{\n  U8 *st=MStrPrint("::/Home/OUT/typed%d.TXT",n);\n  FileWrite(st,"x",1);\n  Free(st);\n}\n')
     put("Home/G.HC", GUEST.encode())
     put("System/StartUp/Once.HC", once.replace(HOOK, b'User("#include \\"::/Home/G\\";\\n");\n' + HOOK))
@@ -318,6 +328,8 @@ def main():
     check("In and InStr type what ring 0 prints", {"1", "2", "3"} <= typed, str(typed))
     check("and not what a program prints", not typed & {"50", "51"} and bool(get("::/Home/Ring3/Files/Press2/ran.TXT")), str(typed))
     check("a real menu is one, with its numbers", bool(show("real", "GOOD") and show("all", "GOOD")))
+    got = [get("::/Home/Ring3/Files/Own/ran.TXT"), get("::/Home/OUT/typed60.TXT")]
+    check("a file's name that the system repeats runs nothing in ring 0", got == ["x", ""], str(got))
     keys = {(x[1], x[2]) for x in parts.get("keys", []) if x[0] == "PRESSED"}
     missing = [(k, c) for k in range(16) for c in range(2) if (str(k), str(c)) not in keys]
     check("a key presses what it did before", not missing, f"not: {missing}")
