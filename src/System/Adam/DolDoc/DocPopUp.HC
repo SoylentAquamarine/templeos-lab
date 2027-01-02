@@ -126,7 +126,7 @@ public I64 PopUp1(U8 *b1,I64 n1,U8 *header=NULL,U8 *footer=NULL)
   //LE is a click or Space, RE is Enter.
   DocPrint(doc,"$$CM+CX,%d,4$$$$BT,\"%s\",LE=%d,RE=%d$$\n",-l1/2,b1,n1,n1);
   if (footer) DocPrint(doc,"%s",footer);
-  i=PopUpMenu(doc);
+  i=PopUpMenu(doc,DOF_BUTTON_ONLY);
   DocDel(doc);
   return i;
 }
