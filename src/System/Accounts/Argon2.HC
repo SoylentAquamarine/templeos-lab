@@ -186,7 +186,8 @@ Bool Argon2id(U8 *pass,I64 pass_len,U8 *salt,I64 salt_len,I64 mem,I64 rounds,U8 
   U8 h[72];
   U64 *b,*r,*zero,*in,*addr,*prev,j;
   I64 q,sl,round,s,i,cur,area,ref,start,n=0;
-  if (!(A2_MEM_MIN<=mem<=A2_MEM_MAX) || !(1<=rounds<=A2_ROUNDS_MAX) || !(4<=size<=1024)) return FALSE;
+  if (!(A2_MEM_MIN<=mem<=A2_MEM_MAX) || !(1<=rounds<=A2_ROUNDS_MAX) || !(4<=size<=1024) ||
+	!(0<=pass_len<=0xFFFFFFFF) || !(0<=salt_len<=0xFFFFFFFF)) return FALSE;	//The lengths are hashed as 32 bits
   q=mem&~3;
   sl=q>>2;
   b=NULL;

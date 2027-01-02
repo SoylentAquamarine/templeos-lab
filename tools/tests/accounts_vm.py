@@ -137,6 +137,15 @@ U0 DiskErrors()
   DskCacheInvalidate(dv);
   Is(AcctCheck("Steve","correct horse"),ACCTE_OK,"the old password still counts");
 }
+U0 Limits()
+{
+  U8 out[32],*s="0123456789ABCDEF";
+  Check(!Argon2id("x",-1,s,16,8,1,out,32) && !Argon2id("x",0x100000000,s,16,8,1,out,32) &&
+	!Argon2id("x",1,s,-1,8,1,out,32) && !Argon2id("x",1,s,0x100000000,8,1,out,32),"lengths that don't fit in 32 bits are refused");
+  Check(!Argon2id("x",1,s,16,7,1,out,32) && !Argon2id("x",1,s,16,A2_MEM_MAX+1,1,out,32) && !Argon2id("x",1,s,16,8,0,out,32) &&
+	!Argon2id("x",1,s,16,8,1,out,3) && !Argon2id("x",1,s,16,8,1,out,1025),"so are wrong memory, rounds and sizes");
+  Check(Argon2id("",0,s,0,8,1,out,32),"nothing at all has a length too");
+}
 U0 Main()
 {
   I64 n,m,i,ms;
@@ -144,6 +153,7 @@ U0 Main()
   CAccts *c;
   F64 t0;
 VECTORS
+  Limits;
   Check(AcctState==ACCTS_NONE,"no files: no accounts");
   Is(AcctCheck("Steve","x"),ACCTE_NONE,"nobody can log in where there are no accounts");
   Is(AcctDel(1),ACCTE_NONE,"and nobody can be removed");
