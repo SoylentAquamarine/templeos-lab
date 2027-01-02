@@ -318,7 +318,7 @@ class Test:
             g.ask('CDoc *d=DocPut(mv_win);CDocEntry *e=d->head.next;DocLock(d);'
                   'while (e!=d && !(e->de_flags&DOCEF_LEFT_MACRO)) e=e->next;d->cur_entry=e;d->cur_col=e->min_col;DocUnlock(d);')
             g.key("spc")
-            self.say(self.wait("Directory", 20) and "GrModels" in self.front() and "Full rights|" not in self.front(),
+            self.say(self.wait("GrModels/BallGen", 20) and "Full rights|" not in self.front(),
                      f"{name}: its macro opens the folder, nobody is asked")
         got = g.ask('CDoc *d=DocRead("~/PersonalMenu.DD");rb=MStrPrint("%d %d",MvFind(d)!=NULL,MvMark(d));')
         self.say(got == "1 0", "the personal menu has no marks")
