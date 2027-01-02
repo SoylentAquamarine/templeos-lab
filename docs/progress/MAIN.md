@@ -1,11 +1,11 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 09:40)
+## Now (2 Jan 2027, 10:40)
 
 **In short.** Build 14 of 0.1.4 is in main and on the HP and the MacBook. Both passed all automatic hardware tests. The HP runs tests under Linux again.
 
 **Next**
-1. Build 15: an interim version passed the whole series. Still to come in: the Command Prompt's start without a desktop, questions without a desktop, and more work on the walls around programs. Then the series once more, VirtualBox and the three real computers
+1. Build 15 is complete. Its final series has run since 10:11 (one build, 168 tests). Then VirtualBox and the three real computers
 2. The HP: our own starter, once at first, then for good. It is to switch between CalicOS and Linux. The network card after an ordinary restart out of Linux
 3. The Command Prompt (roadmap 16f), steps 6 and 7, **required for 0.1.5** (Steve, 2 January)
 4. 0.1.5 when all of that is clean. It waits for no check by hand (Steve, 2 January): what only a person can hear or feel is listed as not tested
@@ -13,7 +13,7 @@
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
-**Jobs running:** the start menu's text and its tests; the walls around programs; the Command Prompt, steps 6 and 7; sound that loses pieces on a loaded computer; the HP's own starter; test files in memory instead of on the disk. Paused: RISC-V
+**Helpers with a model, two beside the main work (note 66):** the Command Prompt, steps 6 and 7 (Sonnet); sound that loses pieces on a loaded computer (Opus). **Parked until one of them is done:** the HP's own starter, `&&` and `||` stopping early everywhere, RISC-V. Everything else that runs is only programs
 
 **Waiting for Steve, no hurry**
 - Which things in the root of C should be hidden?
@@ -22,6 +22,15 @@
 - A real game controller, and Steve's own Atari disk images
 
 ## Log
+
+**2 Jan, 10:40. Fewer helpers, the same tests (note 66).**
+- *Looked at first:* six helpers were at work or waiting for their tests. Three on Opus (loader, compiler, kernel), three on Sonnet (Command Prompt, tools, scheduler). Builds and tests are programs and cost no quota
+- *Changed:* two helpers stay, the others finish their step and hand back. The check every 5 minutes is gone. A script without a model waits and wakes the main session when a step fails, a job ends, a computer stands idle or memory gets short, and there is one check an hour
+- *Not done:* the share of each helper in `/usage`, which only a person at the keyboard can open; and the suggested setting for the model of helpers
+- *Result:* tests work in memory now. The ThinkStation's SSD gets about 12 GB an hour instead of 98. On the ASUS nothing of a new test is written to its disk any more
+- *Failure:* that change broke one repeat in the running series, because older runs were still waiting when it was merged. Repaired, with a test
+- *Failure:* a virtual machine of a test I had ended at 08:41 ran on for almost two hours and slowed the ThinkStation. The script looks for such leftovers now
+- *Not ready:* `&&` and `||` stopping early everywhere. The first draft compiled itself, then wider tests made it hang and crash
 
 **2 Jan, 09:40. Build 15: the Command Prompt can start alone; the SSD was jammed.**
 - *Merged, not yet on a real computer:* the start menu's numbers 2 to 4 (Command Prompt, two safe modes) and questions without a desktop
