@@ -41,6 +41,7 @@ ALLOWED = [
     # A queued job of fleet tests a copy without git (git archive). The same commit ran them in its worktree or not
     ("test_apiworker.ToolFilter.test_what_is_started_by_name_can_be_started", "needs the git tree", no_git),
     ("test_apiworker.Jobs.test_the_jobs_that_come_with_it", "needs the git tree", no_git),
+    ("test_release.Planted.test_each_kind", "needs the git tree", no_git),
     # By hand without an image. gate and fleet always name one
     ("test_release.Planted.", "RELEASE_IMAGE names no image", no_image),
     ("test_prompt_lang.", "no built image", no_image),
