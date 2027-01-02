@@ -847,7 +847,28 @@ def attack(g, say):
     say("CalicOS Command Prompt, version" in r and tree(g) == before, "very long lines: answered, and nothing changed", r[-900:])
 
 
-PARTS = {"attack": attack, "lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick}
+def review(g, say):
+    """What a review of the code found."""
+    home = "C:/Home/"
+
+    def exact(path):    # this spelling, not the other one with or without .Z
+        return g.num(f"FileFind({lit(home + path)})!=0") != 0
+
+    def put(path, text):
+        g.ask(f'FileWrite({lit(home + path)},{lit(text)},{len(text)});rb="";')
+
+    g.ask('DirMk("C:/Home/Twin");DirMk("C:/Home/TwinTo");DirMk("C:/Home/Rv");rb="";')
+    put("Twin/a.txt", "the plain one")
+    put("Twin/a.txt.Z", "the packed one")
+    put("TwinTo/a.txt", "the old one")
+    r = run(g, "move Twin\\* TwinTo", "copy Twin\\* TwinTo", yes=True)
+    say(r.count("would be one file") == 2 and exact("Twin/a.txt") and exact("Twin/a.txt.Z")
+        and read(g, home + "TwinTo/a.txt") == "the old one",
+        "a.txt and a.txt.Z are not moved or copied into one another", r + tree(g))
+
+
+PARTS = {"attack": attack, "lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick,
+         "review": review}
 
 
 def main():

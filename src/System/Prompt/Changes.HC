@@ -399,6 +399,31 @@ U8 *CmdpTarget(CCmdp *c,U8 *dir,U8 *real)
   return NULL;
 }
 
+Bool CmdpTwins(CCmdp *c,CDirEntry **ar,I64 m)
+{//a.txt and a.txt.Z are one name, .Z only says that it is packed: the second one moved or copied would
+//take the first one's place. Said, and TRUE, if two of the files are such a pair
+  I64 i,j,n,n2;
+  U8 *a,*b;
+  for (i=0;i<m;i++) {
+    a=StrLastOcc(ar[i]->full_name,"/")+1;
+    n=StrLen(a);
+    if (IsDotZ(a)) n-=2;
+    for (j=i+1;j<m;j++) {
+      b=StrLastOcc(ar[j]->full_name,"/")+1;
+      n2=StrLen(b);
+      if (IsDotZ(b)) n2-=2;
+      if (n==n2) {
+	if (!StrNICmp(a,b,n)) {
+	  CmdpPrint(c,"%s and %s would be one file there: .Z only says that it is packed.\n",a,b);
+	  CmdpPut(c,"Nothing was changed. Give them one at a time.\n");
+	  return TRUE;
+	}
+      }
+    }
+  }
+  return FALSE;
+}
+
 U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
 {//copy and move of the files that fit a mask, into the folder dst
   CDirEntry *list=NULL,**ar,old;
@@ -413,6 +438,7 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
   else if (!CmdpIsDir(dst))
     CmdpPrint(c,"There is no folder called %s to put them in.\n",show);
   else if (!StrICmp(dir,dst)) CmdpPrint(c,"They are there already.\n");
+  else if (CmdpTwins(c,ar,m)) {}
   else if (CmdpWritable(c,dst) && (!move || CmdpWritable(c,dir))) {
     res=1;
     for (i=0;i<m && res;i++) {
