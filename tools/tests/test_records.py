@@ -5,6 +5,7 @@ python3 -B -m unittest tools.tests.test_records     (under a second, reads only)
 Every version has its change log entry and its line of numbers, "Coming next" exists, the links between
 the documents work, and the known problems are numbered. "Not measured" and "not tested" are fine.
 """
+import os
 import re
 import unittest
 from pathlib import Path
@@ -82,7 +83,7 @@ class Records(unittest.TestCase):
                 if not target.exists():
                     broken.append(f"{name}: {link} (no such file)")
                 elif anchor and target.suffix == ".md":
-                    key = target.resolve().relative_to(ROOT).as_posix()
+                    key = Path(os.path.normpath(target)).relative_to(ROOT).as_posix()  # docs/ may be a link, as in fleet's copy
                     if key not in known:
                         known[key] = anchors(key)
                     if anchor not in known[key]:
