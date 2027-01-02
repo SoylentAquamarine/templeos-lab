@@ -854,7 +854,7 @@ def attack(g, say):
 # FileMove with one call, or two, made to fail: ren that changes only capitals goes by way of a second name
 MOVE_HOOK = """I64 rv_calls,rv_mask;Bool (*rv_move)(U8 *src,U8 *dst);
 Bool RvMove(U8 *src,U8 *dst) {if (Bt(&rv_mask,rv_calls++)) return FALSE;return (*rv_move)(src,dst);}
-CHashExport *rv_e=HashFind("FileMove",Fs->hash_table,HTT_EXPORT_SYS_SYM);rv_move=rv_e->val;rv_e->val=&RvMove;rb="";"""
+CHashFun *rv_f=HashFind("FileMove",Fs->hash_table,HTT_FUN);rv_move=rv_f->exe_addr;rv_f->exe_addr=&RvMove;rb="";"""
 
 
 def review(g, say):
@@ -900,7 +900,7 @@ def review(g, say):
     r = g.ask(f'rv_calls=0;rv_mask=6;Free(rb);rb=CmdpRun({lit("ren Rv" + chr(92) + "case.txt CASE.txt")});')
     t = tree(g)
     say("CaseRename.TMP" in r and "Rv/CaseRename.TMP " in t, "and if it can't go back, it is said where it is", r + t)
-    g.ask('rv_e->val=rv_move;rb="";')
+    g.ask('rv_f->exe_addr=rv_move;rb="";')
 
     # In a window
     w = Window(g, say)
