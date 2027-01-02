@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Starting the computer with the Command Prompt: python3 -B tools/tests/boot_vm.py IMAGE [case ...]
+
+Each case starts a copy of the image in QEMU and chooses a number in the start menu. What is there is told
+apart by typing: `md NAME` makes a folder in the Command Prompt and nothing in the Calico C Shell, and
+FileWrite writes in the shell and is no command of the prompt.
+  uefi2 uefi3 uefi4 uefi6   numbers 2 (no desktop), 3 and 6 (safe mode) are the prompt, 4 is safe mode's shell
+  bios2 bios3 bios4         the same from the menu in the boot record
+  sata2 nvme2 usb2          number 2 from other disks
+  broken, crash             a prompt that doesn't compile, and one that fails as it starts: the shell is there
+  ends                      exit, then desktop (the menu comes again) and shutdown (the computer goes off)
+"""
+import shutil
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.tests import safe_vm, slot_vm as sv  # noqa: E402
+
+# case: firmware-disk, the menu's number, what must be there
+CASES = {"uefi2": ("uefi-sata", "2", "prompt"), "uefi3": ("uefi-sata", "3", "prompt"),
+         "uefi4": ("uefi-sata", "4", "shell"), "uefi6": ("uefi-sata", "6", "prompt"),
+         "bios2": ("bios-sata", "2", "prompt"), "bios3": ("bios-sata", "3", "prompt"),
+         "bios4": ("bios-sata", "4", "shell"),
+         "sata2": ("uefi-ide", "2", "prompt"), "nvme2": ("uefi-nvme", "2", "prompt"), "usb2": ("uefi-usb", "2", "prompt"),
+         "broken": ("uefi-sata", "2", "shell"), "crash": ("uefi-sata", "2", "shell"),
+         "ends": ("uefi-sata", "2", "prompt")}
+# What is put in place of a file of the prompt
+BREAK = {"broken": b"U0 CmdpBoot( this doesn't compile\n",
+         "crash": b"""public Bool CmdpBoot()
+{
+  throw('Boom');
+  return TRUE;
+}
+"""}
+
+
+class Boot(safe_vm.Safe):
+    def folder(self, name):
+        """A folder in C:/Home, or in D:'s when safe mode started from there."""
+        for start in (sv.C, self.d):
+            if sv.run("mdir", "-i", f"{self.raw}@@{start*512}", "::/Home/" + name, ok=False):
+                return True
+        return False
+
+    def choose(self, digit):
+        if not self.until(self.menu, 60):
+            return False
+        time.sleep(2)
+        for _ in range(5):
+            if self.menu():
+                self.say("sendkey " + digit)
+                self.until(lambda: not self.menu(), 1)
+        return True
+
+    def there(self, want, tag, seconds=120):
+        """Type until the prompt or the shell takes it. True: WANT is what answers."""
+        end = time.time() + seconds
+        while time.time() < end:
+            if want == "prompt":
+                self.type(f"md P{tag}\n")
+                if self.until(lambda: self.folder("P" + tag), 8):
+                    return True
+            else:
+                self.type(f'FileWrite("/{tag}.TXT","x",1);\n')
+                if self.until(lambda: self.wrote(f"{tag}.TXT"), 8):
+                    return True
+        return False
+
+
+def inject(image, folder, data):
+    """A copy of the image with a broken Window.HC."""
+    raw = folder / "broken.raw"
+    shutil.copy(image, raw)
+    c = f"{raw}@@{sv.C*512}"
+    name = "System/Prompt/Window.HC"
+    sv.run("mdel", "-i", c, f"::/{name}.Z", ok=False)
+    sv.run("mcopy", "-o", "-i", c, "-", "::/" + name, data=data)
+    return raw
+
+
+def test(image, case):
+    """A list of what went wrong."""
+    kind, digit, want = CASES[case]
+    work = ROOT / "build/boot"
+    work.mkdir(parents=True, exist_ok=True)
+    if case in BREAK:
+        image = inject(image, work, BREAK[case])
+    vm = Boot(image, f"{kind}-plain")
+    bad = []
+    try:
+        if not vm.choose(digit):
+            return ["the start menu didn't come"]
+        time.sleep(12)
+        ok = vm.there(want, "A")
+        vm.picture(case)
+        if not ok:
+            return [f"no {want} that takes a line (see {case}.ppm)"]
+        if case == "ends":
+            vm.type("exit\n")
+            time.sleep(3)
+            if not vm.there("shell", "B", 40):
+                bad.append("after exit there is no command line")
+            vm.type("CmdPrompt;\n")
+            time.sleep(5)
+            vm.type("desktop\n")
+            time.sleep(3)
+            vm.picture("question")
+            vm.say("sendkey right")
+            time.sleep(.5)
+            vm.say("sendkey ret")
+            if not vm.until(vm.menu, 60):
+                vm.picture("nomenu")
+                return bad + ["desktop: no restart"]
+            vm.choose("2")
+            time.sleep(12)
+            if not vm.there("prompt", "C"):
+                return bad + ["no prompt after the restart"]
+            vm.type("shutdown\n")
+            if not vm.until(lambda: vm.vm.poll() is not None, 60):
+                vm.picture("shutdown")
+                bad.append("shutdown didn't switch off")
+    finally:
+        vm.stop()
+        if case in BREAK:
+            image.unlink(missing_ok=True)
+    return bad
+
+
+def main():
+    image = Path(sys.argv[1]).resolve()
+    names = [a for a in sys.argv[2:] if a in CASES] or list(CASES)
+    failed = 0
+    for name in names:
+        t0 = time.time()
+        bad = test(image, name)
+        failed += bool(bad)
+        print("ok  " if not bad else "FAIL", name, "; ".join(bad), f"({time.time() - t0:.0f} s)", flush=True)
+    print(f"{failed} of {len(names)} failed" if failed else f"all {len(names)} passed")
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(main())

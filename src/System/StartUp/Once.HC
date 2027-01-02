@@ -56,6 +56,10 @@ U0 OnceCommandPrompt(Bool usb)
 //so that nobody is left without a way in when the prompt doesn't come up.
   Bool ok=FALSE;
   try {
+    //What the command line in ring 3 needs of the desktop's files. They only define things: no device is
+    //looked for and nothing is started
+    Adam("#include \"::/System/Settings/MakeSettings\";#include \"::/System/Drivers/HwBus\";"
+	  "#include \"::/System/Drivers/Sound\";");
     Adam("#include \"::/System/Ring3/TaskMgr\";#include \"::/System/Ring3/Make\";#include \"::/System/Ring3/Host\";"
 	  "#include \"::/System/Ring3/Stream\";");
     Adam("#include \"::/System/Prompt/MakePrompt\";");
@@ -89,7 +93,11 @@ switch (sys_boot_blk) {
       PutExcept;
     //The task manager. Ring 3 itself is in the kernel (Kernel/Ring3.HC).
     try
-      Adam("#include \"::/System/Ring3/TaskMgr\";#include \"::/System/Ring3/Make\";#include \"::/System/Ring3/Host\";#include \"::/System/Ring3/Stream\";");
+      //What the command line in ring 3 needs of the desktop's files. They only define things: no device is
+    //looked for and nothing is started
+    Adam("#include \"::/System/Settings/MakeSettings\";#include \"::/System/Drivers/HwBus\";"
+	  "#include \"::/System/Drivers/Sound\";");
+    Adam("#include \"::/System/Ring3/TaskMgr\";#include \"::/System/Ring3/Make\";#include \"::/System/Ring3/Host\";#include \"::/System/Ring3/Stream\";");
     catch
       PutExcept;
     //The Command Prompt. It uses Ring3/Host's checks of paths.

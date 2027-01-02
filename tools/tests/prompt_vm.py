@@ -32,7 +32,7 @@ SRC = ("System/Prompt/MakePrompt.HC", "System/Prompt/Screen.HC", "System/Prompt/
 KEYS = {"$": "shift-4", "~": "shift-grave_accent", "|": "shift-backslash", "^": "shift-6", "@": "shift-2",
         "?": "shift-slash", "`": "grave_accent", "\t": "tab"}
 COMMANDS = ("cd", "C:", "cls", "date", "dir", "drives", "exit", "help", "mem", "time", "type", "ver",
-            "copy", "del", "md", "move", "rd", "ren", "edit", "find")
+            "copy", "del", "md", "move", "rd", "ren", "edit", "find", "desktop", "restart", "shell", "shutdown")
 
 sys.path.insert(0, str(ROOT / "tools"))
 from calicos_compress import compress  # noqa: E402
@@ -683,7 +683,8 @@ def change(g, say):
     g.ask('DirMk("C:/Home/Spell");DirMk("C:/Home/SpellTo");FileWrite("C:/Home/Spell/a.txt","new a",5);'
           'FileWrite("C:/Home/Spell/b.txt","new b",5);FileWrite("C:/Home/SpellTo/a.txt.Z","old a",5);rb="";')
     r = run(g, "copy Spell\\*.txt SpellTo", yes=True)
-    say("replace 1 there" in r and read(g, home + "SpellTo/a.txt") == "new a" and gone(home + "SpellTo/a.txt.Z")
+    say("replace 1 there" in r and read(g, home + "SpellTo/a.txt") == "new a"
+        and g.num(f"FileFind({lit(home + 'SpellTo/a.txt.Z')})") == 0
         and there(g, home + "SpellTo/b.txt"), "copy of several over a packed file: the old one doesn't stay beside the new", r)
     r = run(g, "copy Spell\\a.txt Spell\\a.txt.Z", "move Spell\\a.txt Spell\\a.txt.Z", yes=True)
     say(r.count("That is the same file") == 2 and read(g, home + "Spell/a.txt") == "new a", "a file and its packed spelling are one", r)
@@ -785,7 +786,7 @@ def stick(g, say):
     say(there(g, "C:/Home/cd.txt") and not there(g, "C:/Home/y.txt") and r.count("can't be written to") >= 5,
         "a disk that can't be written to", r)
     # A drive without a Recycle Bin: deleting is for good there, and always asks
-    g.ask(f"Fmt('{u}',TRUE,FALSE,FSt_REDSEA);rb=\"\";", seconds=120)
+    g.ask(f"Fmt('{u}',TRUE,FALSE,FSt_REDSEA);Drv('C');rb=\"\";", seconds=120)
     say(g.num(f"BinDrive('{u}')") == 0, "the stick is a drive without a Recycle Bin now")
     g.ask(f'DirMk("{u}:/T");DirMk("{u}:/T/E");FileWrite("{u}:/T/one.txt","1",1);rb="";')
     r = run(g, f"del {u}:\\T\\one.txt", f"rd {u}:\\T\\E")
@@ -793,7 +794,7 @@ def stick(g, say):
         "del of one file and rd ask where it would be for good, and No keeps both", r)
     r = run(g, f"del {u}:\\T\\one.txt", f"rd {u}:\\T\\E", yes=True)
     say("1 file deleted." in r and not there(g, f"{u}:/T/one.txt") and not there(g, f"{u}:/T/E"), "and yes deletes them", r)
-    g.ask(f"Fmt('{u}',TRUE,FALSE,FSt_FAT32);rb=\"\";", seconds=120)
+    g.ask(f"Fmt('{u}',TRUE,FALSE,FSt_FAT32);Drv('C');rb=\"\";", seconds=120)
     # Ctrl-Alt-C's way, without a window: the copy is broken off and its room is free again
     g.ask(BIG_MAKE, seconds=200)
     g.order(f'Free(rb);rb=CmdpRun("copy big.dat {u}:\\\\");', 1)
