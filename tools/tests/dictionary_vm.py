@@ -121,7 +121,7 @@ U0 DtTest()
   ACInit;
   DtWords;
   DtExample("PhoneNumWords","27753\n\n","apple");
-  DtExample("SuggestSpelling","lanten\n\n","lantern");
+  DtExample("SuggestSpelling","lanturn\n\n","lantern");
   DtExample("SuggestSpelling","qqqq\n\n","No word in the dictionary is like that one.");
   DtExample("WordSearch","","lantern");
   DtOld;
