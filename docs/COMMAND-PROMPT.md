@@ -158,7 +158,7 @@ For step 5: `Host.HC` and `Term.HC` are not loaded in the command-line and safe 
 Changing files:
 
 - Every path that is changed goes through the walled terminal's checks. A name beginning with `!` is never changed: to `Del` it means every file but that one. The Recycle Bin is left to its own window
-- Replacing asks. Deleting asks too, **also for one file and for an empty folder** (the plan above said one file goes without a question). The question is a small window where No comes first; Enter and Space mean No, and nothing typed or pasted ahead answers it
+- Replacing asks. `del` of one file and `rd` of an empty folder go to the Recycle Bin without a question. `del` of several files asks once, and a drive without a Recycle Bin, where it would be for good, always asks. The question is a small window where No comes first; Enter and Space mean No, and nothing typed or pasted ahead answers it
 - `copy` and `move` of several files ask once, with the number that would be replaced. `ren` never replaces
 - `copy folder there` copies the files in it; with `/s` the folder with all in it. It never merges into a folder of the same name. A folder with keys or passwords in it is not copied or moved
 - The copying is the kernel's. On one drive `move` only moves the name; across drives it copies, compares and then removes

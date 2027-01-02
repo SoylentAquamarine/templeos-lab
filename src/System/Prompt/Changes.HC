@@ -342,12 +342,13 @@ U8 *CmdpTarget(CCmdp *c,U8 *dir,U8 *real)
 
 U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
 {//copy and move of the files that fit a mask, into the folder dst
-  CDirEntry *list=NULL,**ar;
+  CDirEntry *list=NULL,**ar,old;
   I64 n,i,m=0,over=0,done=0,res,src_id=DrvId(*dir),dst_id=DrvId(*dst);
-  U8 *to,*what,*word="copy",*show=CmdpShow(dst);
+  U8 *to,*what,*word="copy",*show=CmdpShow(dst),**other;
   ar=CmdpList(c,dir,mask,&list,&n);
   for (i=0;i<n;i++)
     if (!(ar[i]->attr&RS_ATTR_DIR)) ar[m++]=ar[i];
+  other=CAlloc(m*sizeof(U8 *)+1);	//Older files there under the other spelling, .Z or not
   if (move) word="move";
   if (!m) CmdpPrint(c,"No file fits %s.\n",from);
   else if (!CmdpIsDir(dst))
@@ -359,8 +360,14 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
       if (!(to=CmdpTarget(c,dst,ar[i]->full_name)) || move && !CmdpMayPath(c,ar[i]->full_name)) {
 	CmdpPut(c,CMDP_SYSTEM);
 	res=0;
-      } else if (FileFind(to,,FUF_Z_OR_NOT_Z|FUF_JUST_FILES))
-	over++;
+      } else {
+	MemSet(&old,0,sizeof(CDirEntry));
+	if (FileFind(to,&old,FUF_Z_OR_NOT_Z|FUF_JUST_FILES)) {
+	  over++;
+	  if (StrICmp(old.full_name,to)) other[i]=StrNew(old.full_name);
+	  Free(old.full_name);
+	}
+      }
       Free(to);
     }
     if (res && over) {
@@ -379,12 +386,15 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
 	else res=CmdpCopyFile(c,ar[i]->full_name,to);
 	Free(to);
 	if (res<=0) break;
+	if (other[i] && CmdpMayPath(c,other[i])) CmdpTakeOld(other[i]);
 	CmdpPrint(c,"%s\n",CmdpLeaf(ar[i]));
 	done++;
       }
       CmdpCount(c,done,m,move);
     }
   }
+  for (i=0;i<m;i++) Free(other[i]);
+  Free(other);
   Free(show);
   Free(ar);
   DirTreeDel(list);
@@ -395,7 +405,7 @@ U0 CmdpOne(CCmdp *c,U8 *name,U8 *src,U8 *dst,Bool move)
   CDirEntry de,old;
   U8 *real=NULL,*to=NULL,*other=NULL,*what;
   I64 src_id,dst_id,res;
-  Bool over=FALSE;
+  Bool over=FALSE,same=FALSE;
   if (!CmdpFile(src,&de)) {
     CmdpPrint(c,"There is no file called %s.\n",name);
     return;
@@ -420,12 +430,14 @@ U0 CmdpOne(CCmdp *c,U8 *name,U8 *src,U8 *dst,Bool move)
       MemSet(&old,0,sizeof(CDirEntry));
       if (StrICmp(real,to) && FileFind(to,&old,FUF_Z_OR_NOT_Z|FUF_JUST_FILES)) {
 	over=TRUE;
+	same=!StrICmp(old.full_name,real);	//a.txt and a.txt.Z are one name: nothing older there
 	if (StrICmp(old.full_name,to)) other=StrNew(old.full_name);
 	Free(old.full_name);
       }
       if (move) what="move a file over another";
       else what="copy over a file";
-      if (over && !CmdpYes(c,what,real,to)) CmdpPut(c,"Nothing was changed.\n");
+      if (same) CmdpPut(c,"That is the same file: .Z only says that it is packed.\n");
+      else if (over && !CmdpYes(c,what,real,to)) CmdpPut(c,"Nothing was changed.\n");
       else if (CmdpSameDisk(c,real,src_id) && CmdpSameDisk(c,to,dst_id)) {
 	if (move) res=CmdpMoveFile(c,real,to,over);
 	else res=CmdpCopyFile(c,real,to);
@@ -584,10 +596,9 @@ U0 CmdpRd(CCmdp *c,CCmdpLine *a)
     if (n) CmdpPrint(c,"%s isn't empty. rd removes only empty folders. (dir shows what is in it;\nhidden files count too.)\n",name);
     else {
       bin=BinDrive(*path);
-      if (bin) what="move this empty folder to the Recycle Bin";
-      else what="delete this empty folder for good (this drive has no Recycle Bin)";
+      what="delete this empty folder for good (this drive has no Recycle Bin)";
       id=DrvId(*path);
-      if (!CmdpYes(c,what,path)) CmdpPut(c,"Nothing was changed.\n");
+      if (!bin && !CmdpYes(c,what,path)) CmdpPut(c,"Nothing was changed.\n");
       else if (CmdpSameDisk(c,path,id)) {
 	if (bin) done=BinThrow(path)==BIN_OK;
 	else if (FMLeafOK(StrLastOcc(path,"/")+1)) {
@@ -604,7 +615,8 @@ U0 CmdpRd(CCmdp *c,CCmdpLine *a)
 //================================ del
 
 U0 CmdpDelCmd(CCmdp *c,CCmdpLine *a)
-{//One file, or those that fit a mask. Into the Recycle Bin, after one question
+{//One file, or those that fit a mask, into the Recycle Bin. One question for several, and whenever it
+//would be for good
   U8 *name,*path=NULL,*dir=NULL,*mask=NULL,*what;
   CDirEntry de,*list=NULL,**ar=NULL;
   I64 n=0,m=0,i,id,done=0;
@@ -641,11 +653,10 @@ U0 CmdpDelCmd(CCmdp *c,CCmdpLine *a)
   if (m && may && CmdpWritable(c,ar[0]->full_name)) {
     bin=BinDrive(*ar[0]->full_name);
     id=DrvId(*ar[0]->full_name);
-    if (m==1 && bin) what=StrNew("move this file to the Recycle Bin");
-    else if (m==1) what=StrNew("delete this file for good (this drive has no Recycle Bin)");
+    if (m==1) what=StrNew("delete this file for good (this drive has no Recycle Bin)");
     else if (bin) what=MStrPrint("move %d files that fit %s to the Recycle Bin. The first is",m,name);
     else what=MStrPrint("delete %d files that fit %s for good (this drive has no Recycle Bin). The first is",m,name);
-    if (!CmdpYes(c,what,ar[0]->full_name)) CmdpPut(c,"Nothing was deleted.\n");
+    if ((m>1 || !bin) && !CmdpYes(c,what,ar[0]->full_name)) CmdpPut(c,"Nothing was deleted.\n");
     else if (CmdpSameDisk(c,ar[0]->full_name,id)) {
       for (i=0;i<m && !CmdpStopped(c);i++) {
 	if (DrvId(*ar[i]->full_name)!=id) break;
