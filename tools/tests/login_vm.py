@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The start of a computer with accounts, and of one without, in QEMU: python3 -B tools/tests/login_vm.py IMAGE [PART...]
+"""The start of a computer with accounts, and of one without, in QEMU: python3 -B tools/tests/login_vm.py IMAGE [--src] [PART...]
 
 none     no list of people: nothing of the accounts is loaded, no file is made, and the desktop comes as ever
 auto     somebody logs in by itself
@@ -60,12 +60,10 @@ U0 Watch(I64)
 {
   U8 *st,*old=StrNew("");
   I64 n=0,t=0,*who;
-  Bool (**top)(CDC *dc);
   Say("BEGIN");
   while (TRUE) {
-    top=GV("wmTopDraw");
     st=MStrPrint("who=%d on=%d desk=%d drawn=%d hold=%d terms=%d ans=%d loaded=%d seen=%d",Val("acct_who"),
-	  acct_on!=0,*top!=NULL,desktop_drawn!=0,*KVar("sys_key_hold"),Terms,g_ans,
+	  acct_on!=0,Val("wmTopDraw")!=0,desktop_drawn!=0,*KVar("sys_key_hold"),Terms,g_ans,
 	  HashFind("AcctCheck",adam_task->hash_table,HTT_FUN)!=NULL,Val("acct_login_seen")&255);
     if (StrCmp(st,old)) {
       Say("%s jiffies=%d",st,cnts.jiffies);
@@ -75,7 +73,7 @@ U0 Watch(I64)
     if (!(n++%10)) Say("beat %d",n/10);
     Sleep(100);
     who=GV("acct_who");
-    if (who && *who==2 && *top && ++t==40 && !g_told) {
+    if (who && *who==2 && Val("wmTopDraw") && ++t==40 && !g_told) {
       g_told=1;
       User("g_ans=10+FullRightsAsk(\"the first question\");g_ans=20+FullRightsAsk(\"the second question\");\n");
     }
@@ -99,11 +97,12 @@ KILL = r'''
     }
 '''
 USERS_WINDOW = r'''
-    if (*top && desktop_drawn && ++g_told==30) {
+    if (Val("wmTopDraw") && desktop_drawn && ++g_told==30) {
       User("#include \"::/System/Accounts/MakeAccounts\";;Adam(\"#include \\\"::/System/Accounts/Users\\\";\");;g_ans=1;AcctUsersOpen(0);\n");
     }
 '''
 bad = 0
+bring = False
 
 
 def check(ok, what):
@@ -122,6 +121,9 @@ class Machine:
         sv.tagged(image, self.raw)
         self.c = f"{self.raw}@@{sv.C*512}"
         once = self.read("System/StartUp/Once.HC")
+        if bring:  # The sources of this tree instead of the image's, to try something without a build
+            files = {**{f"System/Accounts/{f.name}": f.read_bytes() for f in (ROOT / "src/System/Accounts").glob("*.HC")}, **files}
+            once = (ROOT / "src/System/StartUp/Once.HC").read_bytes()
         hook = b"switch (sys_boot_blk) {"
         assert once.count(hook) == 1 and b"OnceAccounts" in once, "Once.HC has changed, or the image is too old"
         if not lines:  # As it was before there were accounts
@@ -428,8 +430,10 @@ def same_time(image):
 def main():
     parts = {"none": none, "auto": auto, "login": login, "damaged": damaged, "lost": lost, "broken": broken, "killed": killed, "users": users,
              "time": same_time}
+    global bring
     image = Path(sys.argv[1]).resolve()
-    for name in sys.argv[2:] or parts:
+    bring = "--src" in sys.argv
+    for name in [x for x in sys.argv[2:] if x != "--src"] or parts:
         print(name + ":")
         parts[name](image)
     print(f"FAILED: {bad}" if bad else "PASSED")
