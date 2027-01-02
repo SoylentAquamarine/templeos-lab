@@ -257,12 +257,24 @@ public U0 Console()
   }
 }
 
+CTask *con_opens=NULL;	//Opens it, and may be asking for an administrator
+I64 con_opens_num=0;
+U0 ConsoleOpen(I64)
+{
+  Console;
+}
+
 U0 CtrlAltL(I64)
-{//Show the console, or hide it when it's in front.
+{//Show the console, or hide it when it's in front. The task that reads the keyboard is in here: if it asked for a password
+//itself, no key would ever reach the question, or anything else. So another one does
   if (ConValid && sys_focus_task==con_task && !WinFrameMinimised(con_task))
     WinFrameClick(con_task,WFH_MIN);
-  else
+  else if (!acct_on || ConValid)
     Console;
+  else if (!TaskValidate(con_opens) || con_opens->task_num!=con_opens_num) {
+    con_opens=Spawn(&ConsoleOpen,NULL,"Console Opens");
+    con_opens_num=con_opens->task_num;
+  }
 }
 CtrlAltCBSet('L',&CtrlAltL,"Cmd /Messages and Console");
 

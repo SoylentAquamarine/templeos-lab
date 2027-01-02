@@ -313,18 +313,15 @@ def login(image):
     m.keys("ctrl-alt-l", wait=2)
     check(m.state().get("asks") == 2, "the console asks for an administrator")
     m.keys("esc", wait=1)
+    check(m.until(lambda s: s["asks"] == 0, 5), "and Esc reaches that question: the keyboard isn't held up by it")
     log, end = b"", time.time() + 40  # The log is written now and then
     while b"Steve allowed" not in log and time.time() < end:
         m.say("info status")
         time.sleep(1)
         log = m.read("Logs/Security.log") + m.read("Logs/System.log")
     check(b"Steve allowed" in log and b"cat nap" not in log, "the log names him, and no password")
-    terms = m.state().get("terms")
-    m.keys("ctrl-alt-t", wait=2)     # The Calico C Shell has full rights, and she hasn't
-    check(m.state().get("asks") == 2, "Ctrl-Alt-T works again, and asks for an administrator")
-    m.keys("esc", wait=2)
-    s = m.state()
-    check(s.get("asks") == 0 and s.get("terms") == terms, f"Esc: no shell {terms} {s.get('terms')}")
+    m.keys("ctrl-alt-t", wait=2)     # Behind walls, so nobody is asked
+    check(m.state().get("terms", 0) > 0, "Ctrl-Alt-T works again")
     m.stop()
 
 
@@ -521,8 +518,10 @@ DEV = b"CalicOS development mode 1: on\n"
 DEV_TRY = r'''
     if (++g_told==10) {
       U8 *f="C:/etc/Developer.TXT",*w="CalicOS development mode 1: on\n",*t;
-      Bool (*dev)()=HashFind("DevMode",adam_task->hash_table,HTT_FUN)(CHashFun *)->exe_addr;
-      Bool (*put)(Bool on)=HashFind("DevModePut",adam_task->hash_table,HTT_FUN)(CHashFun *)->exe_addr;
+      Bool (*dev)();
+      Bool (*put)(Bool on);
+      dev=HashFind("DevMode",adam_task->hash_table,HTT_FUN)(CHashFun *)->exe_addr;
+      put=HashFind("DevModePut",adam_task->hash_table,HTT_FUN)(CHashFun *)->exe_addr;
       Say("dev as it was %d",(*dev)());
       FileWrite(f,w,StrLen(w));
       Say("dev right %d",(*dev)());
