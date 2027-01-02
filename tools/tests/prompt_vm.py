@@ -835,8 +835,12 @@ def attack(g, say):
     say(all(n in r for n in ODD), "names with $, % and quotes are listed as they are", r)
     r = run(g, "cd Odd", *[f'type "{n}"' for n in ODD])
     say(r.count("inside") == len(ODD), "and shown", r)
-    r = run(g, "cd Odd", *[f'copy "{n}" "2 {n}"' for n in ODD], *[f'find "{n}"' for n in ODD[:3]])
-    say(r.count("1 file copied.") == len(ODD) and all(there(g, f"C:/Home/Odd/2 {n}") for n in ODD), "copied and found", r)
+    r = run(g, "cd Odd", *[f'copy "{n}" "2 {n}"' for n in ODD])
+    say(r.count("1 file copied.") == len(ODD) and all(there(g, f"C:/Home/Odd/2 {n}") for n in ODD), "copied", r)
+    for n in ODD[:3]:
+        r = run(g, "cd Odd", f'find "{n}"')
+        say(f"C:\\Home\\Odd\\{n}\n" in r and f"C:\\Home\\Odd\\2 {n}\n" in r and "2 found." in r,
+            f"find names both files for {n}", r)
     r = run(g, "cd Odd", "del 2*", yes=True)
     say(not any(there(g, f"C:/Home/Odd/2 {n}") for n in ODD) and all(there(g, f"C:/Home/Odd/{n}") for n in ODD),
         "a mask takes what it says and no more", r)
