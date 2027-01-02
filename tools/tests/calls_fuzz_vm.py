@@ -8,6 +8,7 @@ Then: the system goes on, the kernel's memory is as it was, and no file has chan
 --src: src/System/Ring3 comes from this checkout. --same: every run has the same seed, to see whether memory gets lost.
 """
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -122,6 +123,7 @@ def main():
         vm.stdin.flush()
     began = moved = time.time()
     last, done = "", 0
+    stuck = [2, 6]
     try:
         while time.time() - moved < 90 and (done < o.runs or not get("::/Home/OUT/END.TXT")):
             for _ in range(3):  # QEMU on this PC misses finished disk reads unless it is spoken to
@@ -136,6 +138,13 @@ def main():
             now = get(f"{OWN}/at.TXT") + str(done)
             if now != last:
                 last, moved = now, time.time()
+                stuck = [2, 6]
+            # Nothing moves: a picture before Enter covers what is written there, if it is the kernel's last words
+            while stuck and time.time() - moved > stuck[0]:
+                n = stuck.pop(0)
+                say(f"screendump {folder}/stuck{n}.ppm")
+                if n == 6 and os.environ.get("FUZZ_MEM"):  # All memory, to look at a crash afterwards
+                    say(f'pmemsave 0 {os.environ["FUZZ_MEM"]} "{folder}/mem.bin"')
             while get(f"::/Home/OUT/r{done}.TXT"):
                 say(f"screendump {folder}/r{done}.ppm")
                 done += 1
