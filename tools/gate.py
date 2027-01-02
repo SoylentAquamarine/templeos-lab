@@ -36,7 +36,7 @@ FULL = ["shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for
         "shell_fuzz:--constants", "shell_fuzz:--after-errors",
         "usb_plug_vm", "term_vm", "ring3_lines_vm", "dotdot_vm",
         *(f"worker_vm:--only {p}" for p in ("off+kinds+soak+ring3", "asks+asksfree", "log+page+switch+refuse", "debugger+record", "crash")), "video_vm", "disk_error_vm", "clock_vm",
-        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm", "packetview_vm", "macros_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
+        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "packetview_vm", "macros_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
 BY_HAND = {"vbox_vm"}
 # Test -> (the dictionary in it that names its parts, or the parts; parts that are left out; parts in one run).
 # A part that is a list itself is a run with these parts. kern_vm: each run stays under about 7 minutes
