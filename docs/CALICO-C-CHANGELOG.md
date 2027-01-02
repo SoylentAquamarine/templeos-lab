@@ -31,6 +31,8 @@ Older faults, all from TempleOS. They were found while `&&` and `||` were worked
   sign only ([known problem 143](KNOWN-PROBLEMS.md)).
 - **`asm` inside a function of a compiled file** left the list of its code wrong when read backwards. Nothing reads it that way yet.
   Test: in [CcFixA.HC](../tools/tests/ccfix/CcFixA.HC).
+- **The same source gives the same code:** whether `ADD RAX,n` and `MOV RAX,[RAX]` became one instruction depended on memory behind
+  a mask, when the address had two registers. Both forms were right. Test: [CcJoin.HC](../tools/tests/ccfix/CcJoin.HC).
 
 ## Calico C 0.15 (1 Jan 2027): bits, shifts, remainders and F64 results
 
