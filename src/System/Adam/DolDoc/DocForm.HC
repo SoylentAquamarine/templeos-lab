@@ -335,7 +335,8 @@ public Bool Unattended(U8 *what)
 {//A test job asks nobody: a question would wait until its time is over, and a click by somebody who passes by must
 //not give it a right. Whoever asks the person something looks here first, and if TRUE, takes No, Cancel or nothing
 //as the answer. what: in a few words, for the output of the job
-  return fp_nobody && (*fp_nobody)(what);
+  if (!fp_nobody) return FALSE;	//Not with &&: in a return both sides run, and NULL was called
+  return (*fp_nobody)(what);
 }
 
 public I64 PopUpMenu(CDoc *doc,I64 dof_flags=0)

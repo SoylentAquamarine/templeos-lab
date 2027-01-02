@@ -68,6 +68,11 @@ U0 CmdpNewLine(CCmdp *c)
   c->col=0;
 }
 
+Bool CmdpNoDesktop()
+{//Started by number 2 or 3 of the start menu
+  return sys_boot_blk==2 || sys_boot_blk==3;
+}
+
 Bool CmdpStopped(CCmdp *c)
 {//Did the person press Ctrl-C, or close the window, while a command runs? Other keys are kept for later
   I64 ch,sc;
@@ -194,7 +199,13 @@ CCmdp *CmdpNew()
   U8 *home;
   w->cwd=StrNew("C:/");
   w->files=StrNew("C:/Home/Ring3/Files/CommandLine");
-  if (home=R3ShellAbs(w,StrNew("~"))) {
+  //The person's files are on C, also when safe mode from BIOS started from D
+  home=R3ShellAbs(w,StrNew("C:/Home"));
+  if (!home || !FileFind(home,,FUF_JUST_DIRS)) {
+    Free(home);
+    home=R3ShellAbs(w,StrNew("~"));
+  }
+  if (home) {
     Free(w->cwd);
     w->cwd=home;
   }

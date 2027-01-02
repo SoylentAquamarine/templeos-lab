@@ -1,6 +1,6 @@
 # The Command Prompt
 
-**Asked for by Steve, 2 January 2027, 01:21.** A requirement for 0.1.5 since 2 January. Steps 1 to 4 are made. It is the last part of the core (roadmap 16f), before the GUI.
+**Asked for by Steve, 2 January 2027, 01:21.** A requirement for 0.1.5 since 2 January. Steps 1 to 5 are made. It is part of the core (roadmap 16f).
 
 A plain window for files and programs, like DOS but much smaller. You type `dir` or `copy a.txt b.txt`, not a program. It is a new thing beside the terminal we have, which stays as it is and gets another name.
 
@@ -158,7 +158,7 @@ For step 5: `Host.HC` and `Term.HC` are not loaded in the command-line and safe 
 Changing files:
 
 - Every path that is changed goes through the walled terminal's checks. A name beginning with `!` is never changed: to `Del` it means every file but that one. The Recycle Bin is left to its own window
-- Replacing asks. Deleting asks too, **also for one file and for an empty folder** (the plan above said one file goes without a question). The question is a small window where No comes first; Enter and Space mean No, and nothing typed or pasted ahead answers it
+- Replacing asks. `del` of one file and `rd` of an empty folder go to the Recycle Bin without a question. `del` of several files asks once, and a drive without a Recycle Bin, where it would be for good, always asks. The question is a small window where No comes first; Enter and Space mean No, and nothing typed or pasted ahead answers it
 - `copy` and `move` of several files ask once, with the number that would be replaced. `ren` never replaces
 - `copy folder there` copies the files in it; with `/s` the folder with all in it. It never merges into a folder of the same name. A folder with keys or passwords in it is not copied or moved
 - The copying is the kernel's. On one drive `move` only moves the name; across drives it copies, compares and then removes
@@ -181,3 +181,15 @@ Pasting (Ctrl-V or Shift-Insert): the first line goes into the line being typed 
 - A file that isn't a program opens in what Files uses: the editor (plain under `C:\Documents`), the music player, the old disk reader. A name with a comma is not given to the editor
 
 `dir` says how many names it can't show. Free room that would take reading the whole table of a drive over 16 GB is not counted. The window keeps its menu row: the standard window has no way to leave it out for one window only.
+
+## As built: step 5
+
+The start menu is: 1 Start CalicOS, 2 Command Prompt, 3 Safe mode (with the Command Prompt), 4 Safe mode with Calico C Shell, 5 Simple screen, 6 Safe mode with a simple screen. The BIOS menu shows 1 to 4 (3 and 4 only where there is a safe partition).
+
+- The kernel still gets 1, 2 or 3, so an older kernel is as safe with a newer loader. That the shell was chosen is said beside the number: a bit of the UEFI handoff (`LDRm_SHELL`), or the letters `CSHL` at physical 4F0 from BIOS. The kernel was not changed
+- `StartUp/Once.HC` runs `StartUp/CmdStart.HC` under `try`. The command line of today stays behind the prompt. If the prompt doesn't compile, fails as it starts or doesn't draw itself within 15 seconds, its window goes and the Calico C Shell says why
+- Without a desktop it loads the definitions of settings, the hardware bus and sound, and ring 3's host, which the checks of paths need. No device is looked for and nothing is started
+- `exit` leaves for the command line behind. `desktop` restarts the computer, after asking. `shell`, `restart` and `shutdown` are commands too
+- Without a desktop a pop-up window restarts the computer (an older fault, see the known problems). So the prompt asks in its own window there: only `yes` and Enter do it, and what was typed ahead is thrown away
+- On a text screen (safe mode from BIOS) the prompt draws itself in letters, and it starts in `C:\Home` also when the system came from D
+- Tested in QEMU (`tools/tests/boot_vm.py`): from UEFI and BIOS on SATA, on NVMe and USB from UEFI, and with the prompt and its start file broken on purpose. Not on real hardware, and not BIOS from NVMe or USB (`safe_vm.py` covers the shell there)

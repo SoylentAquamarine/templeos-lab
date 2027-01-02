@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Safe mode, the way back when CalicOS doesn't start: python3 -B tools/tests/safe_vm.py IMAGE [--quick] [case ...]
 
-Each case starts a copy of the image in QEMU, waits for the start menu, presses 3 and types at the
-prompt: a file must be written, C: must be listed and Ctrl-Alt-T must give a terminal with full rights.
+Each case starts a copy of the image in QEMU, waits for the start menu, presses 4 (safe mode with
+Calico C Shell; 3, the Command Prompt, is tools/tests/boot_vm.py's) and types at the shell: a file must be written, C: must be listed and Ctrl-Alt-T must give a terminal with full rights.
 A case is FIRMWARE-DISK-MARK, for instance bios-sata-plain.
 FIRMWARE: bios (the menu in the boot record; 3 starts the kernel on D:) or uefi (the C loader's menu).
 DISK:     sata, nvme, usb, or ide (an old controller).
 MARK:     plain: the image as built, as somebody copies it to a disk or a virtual machine.
           installed: the kernels say which kind of disk they are on, as the installer does it.
 --quick: press 3 many times at once, for builds before 1 January 2027, whose BIOS menu was gone in a second.
+Such a build has one safe mode, number 3.
 """
 import re
 import shutil
@@ -149,16 +150,16 @@ def test(image, name):
             time.sleep(2.5)  # It says 5 s: a person needs some of them
         if not QUICK and not vm.menu():
             return ["the start menu was gone after less than 3 s"]
-        presses = 0
+        presses, digit = 0, "3" if QUICK else "4"
         while QUICK and presses < 20:
-            vm.say("sendkey 3 20")
+            vm.say(f"sendkey {digit} 20")
             time.sleep(.05)
             presses += 1
         while presses < 5 and vm.menu():
-            vm.say("sendkey 3")
+            vm.say(f"sendkey {digit}")
             presses += 1
             vm.until(lambda: not vm.menu(), 1)
-        print(f"    the menu took 3 at press {presses}", flush=True)
+        print(f"    the menu took {digit} at press {presses}", flush=True)
         time.sleep(15)
         got = vm.typed('FileWrite("/S1.TXT","prompt",6);', "S1.TXT", 90)
         vm.picture("prompt")
