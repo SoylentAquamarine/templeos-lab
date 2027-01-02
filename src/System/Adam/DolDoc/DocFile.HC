@@ -15,9 +15,9 @@ public U0 DocLoad(CDoc *doc,U8 *src2,I64 size)
       tmpb=CAlloc(sizeof(CDocBin),doc->mem_task);
       MemCpy(&tmpb->start,src,offset(CDocBin.end)-offset(CDocBin.start));
       src+=offset(CDocBin.end)-offset(CDocBin.start);
-      if (tmpb->size>src2+size-src) {	//Damaged: more than the file has
-	Free(tmpb);
-	break;
+      if (tmpb->size>src2+size-src) {	//Damaged: more than the file has. What is there stays, for the next saving
+	tmpb->size=src2+size-src;
+	tmpb->pic=PIC_CUT;
       }
       tmpb->data=MAlloc(tmpb->size,doc->mem_task);
       if (tmpb->size) {
@@ -82,6 +82,14 @@ Bool DocWallAdd(U8 *name)
   return TRUE;
 }
 
+Bool DocSystem(U8 *name)
+{//Did this document come with the system? name: whole. Programs in ring 3 can't write any of those. Anyone may
+//have written the rest, also what is in C:/Home: nobody can tell a letter of one's own from one off a stick. In
+//C:/Programs and C:/Games people put what they got elsewhere, so there it is as for programs: ProgSystem
+  if (StrNCmp(name+1,":/",2) || *name!='C' && *name!=blkdev.boot_drv_let || DocWalled(name)) return FALSE;
+  return !StrNICmp(name+3,"System/",7) || StrOcc(name+3,'/') && ProgSystem(name) || !StrNICmp(name+3,"PersonalMenu.DD",15);
+}
+
 public CDoc *DocRead(U8 *name=NULL,I64 flags=0)
 {//Fetch doc from disk. See $LK,"flags",A="MN:DOCF_PLAIN_TEXT"$.
   CDoc *doc=DocNew;
@@ -102,6 +110,7 @@ public CDoc *DocRead(U8 *name=NULL,I64 flags=0)
   if (src) {
     if (dirc=DirContextNew(name2)) {
       doc->flags|=DOCF_WALLED;	//Nothing in a file may run because someone looks at it
+      if (!DocSystem(name2)) doc->flags|=DOCF_STRANGE;
       DocLoad(doc,src,size);
       doc->flags&=~DOCF_WALLED;
       DirContextDel(dirc);
@@ -263,8 +272,22 @@ public Bool DocWrite(CDoc *doc,Bool prompt=FALSE)
     return FALSE;  //CANCEL || LK_DOC,LK_DOC_ANCHOR,LK_DOC_FIND,LK_DOC_LINE?
   buf=DocSave(doc,&size);
   FileWrite(doc->filename.name,buf,size,0,doc->file_attr);
+  doc->flags|=DOCF_WRITTEN;
   Free(buf);
   return TRUE;
+}
+
+U8 *DocSaveText(CDoc *doc,I64 *_size)
+{//As DocSave, without the place of the cursor: to see if something was changed
+  U8 *res;
+  I64 old=doc->flags&DOCF_NO_CURSOR;
+  Bool unlock=DocLock(doc);
+  doc->flags|=DOCF_NO_CURSOR;
+  res=DocSave(doc,_size);
+  if (!old) doc->flags&=~DOCF_NO_CURSOR;
+  if (unlock)
+    DocUnlock(doc);
+  return res;
 }
 
 #help_index "DolDoc"
@@ -347,6 +370,7 @@ Bool DocCaptureUndo(CDoc *doc,Bool force=FALSE)
       doc->flags&=~DOCF_UNDO_DIRTY;
       doc->undo_cnt++;
       u->doc_flags=doc->flags;
+      if (DocHasStrange(doc)) u->doc_flags|=DOCF_STRANGE;
       res=TRUE;
       if (doc->flags&DOCF_AUTO_SAVE)
 	DocWrite(doc);
@@ -361,6 +385,7 @@ U0 DocUndoRestore(CDoc *doc)
 {
   Bool unlock=DocLock(doc);
   CDocUndo *u=doc->undo_head.last,*u_next,*u_last;
+  I64 written=doc->flags&DOCF_WRITTEN;	//About the file, not the text: undo doesn't take it back (DocSame)
   if (u!=&doc->undo_head) {
     QueRem(u);
     u_next=doc->undo_head.next;
@@ -369,7 +394,8 @@ U0 DocUndoRestore(CDoc *doc)
     DocRst(doc,TRUE);
     doc->flags=u->doc_flags&~DOCF_NO_CURSOR;
     DocLoad(doc,u->body,u->size);
-    doc->flags=u->doc_flags;
+    doc->flags=u->doc_flags&~DOCF_WRITTEN|written;
+    if (doc->flags&DOCF_STRANGE) DocStrangeAll(doc);
     DocUndoDel(doc,u);
     doc->undo_head.next=u_next;
     doc->undo_head.last=u_last;

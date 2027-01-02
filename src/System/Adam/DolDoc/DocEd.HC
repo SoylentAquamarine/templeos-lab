@@ -242,7 +242,7 @@ public Bool DocEd(CDoc *doc,I64 dof_flags=0)
 #help_index "DolDoc/Cmd Line (Typically);Cmd Line (Typically)"
 public Bool Ed(U8 *link_st,I64 edf_dof_flags=0)
 {//Invoke document editor.
-  U8 *filename,*needle_str;
+  U8 *filename,*needle_str,*upper;
   I64 i,num;
   Bool cont,res=FALSE;
   CDoc *doc;
@@ -271,10 +271,12 @@ ej_doc:
 	res=EdLite(filename,num,edf_dof_flags);
       else {
 	cont=TRUE;
+	upper=MStrUtil(filename,SUF_TO_UPPER);	//notes.txt is text too
 	if (!(edf_dof_flags&EDF_BAIL) && !(LK_DOC<=i<=LK_DOC_LINE) &&
-	      !FilesFindMatch(filename,FILEMASK_TXT) &&
+	      !FilesFindMatch(upper,FILEMASK_TXT) &&
 	      !PopUpCancelOk(ST_WARN_ST "Not Text File\n\n"))
 	  cont=FALSE;
+	Free(upper);
 	if (cont)
 	  res=DocFileEd(i,filename,needle_str,&num,edf_dof_flags);
       }

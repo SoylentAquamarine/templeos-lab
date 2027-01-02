@@ -53,7 +53,7 @@ CDocEntry *DocEntryNewTag(CDoc *doc,CDocEntry *doc_ce,U8 *tag)
   I64 l=StrLen(tag);
   CDocEntry *res=DocEntryNewBase(doc,doc_ce->type,doc_ce->de_flags,
 	doc_ce->x,doc_ce->y,doc_ce->page_line_num);
-  res->de_flags=doc_ce->de_flags; //Override
+  res->de_flags=doc_ce->de_flags&~(DOCEG_HAS_ALLOC|DOCEF_HAS_BIN)|DOCEF_TAG; //Override. A short record has no room for those
   res->max_col=l;
   res->tag=MAlloc(l+1,doc->mem_task);
   MemCpy(res->tag,tag,l+1);

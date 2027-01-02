@@ -270,6 +270,8 @@ public Bool DocRecalc(CDoc *doc,I64 recalc_flags=RECALCt_NORMAL)
   U8 *bptr,*ptr,buf[STR_LEN],ch;
   U32 *u32_ptr,*hl;
   I32 *depth_buf=NULL;
+  I64 pics=0;
+  Bool song=FALSE;
   F64 cur_time=tS;
   CWinScroll *vss,*hss;
   CHashDefineStr *tmph;
@@ -972,7 +974,10 @@ rc_adjust_xy:
 	  if (recalc_flags&RECALCG_MASK!=RECALCt_TO_SCRN ||
 		doc_e->de_flags&DOCEF_DONT_DRAW)
 	    dc->flags|=DCF_DONT_DRAW;
-	  bptr=tmpb->data;
+	  i=DocBinPic(tmpb);
+	  if (i>0) pics+=i;
+	  if (i<=0 || pics>PIC_DOC_MAX) bptr=gr.empty_sprite;	//Damaged, or more than can be drawn in time
+	  else bptr=tmpb->data;
 	  ii=SpriteTypeMask(bptr);
 	  if (ii&1<<SPT_TYPES_NUM) {
 	    bptr=gr.empty_sprite;
@@ -1035,11 +1040,14 @@ rc_adjust_xy:
 	if (sys_focus_task==win_task &&
 	      recalc_flags&RECALCG_MASK==RECALCt_TO_SCRN &&
 	      !(doc_e->de_flags&DOCEF_DONT_DRAW)) {
-	  if (doc_e->aux_str &&
-		(!music.cur_song || StrCmp(music.cur_song,doc_e->aux_str))) {
-	    Free(music.cur_song);
-	    MusicSettingsRst;
-	    music.cur_song=AStrNew(doc_e->aux_str);
+	  if (doc_e->aux_str && !song) {	//The first one. Two would take turns at every drawing
+	    song=TRUE;
+	    if (!music.cur_song || StrCmp(music.cur_song,doc_e->aux_str)) {
+	      Free(music.cur_song);
+	      MusicSettingsRst;
+	      music.cur_song=AStrNew(doc_e->aux_str);
+	      music.song_new=TRUE;
+	    }
 	  }
 	}
 	doc->flags|=DOCF_HAS_SONG;

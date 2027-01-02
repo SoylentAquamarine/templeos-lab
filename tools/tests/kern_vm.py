@@ -41,6 +41,11 @@ uncaughtbad one that may mean damaged memory stops the system, as before (so thi
 uncaughtdoc the task holds its own text: it ends
 uncaughtlock the task holds another task's text: the system must stop, or that window would wait for ever
 diskerr   tasks that end by read and write errors: others can use that drive afterwards
+openfile  tasks end in every way with files open for writing: fsck.fat finds no lost space, and no other file is touched
+locks     Fix and Mem32DevAlloc don't keep their lock when memory is full
+services  SSH, DiskWatch, the start's watchdog: an exception, and they go on. The log isn't filled
+trial     a new screen size that nobody keeps goes back, however its question ends
+soundes, soundhda, soundvio  an exception in a sound card's task: the sound goes on
 onebit    TaskExe doesn't touch the memory of a task that has just ended
 crashplace the crash record is found again when the firmware's list of memory changed a little
 The guest writes its results to QEMU's debug port: they come out also when no disk works any more.
@@ -1777,6 +1782,359 @@ U0 Main()
   bd->RAM_dsk=g_real;
 }
 ''')
+PATCH = r'''
+I64 FunAddr(U8 *name)
+{
+  CHashExport *e=HashFind(name,adam_task->hash_table,HTT_EXPORT_SYS_SYM);
+  CHashFun *f;
+  if (e) return e->val;
+  if (f=HashFind(name,adam_task->hash_table,HTT_FUN)) return f->exe_addr;
+  return 0;
+}
+U8 g_was[8][12],*g_at[8];
+Bool Patch(I64 n,U8 *name,U8 *to)
+{//Whoever calls that function gets ours instead
+  U8 *a=FunAddr(name);
+  if (!a) {
+    Say("FAIL there is no %s",name);
+    return FALSE;
+  }
+  g_at[n]=a;
+  PUSHFD
+  CLI
+  MemCpy(g_was[n],a,12);
+  a[0]=0x48; a[1]=0xB8;
+  *(a+2)(I64 *)=to;
+  a[10]=0xFF; a[11]=0xE0;
+  POPFD
+  return TRUE;
+}
+U0 Back(I64 n)
+{
+  PUSHFD
+  CLI
+  MemCpy(g_at[n],g_was[n],12);
+  POPFD
+}
+CTask *TaskOf(U8 *name)
+{
+  I64 i;
+  CTask *t,*t0,*res=NULL;
+  for (i=0;i<mp_cnt && !res;i++) {
+    PUSHFD
+    CLI
+    t=t0=cpu_structs[i].seth_task;
+    do {
+      if (!StrCmp(t->task_name,name)) res=t;
+      t=t->next_task;
+    } while (t!=t0);
+    POPFD
+  }
+  return res;
+}
+Bool InLog(U8 *what)
+{
+  U8 *log=FileRead("::/Logs/System.log");
+  Bool res=log && StrMatch(what,log);
+  Free(log);
+  return res;
+}
+'''
+PARTS["openfile"] = (200, r'''
+I64 g_what,g_ready=0;
+U8 *Buf(I64 seed,I64 blks)
+{
+  I64 i,n=blks*BLK_SIZE;
+  U8 *b=MAlloc(n);
+  for (i=0;i<n;i++) b[i]=seed+i*7+i>>9;
+  return b;
+}
+Bool Same(U8 *name,I64 seed,I64 blks)
+{
+  I64 n=0;
+  U8 *b=Buf(seed,blks),*c=FileRead(name,&n);
+  Bool res=c && n==blks*BLK_SIZE && !MemCmp(b,c,n);
+  Free(b);
+  Free(c);
+  return res;
+}
+U0 Opens(I64)
+{
+  CFile *f[3];
+  f[0]=f[1]=f[2]=NULL;
+  switch (g_what) {
+    case 0: case 1: case 2: case 3: case 5:
+      f[0]=FOpen("C:/Home/Of/New.BIN","w");
+      FBlkWrite(f[0],Buf(1,100),0,100);
+      f[1]=FOpen("C:/Home/Of/Safe.BIN","ws",100);	//The old one stays
+      FBlkWrite(f[1],Buf(2,40),0,40);
+      f[2]=FOpen("C:/Home/Of/Longer.BIN","w+");
+      FBlkWrite(f[2],Buf(3,200),40,200);
+      break;
+    case 4:
+      f[2]=FOpen("C:/Home/Of/Longer.BIN","w+");
+      FBlkWrite(f[2],Buf(3,200),40,200);
+      break;
+  }
+  g_ready++;
+  switch (g_what) {
+    case 0: return;
+    case 1: Exit;
+    case 2: throw('Drv');
+  }
+  while (TRUE) Sleep(10);
+}
+U0 Parent(I64)
+{
+  Spawn(&Opens,NULL,"Opens",,Fs);
+  while (TRUE) Sleep(10);
+}
+U0 Main()
+{
+  I64 i,k,*head=KVar("f_open");
+  CTask *t[8];
+  U8 *names[6];
+  names[0]="it returns"; names[1]="Exit"; names[2]="nobody catches its exception"; names[3]="Kill";
+  names[4]="Kill, and its file was replaced meanwhile"; names[5]="the end of its parent, eight at once";
+  for (g_what=0;g_what<6;g_what++) {
+    DirMk("C:/Home/Of");
+    FileWrite("C:/Home/Of/Safe.BIN",Buf(7,30),30*BLK_SIZE);
+    FileWrite("C:/Home/Of/Longer.BIN",Buf(8,40),40*BLK_SIZE);
+    Say("now %s",names[g_what]);
+    g_ready=0;
+    k=1;
+    if (g_what==5) {
+      k=8;
+      for (i=0;i<k;i++) {
+	t[i]=Spawn(&Parent,NULL,"Parent");
+	while (g_ready<=i) Sleep(5);
+      }
+      Sleep(100);
+    } else {
+      t[0]=Spawn(&Opens,NULL,"Opens",g_what&1);
+      while (!g_ready) Sleep(1);
+    }
+    if (g_what==4) {	//The room it holds is somebody else's now
+      Del("C:/Home/Of/Longer.BIN");
+      FileWrite("C:/Home/Of/Longer.BIN",Buf(9,300),300*BLK_SIZE);
+      FileWrite("C:/Home/Of/Other.BIN",Buf(10,300),300*BLK_SIZE);
+    }
+    if (g_what>2)
+      for (i=0;i<k;i++) Kill(t[i],FALSE);
+    for (i=0;i<k;i++)
+      while (TaskValidate(t[i])) Sleep(5);
+    Sleep(500);
+    DskCacheInvalidate(Let2Drv('C'));
+    if (g_what==4)
+      Check(Same("C:/Home/Of/Longer.BIN",9,300) && Same("C:/Home/Of/Other.BIN",10,300),"the files that have its room now are whole");
+    else {
+      Check(Same("C:/Home/Of/Safe.BIN",7,30),"the old file is still there");
+      Check(Same("C:/Home/Of/Longer.BIN",8,40),"the one that grew is as it was");
+    }
+  }
+  if (head) Check(!*head,"no file is counted as open");
+  DelTree("C:/Home/Of");
+  DrvsFlushAll;
+}
+''')
+PARTS["locks"] = (60, PATCH + r'''
+I64 g_n=0,g_when=0;
+Bool g_held=FALSE;
+U8 *MyStrNew(U8 *st,CTask *mem_task=NULL)
+{
+  U8 *res;
+  if (Bt(&sys_semas[SEMA_FIX],0)) throw('OutMem');
+  if (!st) st="";
+  res=MAlloc(StrLen(st)+1,mem_task);
+  StrCpy(res,st);
+  return res;
+}
+U8 *MyAMAlloc(I64 size)
+{
+  if (++g_n==g_when) throw('OutMem');
+  return CAlloc(size,adam_task);
+}
+U0 Main()
+{
+  I64 i;
+  CMemRange *r;
+  U8 *a,*(*get)();
+  Mem32DevAlloc(0x1000,0x1000);
+  for (i=1;i<3;i++) {
+    r=CAlloc(sizeof(CMemRange),adam_task);
+    r->type=MRT_UNUSED;
+    r->base=0xF1000800+i<<20;
+    r->size=0x10000;
+    QueIns(r,&dev.mem32_head);	//First, so that it is taken
+    g_n=0;
+    g_when=i;
+    Patch(0,"AMAlloc",&MyAMAlloc);
+    try
+      a=Mem32DevAlloc(0x1000,0x1000);
+    catch
+      Fs->catch_except=TRUE;
+    Back(0);
+    Check(g_n==i,"memory was asked for %d times, and the last time there was none",g_n);
+    Check(!LBtr(&sys_semas[SEMA_DEV_MEM],0),"Mem32DevAlloc doesn't keep the lock");
+  }
+  a=Mem32DevAlloc(0x1000,0x1000);
+  Check(a && !(a&0xFFF) && !Bt(&sys_semas[SEMA_DEV_MEM],0),"and it works: %X",a);
+  FixSet("C:/Home/None.HC",3);
+  Patch(1,"StrNew",&MyStrNew);
+  try
+    if (get=FunAddr("FixGet")) a=(*get)();
+    else Fix;
+  catch
+    Fs->catch_except=TRUE;
+  Back(1);
+  Check(!LBtr(&sys_semas[SEMA_FIX],0),"Fix doesn't keep the lock");
+}
+''')
+PARTS["services"] = (170, PATCH + r'''
+I64 g_accept=0,g_disk=0,g_dog=0;
+I64 MyAccept(I64 ms)
+{
+  no_warn ms;
+  if (++g_accept<5) throw('OutMem');
+  Sleep(200);
+  return -1;
+}
+CBlkDev *MyDisk(I64,I64)
+{
+  g_disk++;
+  throw('Drv');
+  return NULL;
+}
+I64 g_popup=0;
+I64 NoPopUp(U8 *,CTask *,CTask **)
+{
+  g_popup++;
+  throw('OutMem');
+  return 0;
+}
+CTask *Window()
+{//DiskWatch's window, once it shows its text
+  I64 i;
+  for (i=0;i<80;i++) {
+    if (TaskValidate(dkw_task) && dkw_task->popup_task && dkw_shown) return dkw_task->popup_task;
+    Sleep(200);
+  }
+  return NULL;
+}
+U0 MyDog()
+{
+  if (++g_dog<3) throw('OutMem');
+}
+U0 Main()
+{
+  I64 i,n;
+  CTask *w,*ssh,*dog,*dw=TaskOf("DiskWatch");
+  if (!HashFind("SshTask",adam_task->hash_table,HTT_FUN)) Adam("#include \"::/System/Network/Ssh/MakeSsh\";\n");
+  Patch(0,"TCPAccept",&MyAccept);
+  Patch(1,"DkwDisk",&MyDisk);
+  Patch(2,"SlotDogStop",&MyDog);
+  ExePutS("ssh_on=TRUE;");
+  ssh=Spawn(FunAddr("SshTask"),NULL,"SSH",,,0x80000);
+  dog=Spawn(FunAddr("StartDogTask"),NULL,"Watchdog");
+  Sleep(40000);
+  Check(TaskValidate(ssh) && g_accept>4,"SSH still listens, it asked %d times",g_accept);
+  Check(TaskValidate(dw) && g_disk>5,"DiskWatch still looks, it met %d exceptions",g_disk);
+  Check(!TaskValidate(dog) && g_dog==3,"the watchdog was switched off at try %d",g_dog);
+  Back(1);
+  for (i=0;i<45 && !InLog("Warnings about disks: an exception, Drv");i++) Sleep(1000);
+  Check(InLog("Warnings about disks: an exception, Drv") && InLog("SSH logins to this computer: an exception, OutMem"),"the log names them");
+  Check(InLog("Number 8 in a row") && !InLog("Number 3 in a row") && !InLog("Number 5 in a row"),"but not each time");
+  n=g_disk;
+  Sleep(5000);
+  Check(g_disk==n && TaskValidate(dw),"DiskWatch works as before");
+  Patch(1,"PopUp",&NoPopUp);
+  registry_damaged_st="First message";
+  Sleep(7000);
+  Check(TaskValidate(dw) && g_popup && registry_damaged_st,"no memory for a message: DiskWatch keeps it (%d tries)",g_popup);
+  Back(1);
+  w=Window;
+  Check(w!=NULL && !registry_damaged_st,"the message comes later");
+  if (w) {
+    Sleep(1500);
+    Check(AbsI64(w->win_left+w->win_right-TEXT_COLS)<6,"it is in the middle: columns %d to %d",w->win_left,w->win_right);
+    Kill(w);
+  }
+  Sleep(1000);
+  Check(TaskValidate(dw) && !TaskValidate(w),"its window was ended, and DiskWatch goes on");
+  registry_damaged_st="Second message";
+  w=Window;
+  Check(w!=NULL && !registry_damaged_st,"the next message comes too");
+}
+''')
+PARTS["trial"] = (100, PATCH + r'''
+I64 g_shut=0;
+Bool MyShut(I64,I64,U8 *)
+{
+  g_shut++;
+  return FALSE;
+}
+I64 MyPopUp(U8 *,CTask *,CTask **)
+{
+  throw('OutMem');
+  return 0;
+}
+U0 Waits(CTask *t)
+{
+  I64 i;
+  for (i=0;i<400 && TaskValidate(t);i++) Sleep(20);
+}
+U0 Main()
+{
+  CTask *t;
+  I64 i,how;
+  Patch(0,"ShutDown",&MyShut);
+  Patch(1,"PopUp",&MyPopUp);
+  t=Spawn(FunAddr("DwTrialTask"),NULL,"Display trial");
+  Waits(t);
+  Back(1);
+  Check(g_shut==1 && !TaskValidate(t),"no memory for the question: the old size comes back (%d)",g_shut);
+  for (how=0;how<4;how++) {
+    g_shut=0;
+    t=Spawn(FunAddr("DwTrialTask"),NULL,"Display trial");
+    for (i=0;i<400 && !t->popup_task;i++) Sleep(20);
+    Sleep(2000);
+    switch (how) {
+      case 0: Kill(t->popup_task,FALSE); break;
+      case 1: Kill(t,FALSE); break;
+      case 2: TaskMsg(t->popup_task,NULL,MSG_KEY_DOWN,'n',0,0); break;
+      case 3: TaskMsg(t->popup_task,NULL,MSG_KEY_DOWN,'y',0,0); break;
+    }
+    Waits(t);
+    Say("way %d",how);
+    Check(!TaskValidate(t) && g_shut==(how<3),"its window is closed, its task ended, no, yes: a restart only after the first three (%d)",g_shut);
+  }
+  Back(0);
+}
+''')
+SOUND = PATCH + r'''
+I64 g_fills=0;
+U0 MyFill(U8 *buf,I64 n)
+{
+  MemSet(buf,0,n*4);
+  if (++g_fills<4) throw('OutMem');
+}
+U0 Main()
+{
+  I64 n;
+  CTask *t=TaskOf("@@ feeder");
+  Check(t!=NULL,"the card's task runs");
+  Patch(0,"SoundFill",&MyFill);
+  Sleep(8000);
+  n=g_fills;
+  Sleep(3000);
+  Check(TaskValidate(t) && n>3 && g_fills>n,"after three exceptions the sound goes on: %d pieces, then %d",n,g_fills);
+  Back(0);
+}
+'''
+PARTS["soundes"] = (60, SOUND.replace("@@", "ES1370"))
+PARTS["soundhda"] = (60, SOUND.replace("@@", "HDA"))
+PARTS["soundvio"] = (60, SOUND.replace("@@", "virtio sound"))
+ARGS = {"soundes": ["ES1370,audiodev=a"], "soundhda": ["intel-hda", "hda-duplex,audiodev=a"], "soundvio": ["virtio-sound-pci,audiodev=a"]}
 PARTS["onebit"] = (90, r'''
 CTask *g_t;
 I64 g_calls=0;
@@ -1838,7 +2196,8 @@ U0 Main()
 ''')
 # Parts whose machine must stop after the line "now", and files that a part finds on the disk
 STOPS = {"uncaughtbad", "uncaughtlock"}
-FILES = {"uncaught": {"Home/Bad.TXT.Z": b"\xff\xff\xff\x7f"*64}}
+FILES = {"uncaught": {"Home/Bad.TXT.Z": b"\xff\xff\xff\x7f"*64},
+         "services": {"etc/ssh/Keys.HC": b"U8 ssh_host_seed[32]={%s};\nI64 ssh_auth_num=1;\nU8 ssh_auth_keys[32]={%s};\n" % ((b",".join([b"1"]*32),)*2)}}
 PARTS["crashplace"] = (60, r'''
 U0 (*g_look)(I64 from,I64 to);
 U0 Main()
@@ -1892,7 +2251,8 @@ def part(image, name, keep):
          "-display", "none", "-monitor", "stdio", "-debugcon", f"file:{port}", "-global", "isa-debugcon.iobase=0xe9",
          "-drive", f"if=pflash,format=raw,readonly=on,file={sv.FW}/OVMF_CODE.4m.fd",
          "-drive", f"if=pflash,format=raw,cache=unsafe,file={folder}/v.fd",
-         "-drive", f"id=d,if=none,format=raw,cache=unsafe,file={raw}", "-device", "ide-hd,drive=d,bus=ide.0"],
+         "-drive", f"id=d,if=none,format=raw,cache=unsafe,file={raw}", "-device", "ide-hd,drive=d,bus=ide.0",
+         *(["-audiodev", "none,id=a"] if name in ARGS else []), *(x for d in ARGS.get(name, []) for x in ("-device", d))],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
 
     def say(text):
@@ -1934,7 +2294,7 @@ def part(image, name, keep):
     elif "END" not in lines:
         bad += 1
         print(f"  FAIL it stopped here: no answer after {time.time()-began:.0f} s" if started else "  FAIL it never began")
-    if name == "write":
+    if name in ("write", "openfile"):
         part_file = folder / "c.raw"
         with raw.open("rb") as f, part_file.open("wb") as g:
             f.seek(sv.C*512)

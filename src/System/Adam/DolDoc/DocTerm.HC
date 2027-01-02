@@ -90,7 +90,10 @@ I64 EdLeftClickLink(CDoc *doc,CDocEntry *doc_e)
   U8 *st;
   if (st=DocEntryLink(doc,doc_e)) {
     DocUnlock(doc);
-    if (doc_e->de_flags & DOCEF_POPUP)
+    if (doc_e->de_flags&DOCEF_STRANGE && DocLinkMem(st)) {
+      PopUpOk("\n This link leads to an address in memory.\n Only the system can make such links.\n\n");
+      res=FALSE;
+    } else if (doc_e->de_flags & DOCEF_POPUP)
       res=PopUpEd(st);
     else
       res=Ed(st);

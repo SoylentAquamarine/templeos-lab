@@ -509,7 +509,7 @@ Bool R3TermHas(U8 *name)
 }
 
 #define R3T_WINS	"Settings\0Files\0Explorer\0FileMgr\0Hardware\0TaskMgr\0PacketView\0Reboot\0"
-#define R3T_OWN		"Develop\0Console\0"	//They open their own
+#define R3T_OWN		"Develop\0Console\0CmdPrompt\0"	//They open their own
 #define R3T_REPS	"MemRep\0TaskRep\0NetRep\0ConnRep\0DrvRep\0DiskRep\0UsbRep\0RpComputer\0RpMemory\0RpUsb\0LogReport\0"
 #define R3T_LOGS	"LogShow\0dmesg\0"
 #define R3T_PINGS	"NetPing\0Ping\0"

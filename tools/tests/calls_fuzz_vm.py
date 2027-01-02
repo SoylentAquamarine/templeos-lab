@@ -8,6 +8,7 @@ Then: the system goes on, the kernel's memory is as it was, and no file has chan
 --src: src/System/Ring3 comes from this checkout. --same: every run has the same seed, to see whether memory gets lost.
 """
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -100,12 +101,13 @@ def main():
     put("System/StartUp/Once.HC", once.replace(HOOK, b'User("#include \\"::/Home/G\\";\\n");\n' + HOOK))
 
     def files():
-        """Name and sum of every file that the program may not touch. (C:/Documents: Enter can mean Save.)"""
+        """Name and sum of every file that the program may not touch. (C:/Documents: Enter can mean Save. StartTime: the
+        desktop notes how long the start took.)"""
         top = folder / "tree"
         sv.run("mcopy", "-s", "-Q", "-n", "-i", c, "::/", top, ok=False)
         res = {str(f.relative_to(top)): f.read_bytes() for f in top.rglob("*") if f.is_file()}
         shutil.rmtree(top)
-        return {f: hash(d) for f, d in res.items() if not re.match(r"Home/Ring3/|Home/OUT/|Logs/|TOSLOAD|Documents/", f)}
+        return {f: hash(d) for f, d in res.items() if not re.match(r"Home/Ring3/|Home/OUT/|Logs/|TOSLOAD|Documents/|etc/StartTime", f)}
     before = files()
     shutil.copyfile(sv.FW / "OVMF_VARS.4m.fd", folder / "v.fd")
     vm = subprocess.Popen(
@@ -121,16 +123,28 @@ def main():
         vm.stdin.flush()
     began = moved = time.time()
     last, done = "", 0
+    stuck = [2, 6]
     try:
         while time.time() - moved < 90 and (done < o.runs or not get("::/Home/OUT/END.TXT")):
             for _ in range(3):  # QEMU on this PC misses finished disk reads unless it is spoken to
                 say("info status")
                 time.sleep(.25)
+            # No key before the first program runs: Enter would open things on the desktop
+            if time.time() - began < 150 and not get(f"{OWN}/go.TXT"):
+                moved = time.time()
+                continue
             # The person says no to everything. But a question for a line of text waits for Enter, as it should
             say("sendkey esc" if time.time() - moved < 8 else "sendkey ret")
             now = get(f"{OWN}/at.TXT") + str(done)
             if now != last:
                 last, moved = now, time.time()
+                stuck = [2, 6]
+            # Nothing moves: a picture before Enter covers what is written there, if it is the kernel's last words
+            while stuck and time.time() - moved > stuck[0]:
+                n = stuck.pop(0)
+                say(f"screendump {folder}/stuck{n}.ppm")
+                if n == 6 and os.environ.get("FUZZ_MEM"):  # All memory, to look at a crash afterwards
+                    say(f'pmemsave 0 {os.environ["FUZZ_MEM"]} "{folder}/mem.bin"')
             while get(f"::/Home/OUT/r{done}.TXT"):
                 say(f"screendump {folder}/r{done}.ppm")
                 done += 1

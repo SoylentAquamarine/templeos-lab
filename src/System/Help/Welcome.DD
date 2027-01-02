@@ -7,7 +7,7 @@ $ID,2$$FG,2$Version$FG$	$TX,"CalicOS",D="DD_OS_NAME_VERSION"$, based on TempleOS
 $FG,2$Processor$FG$	x86_64 (64-bit Intel or AMD), one or more cores
 $FG,2$Memory$FG$	512 MB or more
 $FG,2$Language$FG$	Calico C (based on HolyC): the command line, the programs and the system itself are all Calico C, compiled to native x86_64 code
-$FG,2$Starting$FG$	UEFI or BIOS. Boot menu: standard desktop, command line, safe mode, plain 640x480 screen
+$FG,2$Starting$FG$	UEFI or BIOS. Boot menu: desktop, Command Prompt, two safe modes, plain 640x480 screen
 $FG,2$Screen$FG$	started with UEFI: full colour, up to 1920 by 1200. Started with BIOS: 640x480 with 16 colours
 $FG,2$Disks$FG$	SATA (AHCI), NVMe, IDE, USB sticks, SD cards, MegaRAID, LSI, BusLogic, VMware pvscsi, virtio
 $FG,2$File systems$FG$	FAT32, FAT16, FAT12 and RedSea. To read only: ISO 9660, UDF, ext2 to ext4 and HFS+

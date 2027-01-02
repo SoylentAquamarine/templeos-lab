@@ -301,3 +301,15 @@ Run `python3 -B tools/tests/bios_slot.py build/calicos-REV.raw` on a new
 build. It extracts the installed boot code into sparse test disks, runs
 SeaBIOS with overlays and compares the complete result with the expected
 disk for each case. The fake kernels stop at entry, before KStart16.
+
+### Where BIOS start-up still does less than the UEFI loader
+
+Found on 2 January 2027; `bios_slot.py` reports these cases as KNOWN until they are repaired. Nothing writes
+records or maps on a computer that starts by BIOS today (the updater refuses), so they need a record that a test,
+or an update under UEFI, has written.
+
+1. One copy of the record can't be read: the menu gives up the record and starts the boot sector's own kernel,
+   also when B is the active system. UEFI starts the readable copy's active system.
+2. The active B has no usable map: it starts A although A has just failed its trial, or is being overwritten.
+   UEFI stops with a message.
+3. The active A has no usable map and B is whole: it starts the boot sector's own kernel. UEFI starts B.

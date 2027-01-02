@@ -1,19 +1,19 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 10:40)
+## Now (2 Jan 2027, 12:38)
 
-**In short.** Build 14 of 0.1.4 is in main and on the HP and the MacBook. Both passed all automatic hardware tests. The HP runs tests under Linux again.
+**In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
 
 **Next**
-1. Build 15 is complete. Its final series has run since 10:11 (one build, 168 tests). Then VirtualBox and the three real computers
-2. The HP: our own starter, once at first, then for good. It is to switch between CalicOS and Linux. The network card after an ordinary restart out of Linux
-3. The Command Prompt (roadmap 16f), steps 6 and 7, **required for 0.1.5** (Steve, 2 January)
-4. 0.1.5 when all of that is clean. It waits for no check by hand (Steve, 2 January): what only a person can hear or feel is listed as not tested
-5. The HP 17 laptop again with build 15: all its memory, its second disk, the clock
+1. The new loader on the HP, for one start at first, then on the MacBook. The updater doesn't replace it, and the new start menu needs it
+2. The build after it, one job at a time: old faults of the compiler, a BIOS start repair, unit tests as a fixed step, sound under load, small repairs, the Command Prompt, the new word list
+3. The Command Prompt (roadmap 16f), steps 6 and 7, **required for 0.1.5** (Steve, 2 January). Written, its tests wait for a place
+4. The HP's own starter, in tests in QEMU. Nothing of it is on the HP
+5. 0.1.5 when all of that is clean. It waits for no check by hand (Steve, 2 January): what only a person can hear or feel is listed as not tested
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
-**Helpers with a model (note 66, full speed until Sunday, 7 pm):** the Command Prompt, steps 6 and 7 (Sonnet); on Opus: sound that loses pieces on a loaded computer, the HP's own starter, `&&` and `||` stopping early everywhere, then the designs for accounts (13) and the IPv4 upgrade (15a). Paused: RISC-V
+**Helpers with a model (note 66, full speed until Sunday, 7 pm):** on Opus: compiler, kernel and sound, the HP's starter, accounts (13), the IPv4 upgrade (15a), ring 3, the scheduler. On Sonnet: the Command Prompt, a part of the IPv4 upgrade, the word list (note 67). Codex reviews. Paused: RISC-V
 
 **Waiting for Steve, no hurry**
 - Which things in the root of C should be hidden?
@@ -22,6 +22,25 @@
 - A real game controller, and Steve's own Atari disk images
 
 ## Log
+
+**2 Jan, 12:38. Build 15 is released.**
+- *Result:* VirtualBox passed, and so did the HP, the MacBook and the laptop. On the laptop all its memory is in use (7880 MB, before 1700), its second disk is there and can be read, and the clock is right in both systems. Problems 126 to 128 are closed
+- *In it:* safer documents, pictures and songs, locks and files of ended programs, the Command Prompt steps 1 to 5, questions without the desktop, sleeping disks, the clock beside Linux
+- *Not in it yet:* the HP and the MacBook still have the old loader, so their start menu is the old one. Restarts weren't tested on the laptop, because after one it starts Linux
+- *Corrected:* this page and the version table said that seven VirtualBox machines passed. There are seven, but VirtualBox can't start one of them (BIOS from NVMe), so it was six each time
+- *Failure:* a virtual machine of one of our tests ran on the laptop for six and a half hours after its test was gone. It held up the laptop's start until it was ended by hand. The scheduler will look for such machines on every computer
+- *For the next build:* the dictionary is replaced by ten words of our own (note 67). The old files were 27 MB. They stay in the repository's history and in older images
+
+
+**2 Jan, 12:25. Build 15 passed its final series: 168 of 168.**
+- *Two steps passed only on the second try.* One was the test's own observer running out of memory while the test fills it on purpose: corrected for the next build, passed once since. The other looks like a fault of the test too, but that isn't proven yet
+- *Before it:* Codex had been idle for 14 hours and reviews again. Its review of build 15 led to seven repairs, each with a test
+- *My mistake:* one of those repairs read a settings file at every press of the power button, and the shutdown test failed. Repaired at 11:30, and the series began again
+- *Found:* an old fault of the compiler. A function that calculates with decimal numbers could crash or hang when its code had an unlucky length. The compiler from before has it too. 5383 functions of the system were searched and none has such a jump. That was on slightly older sources; the check on build 15's exact sources is still to come. The repair goes into the next build
+- *Held back:* the sound repair. Codex's review found six points, mainly what happens when a real card's position counter jumps or stands still
+- *Started:* accounts, the translation of the new IPv4 part (15 differences from the original found by Codex, being checked), the word list
+- *Failure:* at 12:21 three computers had nothing to do while 13 tests waited for the ThinkStation. The scheduler is being changed
+
 
 **2 Jan, 10:40. No model waits for a test any more (note 66).**
 - *Looked at first:* six helpers were at work or waiting for their tests. Three on Opus (loader, compiler, kernel), three on Sonnet (Command Prompt, tools, scheduler). Builds and tests are programs and cost no quota

@@ -243,8 +243,8 @@ Bool AhciXfer3(U8 *buf,I64 blk,I64 cnt,Bool wr)
   return AhciXfer(&ahci_disk[3],buf,blk,cnt,wr);
 }
 
-Bool AhciPortStart(CAhciDisk *a)
-{
+Bool AhciPortStart(CAhciDisk *a,Bool woken)
+{//woken: its link was reset just now. A disk that must first spin up takes its time
   U8 *p=a->port;
   U16 *id;
   U32 *r=p;
@@ -265,7 +265,7 @@ Bool AhciPortStart(CAhciDisk *a)
   r[4]=0xFFFFFFFF;
   r[5]=0; //No interrupts
   r[6]=r[6]|0x10; //FIS receive on
-  if (!AhciWait(p,0x20,0x88,0,1.0)) return FALSE;
+  if (!AhciWait(p,0x20,0x88,0,1.0) && (!woken || !AhciWait(p,0x20,0x88,0,15.0))) return FALSE;
   r[6]=r[6]|1; //Start
   MemSet(a->buf,0,512);
   if (r[9]==0xEB140101) {
@@ -323,24 +323,72 @@ Bool AhciMember(CAhciDisk *a)
   return res;
 }
 
-U0 AhciHba(I64 b,I64 dv,I64 f)
-{//Take one controller, start every port with an ATA disk on it.
-  I64 bar,i,ports_impl,n=0,sig;
+U32 AhciLink(U32 *r)
+{//3: there is a disk, and the link works
+  return r[10]&0xF;
+}
+
+I64 AhciLinks(U8 *abar,I64 ports)
+{//Wake up the ports without a link. Firmware may leave the disks alone that it didn't need for this start. Linux
+//resets every link, so it finds them. Returns those that have one now. An empty port takes 0.1 s, all of them together.
+  I64 i,n,off=0,wait,res=0;
+  U32 *r;
+  for (i=0;i<32;i++) {
+    r=abar+0x100+i*0x80;
+    if (ports&(1<<i) && AhciLink(r)!=3) {
+      r[6]=r[6]&~1;
+      if (AhciWait(r,0x18,1<<15,0,0.5)) {
+	off|=1<<i;
+	r[6]=r[6]&0x0FFFFFFF|0x10000006;	//Active, power on, spin up
+	r[11]=0x301;	//COMRESET, and no sleeping
+      }
+    }
+  }
+  if (!off) return 0;
+  Busy(2000);
+  for (i=0;i<32;i++)
+    if (off&(1<<i)) {
+      r=abar+0x100+i*0x80;
+      r[11]=0x300;
+    }
+  wait=off;
+  for (n=0;n<200 && wait;n++) {	//2 s at most
+    Busy(10000);
+    for (i=0;i<32;i++)
+      if (wait&(1<<i)) {
+	r=abar+0x100+i*0x80;
+	if (AhciLink(r)==3) {
+	  res|=1<<i;
+	  r[12]=0xFFFFFFFF;
+	  wait&=~(1<<i);
+	} else if (n>=10 && AhciLink(r)!=1)	//1: somebody is there, no link yet
+	  wait&=~(1<<i);
+      }
+  }
+  "AHCI ports %X, without a link %X, with one after a reset %X\n",ports,off,res;
+  return res;
+}
+
+U0 AhciHba(I64 b,I64 dv,I64 f,Bool late)
+{//Take one controller, start every port with an ATA disk on it. Late: only the ports that had no link and can be
+//woken. All the others come first, on every controller, so that a disk the firmware left asleep never takes
+//the letter or the place of the one we were started from.
+  I64 bar,i,ports_impl,n=0,sig,ports;
   U8 *abar,*p;
   U32 *g;
   CAhciDisk *a;
   Bool raid=PCIReadU32(b,dv,f,8)>>8!=0x010601;
   bar=PCIReadU32(b,dv,f,0x24)&~0xF;
-  "AHCI %02X:%02X.%d ABAR %X\n",b,dv,f,bar;
+  if (!late) "AHCI %02X:%02X.%d ABAR %X\n",b,dv,f,bar;
   if (!bar || !(abar=MmioMap(bar,0x1100)))
     return;
   g=abar;
   if (g[4]>>16>1) {	//Its AHCI version: 0.95 to 1.3.1
-    "Not AHCI: version %08X\n",g[4];
+    if (!late) "Not AHCI: version %08X\n",g[4];
     return;
   }
   PCIWriteU16(b,dv,f,4,PCIReadU16(b,dv,f,4)|6);
-  if (g[9]&1) {//BIOS/OS handoff
+  if (!late && g[9]&1) {//BIOS/OS handoff
     g[10]=g[10]|2;
     while (n++<200 && g[10]&1)
       Busy(10000);
@@ -352,17 +400,25 @@ U0 AhciHba(I64 b,I64 dv,I64 f)
   g[1]=g[1]|(1<<31); //AHCI mode
   g[1]=g[1]&~2; //No interrupts
   ports_impl=g[3];
+  ports=0;
+  if (late) ports=AhciLinks(abar,ports_impl);
+  else {
+    for (i=0;i<32;i++)
+      if (ports_impl&(1<<i) && AhciLink(abar+0x100+i*0x80)==3) ports|=1<<i;
+  }
   for (i=0;i<32 && ahci_cnt<AHCI_MAX;i++)
-    if (ports_impl&(1<<i)) {
+    if (ports&(1<<i)) {
       p=abar+0x100+i*0x80;
       sig=*(p+0x24)(U32 *);
       //Connected, and not a port multiplier or enclosure. The signature
       //may still be unread (all ones) until FIS receive is on (QEMU): check again after port start.
-      if ((*(p+0x28)(U32 *)&0xF)==3 && sig!=0x96690101 && sig!=0xC33C0101) {
+      if (AhciLink(p)==3 && (sig==0x96690101 || sig==0xC33C0101))
+	"AHCI port %d: no disk, signature %08X\n",i,sig;
+      else if (AhciLink(p)==3) {
 	a=&ahci_disk[ahci_cnt];
 	MemSet(a,0,sizeof(CAhciDisk));
 	a->port=p; a->bus=b; a->pdev=dv; a->fun=f; a->num=ahci_cnt;
-	if (!AhciPortStart(a))
+	if (!AhciPortStart(a,late))
 	  "AHCI port %d: no disk started (signature %08X)\n",i,sig;
 	else if (raid && AhciMember(a))
 	  "AHCI port %d: part of a RAID array or not readable, left alone\n",i;
@@ -609,15 +665,16 @@ I64 AhciMountDisk(I64 k,Bool from=FALSE)
 
 public I64 AhciMountAll()
 {//Start every AHCI controller, mount ext/FAT32/RedSea partitions of its disks.
-  I64 b,dv,f,k,res=0,boot=-1;
+  I64 b,dv,f,k,res=0,boot=-1,late;
   if (ahci_started) return 0;	//Once: loaded from SATA, it ran first
   ahci_started=TRUE;
   try {
-    for (b=0;b<256;b++)
-      for (dv=0;dv<32;dv++)
-	for (f=0;f<8;f++)
-	  if (ahci_cnt<AHCI_MAX && PCIReadU16(b,dv,f,0)!=0xFFFF && AhciIs(b,dv,f))
-	    AhciHba(b,dv,f);
+    for (late=0;late<2;late++)
+      for (b=0;b<256;b++)
+	for (dv=0;dv<32;dv++)
+	  for (f=0;f<8;f++)
+	    if (ahci_cnt<AHCI_MAX && PCIReadU16(b,dv,f,0)!=0xFFFF && AhciIs(b,dv,f))
+	      AhciHba(b,dv,f,late);
     if (BootPart) {
       boot=AhciBootDisk;
       if (boot>=0) {

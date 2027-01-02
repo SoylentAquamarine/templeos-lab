@@ -47,7 +47,9 @@ U0 DocBinsValidate(CDoc *doc)
   while (doc_e!=doc) {
     doc_e2=doc_e->next;
     if (doc_e->de_flags & DOCEF_HAS_BIN) {
-      if (b=doc_e->bin_data=DocBinFindNum(doc,doc_e->bin_num)) {
+      b=doc_e->bin_data=DocBinFindNum(doc,doc_e->bin_num);
+      if (b && b->pic==PIC_CUT && doc_e->type_u8!=DOCT_SPRITE) b=doc_e->bin_data=NULL;	//Half a table is no table
+      if (b) {
 	if (doc_e->de_flags & DOCEF_BIN_PTR_LINK)
 	  b->tmp_use_cnt=I32_MAX;
 	if (!b->use_cnt++)

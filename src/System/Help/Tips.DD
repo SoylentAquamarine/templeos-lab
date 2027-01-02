@@ -10,7 +10,7 @@ $WW,1$$FG,5$$TX+CX,"Tips"$$FG$
 
 * $FG,2$<ALT-m>$FG$ maximizes a window.  $FG,2$<ALT-SHIFT-a>$FG$ closes AutoComplete.  $FG,2$<ALT-a>$FG$ brings back AutoComplete.  $FG,2$<ALT-v>$FG$ vertically tiles windows.  $FG,2$<ALT-h>$FG$ horizontally tiles windows.  The $FG,2$ALT$FG$ keys are defined in $LK,"~/HomeKeyPlugIns.HC"$.  You can customize them.
 
-* If you make changes to CalicOS files in your $FG,2$/Home$FG$ directory, generally you reboot to make them take effect.  (You don't compile anything.)  A syntax error in a start-up file can keep CalicOS from starting.  Then start with 2, Command line, or 3, Safe mode, in the $LK,"start menu of the loader",A="FI:::/System/Help/Boot.DD"$, or from a CalicOS USB stick, and repair the file.
+* If you make changes to CalicOS files in your $FG,2$/Home$FG$ directory, generally you reboot to make them take effect.  (You don't compile anything.)  A syntax error in a start-up file can keep CalicOS from starting.  Then start with 2, Command Prompt, or 3, Safe mode, in the $LK,"start menu of the loader",A="FI:::/System/Help/Boot.DD"$, or from a CalicOS USB stick, and repair the file.
 
 * I copy my files to a mirrored ident partition, periodically with $LK,"CopyTree",A="MN:CopyTree"$() commands in scripts.  I do merge commands with a menu entry like this:
 $FG,2$Merge("C:/*","D:/*","+r+d");$FG$ to check my changes.

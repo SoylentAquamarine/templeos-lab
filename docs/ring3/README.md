@@ -275,6 +275,9 @@ six letters, `##` and a checksum (`R3ProgFile`).
 - One processor, number 0 (`mp_cnt` is 1, `Gs` is a copy of its own)
 - `GrPeek` of a dot nobody drew gives the window's color, never `TRANSPARENT`. To ask for that, read the `CDC`'s body
 - `__DIR__`, `__FILE__`, `__DATE__` and `__TIME__` are plain text from when it was compiled; `__LINE__` is 0
+- `RegExe` gives 0. Keep variables with `RegDft` and `RegWrite`, not a value without a name
+- A link in printed text (`$LK`) shows only its words, and can't be clicked
+- `Option` does nothing: the whole program is compiled before it runs
 - `%Z` knows the lists of colors, days, months and Off/On
 - At most 64 MB of program (`Talons` has 35, nearly all empty tables) and 4 GB of memory it asks for, from the memory above 2 GB. On a computer without that, 256 MB
 
@@ -291,8 +294,8 @@ six letters, `##` and a checksum (`R3ProgFile`).
 refused, or a source could read while it is compiled what the program can't when it runs. A source is also a document, whose
 commands can hold code that runs when it is loaded: here they may only hold numbers and texts (`DocCmdOk` in `DocPlain.HC`).
 The same rule holds for **every document read from a file**, in the editor too, so looking at one runs nothing
-(`tools/tests/doc_vm.py`). What the system prints itself may still use names. A macro in a document (`LM`) runs when someone clicks it,
-in ring 0. See [Calico C 0.13](../CALICO-C-CHANGELOG.md).
+(`tools/tests/doc_vm.py`). What the system prints itself may still use names. A macro in a document (`LM`) from elsewhere runs in
+ring 3 when someone clicks it, or asks first ([how](../PROTECTION.md#documents-that-start-something)); the system's own run in ring 0. See [Calico C 0.13](../CALICO-C-CHANGELOG.md).
 
 A function that isn't there ends the program with "Not there for programs in ring 3 yet: NAME". `R3App` gives the program's
 result, -1 after a fault, -2 when it was stopped (Ctrl-Alt-C), -5 for a missing function.

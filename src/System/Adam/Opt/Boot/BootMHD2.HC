@@ -136,6 +136,17 @@ BMHD2_HISTART:
 	MOV	ES,AX
 	MOV	AL,U8 [BMHD2_SEL-BMHD2_START]
 	MOV	U8 ES:[0x41],AL
+//4 is safe mode (3) with the Calico C Shell. BootHD passes 3, so that any system starts safely, and
+//StartUp/Once.HC finds the mark at physical 4F0.
+	XOR	EDX,EDX
+	CMP	AL,4
+	JNE	@@12
+	MOV	AL,3
+	MOV	U8 ES:[0x41],AL
+	MOV	EDX,'CSHL'
+@@12:	XOR	CX,CX
+	MOV	ES,CX
+	MOV	U32 ES:[0x4F0],EDX
 
 	POP	EBP
 	POP	EDX
@@ -503,6 +514,9 @@ BS_GEOMETRY:
 	JC	I16 BS_SKIP
 	CMP	U8 22[EBX],1
 	JNE	@@29
+// A try only in a normal start: without a desktop SlotWatch would call it bad
+	CMP	U8 [BMHD2_SEL-BMHD2_START],1
+	JNE	BS_ACTIVE
 	MOV	AL,U8 21[EBX]
 	CALL	BS_EXTENT
 	JC	BS_ACTIVE

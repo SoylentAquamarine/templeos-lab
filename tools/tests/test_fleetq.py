@@ -480,6 +480,7 @@ class Queue(unittest.TestCase):
         self.assertEqual(fleet.memory("tools/tests/kern_vm.py"), 1200)
         self.assertEqual(gate.unlisted(TOOLS.parent), sorted(gate.unlisted(TOOLS.parent)))
         self.assertNotIn("vbox_vm", gate.unlisted(TOOLS.parent))
+        self.assertEqual(gate.unlisted(TOOLS.parent), [], "a file in tools/tests that is on no list in gate.py")
         for name, script, _ in gate.jobs_of("full", TOOLS.parent):
             self.assertTrue(script, name)
 

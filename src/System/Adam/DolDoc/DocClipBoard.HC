@@ -7,6 +7,12 @@ public U0 ClipDel()
   DocRst(sys_clip_doc,TRUE);
 }
 
+U0 ClipFrom(CDoc *doc)
+{//What is copied now comes from doc. If a stranger wrote that, this stays known: see DocFlagsToggle
+  if (Fs->r3_proc || DocHasStrange(doc)) sys_clip_doc->flags|=DOCF_STRANGE;
+  else sys_clip_doc->flags&=~DOCF_STRANGE;
+}
+
 public U0 ClipCopy(CDoc *doc)
 {//Copy $LK,"DOCET_SEL",A="MN:DOCET_SEL"$ flagged entries to clip.
   CDoc *doc2=sys_clip_doc;
@@ -14,6 +20,7 @@ public U0 ClipCopy(CDoc *doc)
 	unlock_doc2=DocLock(doc2);
   CDocEntry *doc_e=doc->head.next,*doc_ne;
   ClipDel;
+  ClipFrom(doc);
   while (doc_e!=doc) {
     if (doc_e->type & DOCET_SEL) {
       doc_e->type&=~DOCET_SEL;
@@ -37,6 +44,7 @@ public U0 ClipCut(CDoc *doc)
 	unlock_doc2=DocLock(doc2);
   CDocEntry *doc_e=doc->head.next,*doc_e1,*doc_ne,*doc_e2=NULL;
   ClipDel;
+  ClipFrom(doc);
   while (doc_e!=doc) {
     doc_e1=doc_e->next;
     if (doc_e->type & DOCET_SEL) {
@@ -68,6 +76,7 @@ public U0 ClipPaste(CDoc *doc)
   Bool unlock_doc=DocLock(doc),
 	unlock_doc2=DocLock(doc2);
   CDocEntry *doc_ce=doc->cur_entry,*doc_e;
+  if (doc2->flags&DOCF_STRANGE) doc->flags|=DOCF_STRANGE;
   if (doc_ce->type_u8==DOCT_DATA) {
     doc_e=doc2->head.next;
     while (doc_e!=doc2) {

@@ -3,6 +3,11 @@
 
 SeaBIOS runs the installed MBR, menu and both FAT32 boot sectors. Only
 those blocks are copied. Fake kernels report their letter and BL, then halt.
+
+BIOS start-up finds a kernel by its block number, not by its name, so what the UEFI loader does with files (the
+Boot folder, TRYNEW, picture files) is not here. The records are efi_slot.py's. The letters: "A" and "B" are the
+kernels that the maps at C+8 and C+9 name, "O" is the one the partition's boot sector itself names (what a computer
+without any update starts), "D" is the rescue copy, "" is none at all.
 """
 import argparse
 import os
@@ -35,25 +40,93 @@ def sequence(block, seq):
     return checksum(data)
 
 
-# GPT discovery and TRYNEW are EFI-only. Menu 3 loads D even on STARTED.
-CASES = {k: v for k, v in e.CASES.items() if k not in ("gpt", "trynew")}
-CASES.update({
-    "safe": e.Case(e.WANT, "D", "", key="3"),
-    "safe-started": e.Case(e.START, "D", "", key="3"),
-    "reverse-started": e.Case(e.step(e.REVERSE, sr.START), "B", "", sr.FAIL),
-    "readback": e.Case(e.WANT, "A", "", sr.START),
-    "bad-map": e.Case(e.WANT, "A", ""),
-    "foreign": e.Case(e.WANT, "A", ""),
-    "equal": e.Case((e.WANT[1], e.WANT[1]), "B", "", sr.START),
-    "conflict": e.Case((sequence(e.B[1], 2), e.WANT[1]), "A", ""),
-    "padding": e.Case((sr.ZERO, edit(e.WANT[1], 507, 1)), "A", ""),
-    "zero-attempt": e.Case((sr.ZERO, edit(e.WANT[1], 24, 0)), "A", ""),
-    "wrong-id": e.Case((e.A[0], edit(e.WANT[1], 44, 3)), "A", ""),
-    "carry": e.Case((sequence(e.WANT[1], 0xffffffff), e.A[0]), "B", "", sr.START),
-    "unsigned": e.Case((sequence(e.WANT[1], 1 << 63), sequence(e.A[0], (1 << 63)-1)),
-                       "B", "", sr.START),
-    "full": e.Case((sequence(e.WANT[1], (1 << 64)-1), e.A[0]), "A", ""),
-})
+def case(before, kernel, action=0, **k):
+    return e.Case(before, kernel, "", action, **k)
+
+
+# The trial of A that has just failed, with B (the active one) gone
+A_FAILS = (e.A_STARTED, "", sr.FAIL)
+UNREAD_LEFT, UNREAD_RIGHT = (sr.FIRST,), (sr.SECOND,)
+BOTH = (sr.FIRST, sr.SECOND)
+
+CASES = {
+    "legacy": case(e.ZERO, "O"),
+    "a": case(e.A, "A"),
+    "b": case(e.B, "B"),
+    "retired": case(e.RETIRED, "B"),           # B runs, A is being overwritten
+    "wanted": case(e.WANT, "B", sr.START, key="1"),
+    "started": case(e.START, "A", sr.FAIL),
+    "damaged": case((b"x"*512, b"y"*512), "O"),
+    "torn": case(e.TORN, "B", sr.START),
+    "missing": case(e.B, "A", missing=True),
+    "missing-trial": case(e.WANT, "A", missing=True),
+    "settled-a": case(e.B, "A", bad_b=True),
+    "readonly": case(e.WANT, "A"),
+    "two": case(e.WANT, "B", sr.START),
+    "reverse": case(e.REVERSE, "A", sr.START),
+    "reverse-started": case(e.step(e.REVERSE, sr.START), "B", sr.FAIL),
+    # Number 3 of the menu starts D, without looking at the record or writing it
+    "safe": case(e.WANT, "D", key="3"),
+    "prompt": case(e.WANT, "A", key="2"),       # no desktop, so no try: it waits for a normal start
+    "safe-started": case(e.START, "D", key="3"),
+    "pending-a": case(e.REVERSE, "D", key="3", missing=True),
+    "a-bad-safe": case(e.A_KNOWN_B, "D", key="3", bad_a=True),
+    "bad-fsinfo": case(e.WANT, "O"),            # not a FAT32 layout with room for the records
+    "readback": case(e.WANT, "A", sr.START),    # the trial isn't started if START can't be read back
+    "bad-map": case(e.WANT, "A"),
+    "foreign": case(e.WANT, "O"),
+    "equal": case((e.WANT[1], e.WANT[1]), "B", sr.START),
+    "conflict": case((sequence(e.B[1], 2), e.WANT[1]), "O"),
+    "padding": case((sr.ZERO, edit(e.WANT[1], 507, 1)), "O"),
+    "zero-attempt": case((sr.ZERO, edit(e.WANT[1], 24, 0)), "O"),
+    "wrong-id": case((e.A[0], edit(e.WANT[1], 44, 3)), "A"),
+    "carry": case((sequence(e.WANT[1], 0xffffffff), e.A[0]), "B", sr.START),
+    "unsigned": case((sequence(e.WANT[1], 1 << 63), sequence(e.A[0], (1 << 63)-1)), "B", sr.START),
+    "full": case((sequence(e.WANT[1], (1 << 64)-1), e.A[0]), "A"),
+    # B is there and whole, A's map is not: the boot sector's own kernel is the last fallback (UPDATE-SWAP.md)
+    "a-missing-b-known": case(e.A_KNOWN_B, "B", no_a=True),
+    "a-bad-b-known": case(e.A_KNOWN_B, "B", bad_a=True),
+    "a-bad-b-retired": case(e.step(e.A_KNOWN_B, sr.DROP), "O", bad_a=True),
+    # Nothing whole and settled to fall back to: no kernel
+    "failed-a-bad-b": case(A_FAILS[0], "", sr.FAIL, bad_b=True),
+    "failed-a-missing-b": case(A_FAILS[0], "", sr.FAIL, missing=True),
+    "retired-a": case(e.step(e.B, sr.DROP), "", bad_b=True),
+    # One copy of the record can't be read: the other one's active system, no try, no write (UPDATE-SWAP.md)
+    "unread-old": case(e.B, "B", unread=UNREAD_LEFT),
+    "unread-new": case(e.RETIRED, "B", unread=UNREAD_LEFT),
+    "unread-start": case(e.START, "A", unread=UNREAD_LEFT),
+    "unread-want": case(e.WANT, "A", unread=UNREAD_LEFT),
+    "unread-started": case(e.START, "A", unread=UNREAD_RIGHT),
+    "unread-bad-b": case(e.RETIRED, "", unread=UNREAD_LEFT, bad_b=True),
+    "unread-bad-a": case(e.A_KNOWN_B, "O", unread=UNREAD_LEFT, bad_a=True),
+    "unread-both": case(e.B, "O", unread=BOTH),
+}
+
+# Where BootMHD2.HC does something else than the cases above say. name: (what it starts, what it writes, what is
+# wrong). Such a case passes as KNOWN; anything else than these two outcomes fails. Take a line out with its repair.
+ONE_COPY = "one copy can't be read: BIOS start-up gives up the record and starts the boot sector's own kernel"
+NO_B = "A's map isn't usable: BIOS start-up starts the boot sector's own kernel although B is whole"
+FAILED_A = "B's map isn't usable: BIOS start-up starts A, the version that has just failed"
+KNOWN = {
+    "failed-a-bad-b": ("A", sr.FAIL, FAILED_A),
+    "failed-a-missing-b": ("A", sr.FAIL, FAILED_A),
+    "retired-a": ("O", 0, "B's map isn't usable: BIOS start-up starts A, which is being overwritten"),
+    "a-missing-b-known": ("O", 0, NO_B),
+    "a-bad-b-known": ("O", 0, NO_B),
+    **{name: ("O", 0, ONE_COPY) for name in ("unread-old", "unread-new", "unread-start", "unread-want",
+                                             "unread-started", "unread-bad-b")},
+}
+
+# efi_slot.py's cases that have nothing to do with BIOS start-up: files in the ESP, the firmware's picture, GPT.
+# Every other one of its names must be in CASES, so that a new one isn't forgotten here
+EFI_ONLY = {"all-boot", "boot-b", "bad-boot", "missing-boot", "unmarked", "bad-marker", "bad-marker-slot",
+            "boot-file", "both-boot", "both-root", "boot-fail", "gpt", "trynew",
+            "no-picture-retired", "no-picture-wanted-a", "no-picture-started-a", "no-picture-b-known-a",
+            "no-picture-wanted-b", "no-picture-unread"}
+
+
+def unsorted_cases():
+    return sorted(set(e.CASES) - set(CASES) - EFI_ONLY)
 
 
 def kernel(letter):
@@ -99,22 +172,22 @@ def disk(image, raw, name, case, pair):
             struct.pack_into("<H", boot, 48, sr.FIRST)
         put(c, boot)
         put(d, read(d))
-        mapped_a = name in {"a", "reverse", "started", "missing", "missing-trial",
-                            "readonly", "readback", "bad-map", "full", "wrong-id"}
-        put(loader(boot)[1], kernel("X" if mapped_a else "A"))
+        put(loader(boot)[1], kernel("O"))
         put(loader(read(d))[1], kernel("D"))
-        # Give mapped A a different address to catch stale boot-sector loads.
-        put(c+size-2, kernel("A" if mapped_a else "X"))
+        # Mapped A has an address of its own, to catch stale boot-sector loads.
+        put(c+size-2, kernel("A"))
         put(c+size-1, kernel("B"))
-        put(c+8, extent(sr.A, 1, size-2))
-        b = extent(sr.B, int(not case.missing), size-1)
-        put(c+9, b if name != "bad-map" else b[:508] + bytes(4))
+        # A map that is "bad" has a wrong checksum: BIOS start-up can't look at the kernel itself
+        for at, block, bad in ((c+8, extent(sr.A, int(not case.no_a), size-2), case.bad_a),
+                               (c+9, extent(sr.B, int(not case.missing), size-1), case.bad_b or name == "bad-map")):
+            put(at, block[:508] + bytes(4) if bad else block)
         put(c+sr.FIRST, pair[0])
         put(c+sr.SECOND, pair[1])
 
 
 class Vm(e.Vm):
-    def __init__(self, folder, name, drives):
+    def __init__(self, folder, name, drives, unread=(), start=0):
+        """unread: sectors from C's start, at block start of the disk, that the disk can't read."""
         self.dir = folder
         self.port = folder / "port"
         args = ["qemu-system-x86_64", "-name", "slotbios-" + name, "-m", "256",
@@ -123,6 +196,12 @@ class Vm(e.Vm):
                 "-global", "isa-debugcon.iobase=0xe9"]
         for i, path in enumerate(drives):
             drive = f"id=d{i},if=none,format=qcow2,file={path}"
+            if unread:
+                drive = (f"id=d{i},if=none,driver=blkdebug,image.driver=qcow2,image.file.driver=file,"
+                         f"image.file.filename={path}")
+                for j, sector in enumerate(unread):
+                    drive += (f",inject-error.{j}.event=none,inject-error.{j}.iotype=read,inject-error.{j}.errno=5,"
+                              f"inject-error.{j}.sector={start + sector},inject-error.{j}.once=off")
             if name == "readback":
                 # Fail the next read after START has reached the overlay.
                 cfg = folder / "errors"
@@ -143,6 +222,7 @@ class Vm(e.Vm):
 
 
 def check(folder, image, name):
+    """-> None, or for a known fault what is wrong."""
     case = CASES[name]
     drives = []
     for i in range(2 if name == "two" else 1):
@@ -150,34 +230,39 @@ def check(folder, image, name):
         disk(image, raw, name, case, e.REVERSE if i else case.before)
         drives.append(raw.with_suffix(".qcow2"))
         e.run("qemu-img", "create", "-q", "-f", "qcow2", "-F", "raw", "-b", raw, drives[-1])
-    with Vm(folder, name, drives) as vm:
+    with image.open("rb") as src:
+        src.seek(454)
+        c, size = struct.unpack("<II", src.read(8))
+    known = KNOWN.get(name)
+    with Vm(folder, name, drives, case.unread, c) as vm:
         if not vm.wait(10, lambda: b"CalicOS Boot" in vm.memory(0xb8000, 4000)[::2]):
             raise RuntimeError("no menu")
         vm.keys(case.key)
-        if not vm.wait(6, lambda: vm.port.stat().st_size >= 2):
-            raise RuntimeError("no kernel")
-        got = vm.port.read_bytes()
+        # Where no kernel is wanted, a few seconds without one are the answer
+        started = vm.wait(6, lambda: vm.port.exists() and vm.port.stat().st_size >= 2)
+        got = vm.port.read_bytes() if started else b""
+        letter, action, why = case.kernel, case.action, None
+        if known and got[:1] == known[0].encode():
+            letter, action, why = known
         # BootHD relocates the patched sector here and increments its LBA.
-        if case.kernel == "B" or name == "reverse":
+        if letter == "B" or (letter == "A" and name == "reverse"):
             sector = vm.memory(0x2000, 512)
-            with image.open("rb") as src:
-                src.seek(454)
-                c, size = struct.unpack("<II", src.read(8))
             at = sector.index(b"\x10\0\1\0", 90)
             count, end = struct.unpack_from("<H8xQ", sector, at-2)
-            if count != 1 or end != c + size - (case.kernel == "A"):
+            if count != 1 or end != c + size - (letter == "A"):
                 raise RuntimeError(f"wrong extent count {count}, end {end}")
-    trial = case.action == sr.START and name != "readback"
-    flags = int(case.key) | (8 if case.kernel == "B" else 0) | (16 if trial else 0)
-    expected = case.kernel.encode() + bytes([flags])
+    trial = action == sr.START and name != "readback"
+    flags = int(case.key) | (8 if letter == "B" else 0) | (16 if trial else 0)
+    expected = letter.encode() + bytes([flags]) if letter else b""
     if got != expected:
         raise RuntimeError(f"kernel and BL {got!r}, expected {expected!r}")
     for i, path in enumerate(drives):
-        pair = e.step(case.before, case.action) if case.action else case.before
-        expected = folder / "expected.raw"
-        disk(image, expected, name, case, e.REVERSE if i else pair)
+        pair = e.step(case.before, action) if action else case.before
+        after = folder / "expected.raw"
+        disk(image, after, name, case, e.REVERSE if i else pair)
         # Compare every byte, including both records, boot sectors and decoy.
-        e.run("qemu-img", "compare", "-q", "-f", "qcow2", "-F", "raw", path, expected)
+        e.run("qemu-img", "compare", "-q", "-f", "qcow2", "-F", "raw", path, after)
+    return why
 
 
 def main():
@@ -188,13 +273,16 @@ def main():
     work = ROOT / "build/vm"
     work.mkdir(parents=True, exist_ok=True)
     failed = False
+    if not args.cases and unsorted_cases():
+        failed = True
+        print("FAIL new cases in efi_slot.py: say in CASES or EFI_ONLY what BIOS start-up does:", *unsorted_cases())
     for name in args.cases or CASES:
         if name not in CASES:
             parser.error(f"unknown case {name}")
         with tempfile.TemporaryDirectory(dir=work, prefix="bios-") as folder:
             try:
-                check(Path(folder), args.image, name)
-                print("PASS", name, flush=True)
+                why = check(Path(folder), args.image, name)
+                print("KNOWN" if why else "PASS", name, why or "", flush=True)
             except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
                 failed = True
                 print("FAIL", name, exc, flush=True)

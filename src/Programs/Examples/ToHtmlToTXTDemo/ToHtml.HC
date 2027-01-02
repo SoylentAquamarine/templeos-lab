@@ -40,7 +40,7 @@ U0 HtmlPutS(CDoc *doc,I64 u32_attr,I64 *_old_u32_attr,Bool underline_update,
     switch (ch) {
       case '\t':
 	do {
-	  DocPutKey(doc,CH_SPACE,0);
+	  DocPutKey(doc,CH_SPACE,SCF_PRINTED);
 	  *_col=*_col+1;
 	} while (*_col&7);
 	break;
@@ -70,7 +70,7 @@ U0 HtmlPutS(CDoc *doc,I64 u32_attr,I64 *_old_u32_attr,Bool underline_update,
 
       default:
 	if (CH_SPACE<=ch<0x7F || ch=='\n')
-	  DocPutKey(doc,ch,0);
+	  DocPutKey(doc,ch,SCF_PRINTED);
 	else
 	  DocPrint(doc,".");
 	*_col=*_col+1;

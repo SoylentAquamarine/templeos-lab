@@ -4,7 +4,7 @@ First comes the $LK,"start menu of the loader",A="FI:::/System/Help/Boot.DD"$, f
 
 On a standard start the two cats stay on screen until the desktop is drawn. Press any key while the cats are visible to watch the start-up messages. Holding Shift also works once the keyboard is active. The picture stays off for the rest of that start.
 
-An error brings the messages back, and so does 30 seconds without any new message. A slow computer keeps the picture. The UEFI loader has its own 30-second timer. Command line and safe mode skip the picture.
+An error brings the messages back, and so does 30 seconds without any new message. A slow computer keeps the picture. The UEFI loader has its own 30-second timer. Command Prompt and safe mode skip the picture.
 
 To read the messages later, choose Start > System > Start-up log. On a USB start look in Logs/BootLog.TXT on the stick. On a disk start look in C:/Logs/BootLog.TXT. The UEFI loader keeps its own report in TOSLOAD.TXT on the EFI partition.
 

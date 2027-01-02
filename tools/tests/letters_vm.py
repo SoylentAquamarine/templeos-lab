@@ -252,6 +252,8 @@ def main():
     words = {"copies", "hybrid", "lost"}
     images = [Path(x).resolve() for x in sys.argv[1:] if x not in words]
     parts = [x for x in sys.argv[1:] if x in words]
+    if not images or len(images) < 2 and not parts:      # "all passed" without a test, builds 13 to 14
+        sys.exit("nothing to test: name an OLD_IMAGE, or copies, hybrid or lost")
     shutil.rmtree(W, ignore_errors=True)
     (W / "keys").mkdir(parents=True)
     KEYS = bv.keys_file(W / "keys")

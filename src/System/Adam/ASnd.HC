@@ -101,7 +101,8 @@ public class CMusicGlbls
   I64	play_note_num;
 
   F64	tM_correction,last_Beat,last_tM;
-} music={NULL,NULL,4,1.0,{0,2,3,5,7,8,10},FALSE,4,4,2.5,0.9,0,0,0,0};
+  Bool	song_new;	//cur_song is another one now: WinMgr starts it
+} music={NULL,NULL,4,1.0,{0,2,3,5,7,8,10},FALSE,4,4,2.5,0.9,0,0,0,0,FALSE};
 
 #help_index "Snd/Music;Time/Seconds"
 public F64 tM()
@@ -160,6 +161,8 @@ U8 *MusicSetMeter(U8 *st)
   return --st;
 }
 
+#define NOTE_LEN_MIN	(1.0/64)	//Quarter notes: 6 ms at the usual tempo. Shorter ones don't wait at all
+#define NOTE_LEN_MAX	256.0		//64 whole notes. With dots without end it got bigger than a number can be
 U8 *MusicSetNoteLen(U8 *st)
 {
   Bool cont=TRUE;
@@ -175,6 +178,10 @@ U8 *MusicSetNoteLen(U8 *st)
       default:
 	st--;
 	cont=FALSE;
+    }
+    if (cont) {//Not what a program has set itself
+      if (music.note_len<NOTE_LEN_MIN) music.note_len=NOTE_LEN_MIN;
+      if (music.note_len>NOTE_LEN_MAX) music.note_len=NOTE_LEN_MAX;
     }
   } while (cont);
   return st;
@@ -321,10 +328,19 @@ U0 MusicSettingsRst()
 MusicSettingsRst;
 
 U0 CurSongTask()
-{
+{//The song of the document in front, again and again. It can be any text: one without a single note, too
+  U8 *st;
+  I64 t0;
   Fs->task_end_cb=&SndTaskEndCB;
-  while (TRUE)
-    Play(music.cur_song);
+  while (TRUE) {
+    t0=cnts.jiffies;
+    if (music.cur_song) {
+      st=StrNew(music.cur_song);	//Its own: DocRecalc and WinMgr free the other at any time
+      Play(st);
+      Free(st);
+    }
+    if (cnts.jiffies-t0<JIFFY_FREQ/10) SleepUntil(t0+JIFFY_FREQ/10);	//Play only waits if there is a note
+  }
 }
 
 #help_index "Snd"

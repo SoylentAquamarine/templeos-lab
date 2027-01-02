@@ -131,8 +131,40 @@ I64 Bcd2Bin(U64 b)
   return res;
 }
 
+I64 ClockSunday(I64 year,I64 mon,I64 n)
+{//The day of this month's nth Sunday
+  CDateStruct ds;
+  CDate cdt;
+  MemSet(&ds,0,sizeof(CDateStruct));
+  ds.year=year; ds.mon=mon; ds.day_of_mon=1;
+  cdt=Struct2Date(&ds);
+  return cdt.date+(7-DayOfWeek(cdt.date))%7+7*(n-1);
+}
+
+I64 ClockLocal(I64 mins)
+{//From UTC to local time. Both are minutes: CDate's day*1440, and those of the day.
+//Summer time as in NetTimeLocal (Network/NetTime.HC): from the second Sunday of March, 2:00, to the first of November.
+  CDateStruct ds;
+  CDate cdt=0;
+  mins+=clock_zone;
+  if (clock_summer) {
+    cdt.date=mins/1440;
+    Date2Struct(&ds,cdt);
+    if (ClockSunday(ds.year,3,2)*1440+120<=mins<ClockSunday(ds.year,11,1)*1440+60) mins+=60;
+  }
+  return mins;
+}
+
+I64 ClockUTC(I64 mins)
+{//Back. The hour that comes twice in November is taken for the first one.
+  I64 t=mins-clock_zone;
+  if (ClockLocal(t-60)==mins) return t-60;
+  return t;
+}
+
 U0 NowDateTimeStruct(CDateStruct *_ds)
 {
+  CDate cdt=0;
   I64 i,n=0;
   U8 *b=_ds;
   Bool is_bcd;
@@ -187,6 +219,18 @@ U0 NowDateTimeStruct(CDateStruct *_ds)
   if (_ds->hour>23)	_ds->hour=23;
   if (_ds->min>59)	_ds->min=59;
   if (_ds->sec>59)	_ds->sec=59;
+  if (clock_utc && _ds->mon && _ds->day_of_mon) {
+    i=_ds->sec;
+    cdt=Struct2Date(_ds);
+    n=ClockLocal(cdt.date*1440+_ds->hour*60+_ds->min);
+    cdt=0;
+    cdt.date=n/1440;
+    Date2Struct(_ds,cdt);
+    _ds->hour=n%1440/60;
+    _ds->min=n%60;
+    _ds->sec=i;
+    _ds->sec100=_ds->sec10000=0;
+  }
 }
 
 CDate Now()
