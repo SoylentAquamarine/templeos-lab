@@ -36,7 +36,7 @@
 - *Probable cause:* a firmware that starts fast opens only the volume it starts from. The loader now asks for the other one itself, with a test that imitates this. Being built. Only the HP can show whether that was it
 - The HP went back to Arch by the old way, without anybody's hand, and runs tests again
 - *A test repaired:* the clock test read the log from a disk that had been cut off in the middle of a write. It failed now and then, in build 15 too
-- *Problem 144:* Codex's repairs are in, the branch is built and tested again
+- *Problem 141 (first called 144):* Codex's repairs are in, the branch is built and tested again
 - Note 71 is answered
 
 **2 Jan, 13:30. The hold is over.**
