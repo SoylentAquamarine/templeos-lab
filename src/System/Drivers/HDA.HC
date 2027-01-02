@@ -39,8 +39,11 @@
 #define SD_BDPU		0x1C
 
 #define HDA_STREAM	1	//Our stream number, 1-15
-#define HDA_FRAMES	2048	//Per half: 46 ms
-#define HDA_HALF	(HDA_FRAMES*4)
+#define HDA_RING		16384	//Frames in the buffer, a power of two: 372 ms
+#define HDA_PART		256	//It is filled in parts of 6 ms
+#define HDA_AHEAD	4096	//So far ahead of the card: 93 ms. What a program plays is heard so much later
+#define HDA_AHEAD_MAX	6144
+#define HDA_ROUND	2048	//At most so many frames at a time: a program must get its turn to hand over more
 #define HDA_FMT		0x4011	//44.1 kHz, 16 bits, 2 channels
 
 class CHdaBdl
@@ -56,6 +59,7 @@ I64 *hda_rirb=NULL;
 CHdaBdl *hda_bdl=NULL;
 I64 hda_rirb_rp,hda_cad,hda_dac,hda_pin;
 CTask *hda_task=NULL;
+I64 hda_ahead=HDA_AHEAD,hda_dry=0;	//hda_dry: so often nothing was left to play, because the feeder came too late
 U8 hda_diag[128];
 
 U32 HdaRd32(I64 r) {return *(hda_mmio+r)(U32 *);}
@@ -211,18 +215,43 @@ Bool HdaCodec()
   return TRUE;
 }
 
+U0 HdaPut(I64 at,Bool fill)
+{//One part of the buffer: the next sound, or silence
+  U8 *d=hda_buf+(at&(HDA_RING-1))*4;
+  if (fill) SoundFill(d,HDA_PART);
+  else MemSet(d,0,HDA_PART*4);
+  HdaFlush(d,HDA_PART*4);
+}
+
 U0 HdaFeeder(I64)
-{//Refill the half the controller has just finished playing.
-  I64 last=0,h,err[2];
+{//Keep the buffer filled hda_ahead frames before the card's place. Tasks don't interrupt each other, so one that works for
+//long without a Yield holds this one up. What was played is cleared: if this comes too late there is a short silence, not
+//old sound once more (held up for more than 372 ms, the card does come round to old sound). Then it stays further ahead
+//from there on, for slow computers.
+//All four count frames since the start. played: where the card is. filled, clear: up to where that was done.
+  I64 played=0,filled=HDA_AHEAD,clear=0,last=0,p,n,when=cnts.jiffies,err[2];
   err[0]=err[1]=0;
   while (TRUE) {
     try
       while (TRUE) {
-	h=((*(hda_sd+SD_LPIB)(U32 *))/HDA_HALF)&1;
-	if (h!=last) {
-	  SoundFill(hda_buf+last*HDA_HALF,HDA_FRAMES);
-	  HdaFlush(hda_buf+last*HDA_HALF,HDA_HALF);
-	  last=h;
+	p=*(hda_sd+SD_LPIB)(U32 *)/4;
+	played+=(p-last)&(HDA_RING-1);
+	last=p;
+	if (played>filled || cnts.jiffies-when>300) {	//After 372 ms the place says nothing any more
+	  hda_dry++;
+	  hda_ahead=MinI64(hda_ahead+1024,HDA_AHEAD_MAX);
+	  filled=(played/HDA_PART+2)*HDA_PART;	//Not where the card reads just now
+	  for (clear=filled-HDA_RING;clear<filled;clear+=HDA_PART) HdaPut(clear,FALSE);
+	  clear=played/HDA_PART*HDA_PART;
+	}
+	when=cnts.jiffies;
+	while (clear+2*HDA_PART<=played) {
+	  HdaPut(clear,FALSE);
+	  clear+=HDA_PART;
+	}
+	for (n=0;n<HDA_ROUND && filled<played+hda_ahead;n+=HDA_PART) {
+	  HdaPut(filled,TRUE);
+	  filled+=HDA_PART;
 	}
 	Sleep(5);
       }
@@ -296,7 +325,7 @@ Bool HdaStart(CHwDev *hw)
     hda_corb=CAllocAligned(1024,128,adam_task->code_heap);
     hda_rirb=CAllocAligned(2048,128,adam_task->code_heap);
     hda_bdl=CAllocAligned(2*sizeof(CHdaBdl),128,adam_task->code_heap);
-    hda_buf=CAllocAligned(2*HDA_HALF,128,adam_task->code_heap);
+    hda_buf=CAllocAligned(HDA_RING*4,128,adam_task->code_heap);
   }
   HdaWr8(HDA_CORBCTL,0);
   HdaWr8(HDA_RIRBCTL,0);
@@ -331,16 +360,16 @@ Bool HdaStart(CHwDev *hw)
   for (i=0;i<100 && *(hda_sd+SD_CTL)(U8 *)&1;i++)
     Sleep(1);
   for (i=0;i<2;i++) {
-    hda_bdl[i].addr=hda_buf+i*HDA_HALF;
-    hda_bdl[i].len=HDA_HALF;
+    hda_bdl[i].addr=hda_buf+i*HDA_RING*2;	//Half of it, in bytes
+    hda_bdl[i].len=HDA_RING*2;
     hda_bdl[i].ioc=0;
   }
-  SoundFill(hda_buf,HDA_FRAMES*2);
-  HdaFlush(hda_buf,2*HDA_HALF);		//Before Run: the controller reads the list at once
+  for (i=0;i<HDA_RING;i+=HDA_PART) HdaPut(i,i<HDA_AHEAD);	//Before Run: the controller reads the list at once
+  hda_ahead=HDA_AHEAD;
   HdaFlush(hda_bdl,2*sizeof(CHdaBdl));
   *(hda_sd+SD_BDPL)(U32 *)=hda_bdl;
   *(hda_sd+SD_BDPU)(U32 *)=0;
-  *(hda_sd+SD_CBL)(U32 *)=2*HDA_HALF;
+  *(hda_sd+SD_CBL)(U32 *)=HDA_RING*4;
   *(hda_sd+SD_LVI)(U16 *)=1;
   *(hda_sd+SD_FMT)(U16 *)=HDA_FMT;
   *(hda_sd+SD_STS)(U8 *)=0x1C;		//Clear old status
