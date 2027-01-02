@@ -34,6 +34,8 @@ The desktop has a Start menu (the cat at the bottom left), a taskbar with a cloc
 
 Start > Control Panel holds the settings: mouse, keyboard, date and time, display, sound, network and firewall. Start > System shows the task manager, the system log, processors and drives, memory and USB devices.
 
+Start > Command Prompt has commands for files and programs, see $LK,"Command Prompt",A="FI:::/System/Help/CommandPrompt.DD"$.
+
 In the Calico C Shell (Start > Development):
 $ID,2$Left-click a file name in a $FG,2$Dir;$FG$ listing to edit it; right-click to run it.
 $FG,2$F5$FG$ runs the file you are editing; $FG,2$Esc$FG$ saves and closes; $FG,2$Shift-Esc$FG$ closes without saving.

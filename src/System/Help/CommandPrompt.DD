@@ -1,0 +1,28 @@
+$WW,1$$FG,5$$TX+CX,"Command Prompt"$$FG$
+
+A window for files and programs: you type a command and what it works on, without brackets or semicolons. Start > Command Prompt, or number 2 in the start menu for the prompt alone, with no desktop.
+
+$FG,5$Commands$FG$
+
+$FG,2$help$FG$                    All commands. $FG,2$help copy$FG$ says more about one
+$FG,2$dir$FG$                     What is in this folder. $FG,2$dir *.txt /p$FG$ a page at a time, $FG,2$/w$FG$ in columns
+$FG,2$cd Notes$FG$                Go to a folder, $FG,2$cd..$FG$ back. $FG,2$D:$FG$ goes to another drive
+$FG,2$type letter.txt$FG$         Show a text file
+$FG,2$edit letter.txt$FG$         Edit it, or start a new one
+$FG,2$copy a.txt D:\$FG$          Copy. $FG,2$/s$FG$ a folder with all in it
+$FG,2$move a.txt Letters$FG$      Move. $FG,2$ren a.txt b.txt$FG$ gives another name
+$FG,2$md New$FG$                  Make a folder. $FG,2$rd New$FG$ removes an empty one
+$FG,2$del old.txt$FG$             Into the Recycle Bin
+$FG,2$find letter$FG$             Find by name. $FG,2$find /t "dear Anna"$FG$ looks inside files
+$FG,2$drives  mem  date  time  ver  cls  exit$FG$
+$FG,2$shell  desktop  restart  shutdown$FG$
+
+A name with spaces goes in quotes. A program is started by its name, for instance $FG,2$maze$FG$. Tab completes a name, the arrows bring back earlier lines, Page Up looks back, $FG,2$<CTRL-c>$FG$ stops a command.
+
+$FG,5$Questions$FG$
+
+It asks before several files are deleted or a file is replaced. Without the desktop the question stands in the prompt: only $FG,2$yes$FG$ and Enter do it. Files of the system, and files that start by themselves, can't be changed from here.
+
+$FG,5$When CalicOS doesn't start$FG$
+
+Safe mode in the start menu opens the prompt on the whole screen. Safe mode with $LK,"Calico C Shell",A="FI:::/System/Help/Terminal.DD"$, for repairs by experts, is the number below it.

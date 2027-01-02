@@ -812,7 +812,32 @@ def stick(g, say):
     say("1 file copied." in r and there(g, "C:/Home/after.txt"), "and C: works as before", r[-600:])
 
 
-PARTS = {"lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick}
+# Names that mean something to a document, to Print or to a mask
+ODD = ["$FG,4$.txt", "$$.txt", "%s%n%Q.txt", "a'b.txt", "-x.txt", "{curly}.txt", "#define.txt", "x & y.txt"]
+
+
+def attack(g, say):
+    """Names and lines made to do harm: they stay text."""
+    for name in ODD:
+        g.ask(f'FileWrite({lit("C:/Home/Odd/" + name)},"inside",6);rb="";') if name != ODD[0] else \
+            g.ask(f'DirMk("C:/Home/Odd");FileWrite({lit("C:/Home/Odd/" + name)},"inside",6);rb="";')
+    r = run(g, "cd Odd", "dir")
+    say(all(n in r for n in ODD), "names with $, % and quotes are listed as they are", r)
+    r = run(g, "cd Odd", *[f'type "{n}"' for n in ODD])
+    say(r.count("inside") == len(ODD), "and shown", r)
+    r = run(g, "cd Odd", *[f'copy "{n}" "2 {n}"' for n in ODD], *[f'find "{n}"' for n in ODD[:3]])
+    say(r.count("1 file copied.") == len(ODD) and all(there(g, f"C:/Home/Odd/2 {n}") for n in ODD), "copied and found", r)
+    r = run(g, "cd Odd", "del 2*", yes=True)
+    say(not any(there(g, f"C:/Home/Odd/2 {n}") for n in ODD) and all(there(g, f"C:/Home/Odd/{n}") for n in ODD),
+        "a mask takes what it says and no more", r)
+    long = ["x" * 5000, "dir " + "a" * 5000, "del " + "b " * 1500, 'type "' + "c" * 3000, "cd " + "..\\" * 400,
+            "md " + "d" * 300, "copy " + "e\\" * 200 + " f", "help " + "$" * 2000, "find " + "g " * 900, '"' * 999]
+    before = tree(g)
+    r = run(g, *long, "cd C:\\Home", "ver", seconds=120)
+    say("CalicOS Command Prompt, version" in r and tree(g) == before, "very long lines: answered, and nothing changed", r[-900:])
+
+
+PARTS = {"attack": attack, "lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick}
 
 
 def main():
