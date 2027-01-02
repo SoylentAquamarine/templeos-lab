@@ -82,6 +82,7 @@ def inject(image, folder, name, data):
     c = f"{raw}@@{sv.C*512}"
     sv.run("mdel", "-i", c, f"::/{name}.Z", ok=False)
     sv.run("mcopy", "-o", "-i", c, "-", "::/" + name, data=data)
+    sv.run("mdel", "-i", c, "::/etc/StartTime.TXT", ok=False)  # The desktop writes it again
     return raw
 
 
@@ -98,7 +99,7 @@ def test(image, case):
         if not vm.choose(digit):
             return ["the start menu didn't come"]
         time.sleep(12)
-        if want == "desktop":  # The desktop writes this when it is drawn (StartUp/LogFiles.HC)
+        if want == "desktop":  # The desktop writes this when it is drawn (Desktop/Classic.HC)
             ok = vm.until(lambda: vm.wrote("etc/StartTime.TXT"), 120)
             vm.picture(case)
             return [] if ok else [f"the desktop didn't come (see {case}.ppm)"]
