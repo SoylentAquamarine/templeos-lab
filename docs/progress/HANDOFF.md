@@ -57,5 +57,5 @@ gh api -X PUT repos/SoylentAquamarine/CalicOS/pulls/N/merge -f merge_method=merg
 
 - "true" at the end is enough. Each pull request makes two long automatic messages; they need no answer, and each one read costs tokens
 - A new note gets the next free number and stands near the top of "Open". **Collect several small things and write them together**
-- Search with `git grep` and read the lines you need. Since 2 January, 14:45, the long files are split: older notes in NOTES-OLDER.md, the background of the roadmap in `docs/ROADMAP-BACKGROUND.md`. Keep `ROADMAP.md` and `NOTES.md` short: what is done or only background moves over. How all of it saves tokens: [TOKENS.md](../TOKENS.md)
+- Search with `git grep` and read the lines you need. Since 2 January, 14:45, the long files are split: older notes in NOTES-OLDER.md, the roadmap's items in full in `docs/ROADMAP-ITEMS.md`, their background in `docs/ROADMAP-BACKGROUND.md`. Keep `ROADMAP.md` and `NOTES.md` short: what is done or only background moves over. How all of it saves tokens: [TOKENS.md](../TOKENS.md)
 - **Keep a note short.** Claude Code reads every new or changed note in full
