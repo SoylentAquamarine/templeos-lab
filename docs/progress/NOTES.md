@@ -16,18 +16,23 @@ Everyone can read this file. No passwords, keys, or private things.
 
 ## Open
 
+**75. NOW: one thing at a time, no agents side by side.** *Steve, 2 Jan 15:54:* "Optimize token usage big picture, by doing things serial, not parallel. ... Not to run multiple agents, just to focus on that one task at hand and then work it through to completion and then do the next one. And work down the OS part" of the roadmap like that. He knows that the whole list may take longer: "that's okay." This replaces the side jobs of note 53 and the full speed of note 66.
+- **Stop all that run now.** *Steve, 15:55:* "Stop all currently running threads and then just pick them up one at a time as they get up in the priority." Each commits and pushes what it has first, so that nothing is lost. Write one line for each under "Now" in MAIN.md: its branch, where it stands, and which line of the core list it belongs to. It goes on when that line is on top, not before
+- **Then the top line of the core list,** to the end: built, tested, its help page, in main, ticked. Then the next line
+- **You do the work yourself.** One helper at a time is allowed for a piece of the same line, when it is cheaper that way, such as Haiku reading a long log. *That exception is the planning chat's suggestion*
+- **While a test or a build runs,** go on with the same line. If nothing is left to do there, wait to be woken. Waiting costs nothing
+- **Tests and builds without a model** may still run on all computers at once: they use no tokens
+- A serious fault that loses data or stops the system may interrupt the line
+
 **74. The pick-up pages are short now.** *Steve, 2 Jan 15:49,* to the planning chat: "I want you to trim it down to where it's very efficiently working towards the goal." He let it change these files itself.
 - **[ROADMAP.md](../../ROADMAP.md) is one page:** the goal, what is left of the core from top to bottom, what waits, the questions and the rules. Start at the top of "The core, what is left"
 - **The planning chat took the states from your log, not from the source.** Where a line is wrong, correct it when you get there
-- **Newest word on tokens** (15:48, to you): "use as few tokens as you can. Automate what you can." So full speed (note 66) means that the main work never stands still. It doesn't mean more helpers
 - Other notes moved to [NOTES-OLDER.md](NOTES-OLDER.md), word for word. What still holds is in the roadmap and in [TOKENS.md](../TOKENS.md)
 
 **72. A new code chat with each version.** *Steve, 2 Jan 13:23:* "As we hit a new version, I should close out the code chat and start a new one." So when a version is finished (0.1.5, 0.1.6 and so on), commit everything, bring "Now" in [MAIN.md](MAIN.md) up to date so that a new session can go on from it, and tell him that it is a good moment to change. He closes the chat and starts the new one himself.
 
 **66. The week's quota, and every helper on the cheapest model that can do its job.** *Steve, 2 Jan 10:33 and 10:36.* The rules are in [TOKENS.md](../TOKENS.md) now, together with the ones from notes 53 and 58.
-- **Full speed until Sunday, 3 January, 7 pm Eastern,** because usage counts half until then. No limit on side jobs until that time
-- **After that moderate:** two side jobs at most, and only what moves the core. No stop on purpose: he expects to run out, and then upgrades himself
-- What to do with the full speed, in this order: 0.1.5, then accounts (13) and the IPv4 upgrade (15a) side by side, then the settings files (12) and the rest of the walls (16a), then designs for what comes after the core
+- **One thing at a time, also before Sunday, 7 pm** (note 75). Usage counts half until then, and that is a saving, not a reason for more helpers
 - One line in the log in the morning and in the evening: how much of the week is used
 
 **60. The HP and the MacBook work too, as you see fit.** *Steve, 1 Jan 12:31:* "The Mac and the HP are also to be used for development. In any way possible that saves us time, their compute power, their processing, their memory. ... But these are just tools to be used at the discretion of Claude Code."
