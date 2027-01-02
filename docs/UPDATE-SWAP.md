@@ -268,8 +268,10 @@ separate 512-byte sector. Integers are little endian.
 
 The menu checks identity, CRC, count and data-area bounds and patches
 only the RAM copy of BootHD. A missing trial extent leaves WANT pending.
-Missing active B falls back to A. Without a usable A map the original
-boot-sector extent is the last fallback. Keep that original run allocated
+A missing active B falls back to A only from a settled record that knows A,
+else the menu stops with a message. A missing active A falls back to a
+settled, known B; without one the original boot-sector extent is the last
+fallback. Keep that original run allocated
 and intact permanently, even after moving A. A fallback to the original
 kernel after later corruption may require rescue if the A folder has changed.
 BootHD reads the kernel after selection. A later I/O error can halt this
