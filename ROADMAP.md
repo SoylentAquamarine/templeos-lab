@@ -35,9 +35,9 @@ First let the checks of build 17 that run now come to their end and put it on th
 
 Not started, no designs, no helpers, unless Steve says so. What is half done stays on its branch. Something broken is still repaired.
 
+- **First of all, as soon as Steve has declared the version: the installer (23a).** One for every computer, with the live stick. Until then installing by hand with what is in the repository is enough (Steve, 2 January 2027, 16:03)
 - **GUI:** the standard window (10), themes (10c), the desktop (14), Control Panel and CalML (15, 16b), the pointer (15c), the network icon (note 69), Start menu and notes 25, 34, 35, 39
 - **Before the public release:** a clean code base and history, after Steve has read the plan and named the day (note 68). His video
-- **One installer and the live stick (23a):** used as tools until then
 - **Version 0.2:** the update manager (9b), the full network review (5), drive encryption (13a), WireGuard (15b), TLS (16)
 - **Later:** Terry's things into Demos (note 65), browser (17), email (18), Claude from CalicOS (20), development section (22), Python (22a), sharing (23), computers that work together (16c), This Computer (16d), clean-up (24), ARM64 (25), RISC-V (26), old computers (26a), and last of all autocomplete (27)
 - **Paused:** ELF and borrowed C (11), drivers for graphics chips, emulators and games
