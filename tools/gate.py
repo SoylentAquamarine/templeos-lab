@@ -38,11 +38,12 @@ FULL = ["units", "shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only
         "shell_fuzz:--constants", "shell_fuzz:--after-errors",
         "usb_plug_vm", "term_vm", "ring3_lines_vm", "dotdot_vm",
         *(f"worker_vm:--only {p}" for p in ("off+kinds+soak+ring3", "asks+asksfree", "log+page+switch+refuse", "debugger+record", "crash")), "video_vm", "disk_error_vm", "clock_vm",
-        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
+        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", *(f"login_vm:{p}" for p in
+        ("none auto login", "damaged lost broken killed", "users text nostart dev")), "accounts_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
         "pad_vm", "boot_vm", "hc_vm", "bios_record_vm", "popup_vm", "high_screen_vm", "battery_vm", "last_block_vm", "prompt_vm", "packetview_vm", "macros_vm", "pictures_vm", "ring3_examples_vm", "dictionary_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
 BY_HAND = {"vbox_vm", "arch_beside_vm", "raid_mode_vm", "update_vm"}      # VirtualBox, an Arch image, a kernel of its own, the key
 # Files in tools/tests that are no tests: used by tests, or tools. (test_*.py are unit tests: no virtual machine)
-HELPERS = {"apiworker_fake_api", "exfat_reference", "hfs_reference",                      # used by test_*.py
+HELPERS = {"attic", "apiworker_fake_api", "exfat_reference", "hfs_reference",                      # used by test_*.py
            "ext_partitions", "ext_reference",                                              # used by make_ext_images.sh
            "power_cut", "slot_rec", "ssh_bad_server", "ssh_guest", "usb_fault_stick", "usb_pad", "vbox_mouse",  # by tests
            "slot_rec_vectors", "worker_jobs"}                                              # tools: cases, jobs
@@ -76,7 +77,7 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
                       ["wakes", "family", "texts", "orphans"],
                       ["longwait", "longbreak", "order"], ["dead", "seth", "popjob", "servant", "gone", "dyingap"],
                       ["uncaught", "uncaughtbad", "uncaughtdoc", "uncaughtlock", "diskerr", "onebit"],
-                      ["openfile", "locks", "services"], ["trial", "soundes", "soundhda", "soundvio"],
+                      ["ownspawn", "ownjob", "owntext"], ["openfile", "locks", "services"], ["trial", "soundes", "soundhda", "soundvio"],
                       ["spawn", "spawncpu", "nospawn", "notext", "shortmem", "negative", "stkgrow", "heapend", "crashplace", "lasttext", "newfilter"]], set(), 1)}
 
 

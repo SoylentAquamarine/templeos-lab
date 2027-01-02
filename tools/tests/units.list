@@ -2,11 +2,13 @@ test_apiworker
 test_calicos_mcp
 test_capture
 test_codegen
+test_dictionary
 test_diskcheck
 test_diskmgr
 test_efiapi
 test_efi_layout
 test_efi_wide
+test_examples_links
 test_exfat
 test_fat_images
 test_fleet
@@ -31,6 +33,7 @@ test_root_files
 test_slot_rec
 test_smoke
 test_splash
+test_stream_faults
 test_udf
 test_units
 test_update_notes
