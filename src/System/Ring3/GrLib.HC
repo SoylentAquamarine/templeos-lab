@@ -380,6 +380,8 @@ U0 R3GrInit()
   gr.to_8_colors=MAlloc(256*sizeof(I64));
   gr.win_z_buf=CAlloc(TEXT_ROWS*TEXT_COLS*sizeof(U16));
   gr.text_base=CAlloc(TEXT_ROWS*TEXT_COLS*sizeof(U32));
+  gr.tall_font=CAlloc(R3_FONT_SIZE);	//GrPutCharTall
+  R3Sys(R3S_WIN,R3W_FONT,gr.tall_font);
   GrBrushesInit;
   gr.dc=R3_DC;
   MemCpy(gr.dc,DCNew(GR_WIDTH,GR_HEIGHT),sizeof(CDC));

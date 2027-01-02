@@ -60,16 +60,26 @@ A test keeps the list complete: `tools/tests/ring3_examples_vm.py`.
 
 ## Parts of the system that look like programs
 
-Files, the editor, Settings, the Task manager, the Packet viewer, the reports, the Start menu, the taskbar, the cat, AutoComplete, the
+Files, the editor, Settings, the Task manager, the reports, the Start menu, the taskbar, the cat, AutoComplete, the
 install and update programs, and the SSH server. They share memory with the system and call it directly. Some read files or network
 data from strangers, so a mistake in them counts most:
 
 1. The SSH server and the network code read what comes from outside
 2. The document reader and the unpacker read every file that is opened
-3. The Packet viewer reads packets of others
+
+The Packet viewer, which reads packets of others, runs in ring 3 since 2 January 2027
+([how](../PROTECTION.md#the-packet-viewer-behind-walls)).
 
 Each needs a decision: a part of the system that stays, or a program that moves. A program that moves needs calls for what it shows
-(lists of tasks, settings, packets), only to read, and only after a yes.
+(lists of tasks, settings), only to read, and only after a yes.
+
+The Task manager (`Ring3/TaskMgr.HC`) and the reports (`Settings/Reports.HC`) stay in ring 0, looked at on 2 January 2027:
+
+- They open no file and read nothing that comes from outside. What they show is the system's own lists, and a person can only choose a line
+- The Task manager can end any task. As a program it would need calls that list every task and end one. Then there would be a way from ring 3
+  to end other programs, which doesn't exist today, for a window with few lines of code
+- The reports are mostly `CPURep`, `DrvRep`, `MemRep` and `UsbRep`, which go through the system's memory, folded away under Details. A
+  program in ring 3 has no document of its own, so the folding would be lost
 
 SQLite (`Sql()`) is loaded into the system's own task, so it runs in ring 0 for everyone who uses it. It has to be loaded into each program
 instead, or answer requests from a task of its own.

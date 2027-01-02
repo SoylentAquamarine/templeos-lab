@@ -874,10 +874,10 @@ lex_float_start:
 	if (Lex(cc)!=TK_IDENT)	//skip '#'
 	  goto lex_end;
 	if (!StrCmp(cc->cur_str,"needs")) {//#needs network "why": what a program asks to be allowed
-	  if (Lex(cc)!=TK_IDENT || LstMatch(cc->cur_str,"network\0read\0parts\0",LMF_EXACT)<0)
+	  if (Lex(cc)!=TK_IDENT || LstMatch(cc->cur_str,"network\0read\0parts\0packets\0",LMF_EXACT)<0)
 	    LexExcept(cc,"There is no such thing to need: ");
 	  fbuf=StrNew(cc->cur_str);
-	  if (StrCmp(fbuf,"network")) {//#needs read "~/Music" "why", #needs parts "Levels" "why"
+	  if (StrCmp(fbuf,"network") && StrCmp(fbuf,"packets")) {//#needs read "~/Music" "why", #needs parts "Levels" "why"
 	    if (Lex(cc)!=TK_STR) {
 	      Free(fbuf);
 	      LexExcept(cc,"#needs read and #needs parts want a folder in quotes at ");

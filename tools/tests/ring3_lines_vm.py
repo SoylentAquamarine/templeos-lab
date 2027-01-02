@@ -104,10 +104,10 @@ U0 Pk(U8 *name)
 U0 PkRound()
 {//What was packed comes back as it was: at every length where a code gets one bit longer
   I64 i,k,n,bad=0;
-  U8 *a=MAlloc(70001),*b;
+  U8 *a=MAlloc(71000),*b;	//The last length is 70462. With 70001 bytes the end was somebody else's memory
   CArcCompress *arc;
   for (k=0;k<4;k++) {
-    for (i=0;i<70000;i++)
+    for (i=0;i<71000;i++)
       switch (k) {
 	case 0: a[i]=RandU16&1; break;
 	case 1: a[i]='a'+RandU16%20; break;

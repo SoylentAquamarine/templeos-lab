@@ -466,6 +466,7 @@ U8 *R3IoBuf(CR3Win *w,I64 size)
 #include "::/System/Ring3/Picked"
 extern I64 R3App(U8 *src,Bool shell=FALSE,U8 *lines=NULL,U8 *open=NULL,Bool song=FALSE,Bool *_ran=NULL);
 #include "::/System/Ring3/Song"
+#include "::/System/Ring3/Capture"
 
 I64 R3TreeSize(CDirEntry *de)
 {
@@ -608,7 +609,7 @@ Bool R3ShellAsk(U8 *what,U8 *st,U8 *to,Bool over=FALSE)
   CDoc *doc;
   I64 res,t0;
   Bool again;
-  if (Fs!=sys_focus_task) return FALSE;	//Nobody there to ask
+  if (Unattended("a change to files") || Fs!=sys_focus_task) return FALSE;	//Nobody there to ask
   do {
     doc=DocNew;
     doc->flags|=DOCF_ESC_CANCELS;
@@ -1074,6 +1075,7 @@ U0 R3Str(CR3Proc *p,I64 user,U8 *st,I64 size)
 Bool R3Help(CR3Proc *p,I64 user)
 {//Help on This Program, in its window's menu. Only pages that came with the system: pages can run code
   U8 st[STR_LEN];
+  if (Unattended("a page to read")) return FALSE;
   if (!user) {
     ProgHelp;
     return TRUE;
@@ -1081,7 +1083,7 @@ Bool R3Help(CR3Proc *p,I64 user)
   R3Str(p,user,st,STR_LEN);
   if (StrFind("..",st) || StrLen(st)<4 || !R3PathOk(st+3) ||	//Its name gets into a line that runs in ring 0: no quotes
 	 StrCmp(st+StrLen(st)-3,".DD") ||
-	StrNICmp(st+1,":/Games/",8) && StrNICmp(st+1,":/Programs/",11))
+	StrNICmp(st+1,":/Games/",8) && StrNICmp(st+1,":/Programs/",11) && StrNICmp(st+1,":/System/Help/",14))
     return FALSE;
   ProgHelp(st);
   return TRUE;
@@ -1099,7 +1101,10 @@ U8 *R3AskNum2(U8 *header,CTask *mem_task)
 
 U8 *R3AskNum(U8 *header)
 {//As PopUpGetStr, but Enter ends it, as it does where the system asks for a number
-  U8 *st=MStrPrint("WinTallNew;WinTitle(\"Question\");R3AskNum2(0x%X,0x%X);",header,Fs),*res=PopUp(st,Fs);
+  U8 *st,*res;
+  if (Unattended("a number to type")) return NULL;
+  st=MStrPrint("WinTallNew;WinTitle(\"Question\");R3AskNum2(0x%X,0x%X);",header,Fs);
+  res=PopUp(st,Fs);
   Free(st);
   return res;
 }
@@ -1189,6 +1194,7 @@ Bool R3HelpLine(U8 *line)
   if (man) s="Man";
   else s="Help";
   if (ShellName(Fs,s)) return FALSE;	//The person made one
+  if (Unattended("a page to read")) return TRUE;
   if (!man) Help;
   else if (ShellName(Fs,name,&own) && own) "%s was made in this window.\n",name;
   else if (!HashFind(name,Fs->hash_table,HTT_DEFINE_STR|HTT_GLBL_VAR|HTT_FUN|HTT_CLASS) || !Man(name))
@@ -1421,6 +1427,8 @@ I64 R3HostSys(CR3Proc *p,I64 *f)
       return R3Picked(p,f[3],f[2],f[1]);
     case R3S_SONG:
       return R3Song(p,f[3],f[2]);
+    case R3S_CAPTURE:
+      return R3Capture(p,f[3],f[2],f[1]);
     case R3S_FILE:
       return R3File(p,f[3],f[2],f[1]);
     case R3S_REG:
@@ -1510,7 +1518,8 @@ I64 R3HostSys(CR3Proc *p,I64 *f)
 	  return res;
 	case R3W_ASK:
 	  if (!R3UserOk(p,f[2],R3_ASK_MAX,TRUE)) return R3_EFAULT;
-	  title=GetStr(,,f[1]&(GSF_WITH_NEW_LINE|GSF_SHIFT_ESC_EXIT));
+	  title=NULL;
+	  if (!Unattended("text to type")) title=GetStr(,,f[1]&(GSF_WITH_NEW_LINE|GSF_SHIFT_ESC_EXIT));
 	  if (!title) title=StrNew("");
 	  if (StrLen(title)>=R3_ASK_MAX) title[R3_ASK_MAX-1]=0;
 	  R3Arm(p);
@@ -1522,6 +1531,10 @@ I64 R3HostSys(CR3Proc *p,I64 *f)
 	case R3W_THEME:
 	  if (!R3UserOk(p,f[2],TH_NUM*sizeof(U32),TRUE)) return R3_EFAULT;
 	  MemCpy(f[2],th_rgb,TH_NUM*sizeof(U32));
+	  return 0;
+	case R3W_FONT:
+	  if (!R3UserOk(p,f[2],R3_FONT_SIZE,TRUE)) return R3_EFAULT;
+	  MemCpy(f[2],gr.tall_font,R3_FONT_SIZE);
 	  return 0;
 	case R3W_ONCE:
 	  if (!(title=R3Clean(p,f[2],f[1]))) return R3_EFAULT;
@@ -1672,6 +1685,7 @@ public I64 R3App(U8 *src,Bool shell=FALSE,U8 *lines=NULL,U8 *open=NULL,Bool song
       }
       if (w->sound) Snd;
       R3NetEnd(Fs);
+      R3CaptureEnd;
     } catch
       R3Caught(TRUE);
     Fs->draw_it=old_draw;

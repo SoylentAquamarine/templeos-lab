@@ -4,6 +4,7 @@ public Bool View()
 {//Go live for user interaction until <ESC> or <SHIFT-ESC>.
   I64 ch,sc=0;
   CDoc *doc;
+  if (Unattended("a page to read")) return TRUE;
   do ch=DocGetKey(&sc);
   while (ch!=CH_ESC && ch!=CH_SHIFT_ESC);
 //A chosen button sends CH_ESC too, but without a key's code.
@@ -17,7 +18,9 @@ public Bool ViewOnly()
 //into it. Moving, copying, finding, links and folded parts work.
   I64 ch,sc=0,k;
   CDoc *doc;
-  Bool old=DocCursor;	//Nothing to type, so no blinking cursor
+  Bool old;
+  if (Unattended("a page to read")) return TRUE;
+  old=DocCursor;	//Nothing to type, so no blinking cursor
   DocTop;
   while (TRUE) {
     ch=GetKey(&sc);

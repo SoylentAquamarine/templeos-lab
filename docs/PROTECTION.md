@@ -158,7 +158,8 @@ Order:
 
 ### The packet viewer behind walls
 
-Design, 2 January 2027. **Nothing of it is built yet.** Change what you like.
+Built on 2 January 2027 as designed here. Change what you like. The code is `Ring3/Capture.HC` (the question and the calls), `Network/PktView.HC`
+(the viewer), the test `tools/tests/packetview_vm.py`.
 
 **Why this one:** it takes apart what strangers send over the network, and does it with full rights today. Behind walls, a mistake in it would cost only its own window.
 
@@ -182,7 +183,7 @@ Design, 2 January 2027. **Nothing of it is built yet.** Change what you like.
 - The system copies each frame into the program's memory. It checks the frame's length and the program's address first. A program never sees the system's own list
 - One capture at a time in the whole computer, as now. It stops when the program ends, however it ends, and the system clears its list
 
-**Who may ask:** to begin with, only programs that came with CalicOS. And never a program that also asks for the network or takes in sources from elsewhere: it could send away what it saw.
+**Who may ask:** to begin with, only programs that came with CalicOS: the program and every source it includes lie in `C:/System`, where no program in ring 3 can write. And never a program that also asks for the network or takes in sources from elsewhere: it could send away what it saw.
 
 **To decide:** may a person's own programs ask for this too, later?
 

@@ -1,0 +1,9 @@
+{
+ "title": "What test_help misses",
+ "model": "sonnet",
+ "write": true,
+ "tests": [
+  "tools.tests.test_help"
+ ],
+ "prompt": "tools/tests/test_help.py says what it cannot see. Take ten help pages in src/System/Help with examples of function calls and check the arguments of each example against the function's definition. Correct wrong examples in the pages."
+}

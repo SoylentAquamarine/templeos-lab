@@ -520,7 +520,7 @@ I64 R3PickAsk(CR3Proc *p,I64 what,I64 num,U8 *name)
   CR3Pick *k=NULL;
   CR3Ask *a;
   U8 *dir=NULL;
-  if (w->ask || Fs!=sys_focus_task) return R3_EACCES;	//One at a time, and only from the window in front
+  if (Unattended("a file or folder to pick") || w->ask || Fs!=sys_focus_task) return R3_EACCES;	//One at a time, and only from the window in front
   if (num && !(k=R3PickNum(w,num))) return R3_EBADF;
   if (what==R3K_ASK_AROUND && (!k || k->dir)) return R3_EBADF;
   if ((what==R3K_ASK_SAVE || what==R3K_ASK_NEW) && !R3LeafOk(name)) return R3_EFAULT;
@@ -850,7 +850,7 @@ I64 R3Picked(CR3Proc *p,I64 what,I64 num,I64 user)
 	}
 	break;
       case R3K_SHOW:
-	if (k->new && !k->shown && Fs==sys_focus_task) {
+	if (k->new && !k->shown && Fs==sys_focus_task && !Unattended("a folder to look at")) {
 	  k->shown=TRUE;
 	  look=WinNewLook;
 	  User("WinBorder(ON);WinTitle(\"Files\");%sDocClear;Explorer(\"%Q\");Exit;\n",look,k->path);

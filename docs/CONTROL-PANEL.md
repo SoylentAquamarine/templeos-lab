@@ -77,11 +77,10 @@ A first version exists. To add: Programs and Games filled from their folders, Do
 
 | Group | In it |
 |---|---|
-| Accessories | Terminal, Files, Time clock, Budget, Eyes |
-| Games, an entry of its own below Programs | Every game by its proper name, Solitaire and Minesweeper first. In smaller groups if the list doesn't fit the screen |
-| Music | Music player, Calico Music |
-| Design | Logic designer, Bridge builder, Ship builder, 3D model maker |
-| Learning | Vocabulary quiz, Welcome guide, and the pieces in the games folder that are demonstrations and not games |
+| Accessories | Command Prompt, Files, Search, Eyes |
+| Games, an entry of its own below Programs | Solitaire and Minesweeper, and every new game of ours |
+| Demos, an entry of its own below Games | Everything Terry made, by its proper name, in Games, Programs and Examples (Steve, 2 January 2027). In smaller groups if a list doesn't fit the screen |
+| Music player, Welcome guide | No groups: there is only one of each now |
 
 The menu is made of links in folders, one folder for each group, as in Windows 95: a program that is installed adds its link, one that is removed takes it away, and a person can rearrange their own. What a link is comes with the desktop design; Steve wants to talk about that first.
 

@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""ssh to the boxed machine "qemu": through the socket in the folder that holds the key made for it."""
+import os
+import shlex
+import sys
+from pathlib import Path
+
+args = sys.argv[1:]
+folder = Path(args[args.index("-i") + 1]).parent
+relay = Path(__file__).resolve().parent / "sockets.py"
+# ssh puts "exec" in front of this: it must be one program
+proxy = shlex.join(["/usr/bin/python3", "-I", str(relay), "connect", str(folder / "ssh.sock")]).replace("%", "%%")
+os.execv("/usr/bin/ssh", ["ssh", "-o", f"ProxyCommand={proxy}", *args])

@@ -2176,7 +2176,7 @@ def late(image):
     vm, name = VM(image, "late", LATE), "System/StartUp/LogFiles.HC"
     text = vm.read(name)
     for old, new in ((b"Let the start go first\n", b"Let2BlkDev(':')->flags|=BDF_READ_ONLY;\n"),
-                     (b"  LwStartSay;\n  LwCrashOld;\n", b"  la_was=lw_off;\n  Let2BlkDev(':')->flags&=~BDF_READ_ONLY;\n"
+                     (b"    LwStartSay;\n    LwCrashOld;\n", b"  la_was=lw_off;\n  Let2BlkDev(':')->flags&=~BDF_READ_ONLY;\n"
                       b"  Spawn(&LaSay,NULL,\"LaSay\");\n")):
         assert text.count(old) == 1, old
         text = text.replace(old, old + new if old.startswith(b"Let") else new + old)

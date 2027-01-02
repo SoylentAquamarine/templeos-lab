@@ -1,0 +1,8 @@
+{
+  "machines": {
+    "hp":      {"kind": "hp",      "ssh": "templeos",  "address": "192.0.2.10"},
+    "macbook": {"kind": "macbook", "ssh": "templemac", "address": "192.0.2.11"},
+    "qemu":    {"kind": "qemu",    "image": "/path/to/calicos.raw"}
+  },
+  "worktrees": ["/path/to/CalicOS"]
+}

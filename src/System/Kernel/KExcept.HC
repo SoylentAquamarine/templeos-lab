@@ -63,6 +63,58 @@ U0 PutExcept(Bool catch_it=TRUE)
   Fs->catch_except=catch_it;
 }
 
+/*Nobody caught an exception. These names say that there is no memory, or that a file, a disk or a text is bad:
+somebody looked first and then gave up, so the system itself is sound, and only the task ends. All others stop
+everything, also names that aren't here: memory or code may be damaged. The rule is in docs/LOGGING.md.*/
+I64 except_ends[16]={'OutMem','Compress','BlkDev','Drv','File','NvIO','NvRange','SqIO','FUF','Scan','ScanFlag',
+	'Compiler','UndefExt','BinModul',0,0};
+
+//Tasks that are a part of the system, and what is missing without them. For the log and for DiskWatch.HC
+U8 *except_parts="Net\0the network\0SSH\0SSH logins to this computer\0NetBoot\0the network's start\0"
+	"USB\0plugging in USB devices\0DiskWatch\0warnings about disks\0Log\0the log's files\0"
+	"BootLog\0the start log\0Watchdog\0the watchdog of the start\0Update\0the trial of a new system\0"
+	"Test worker\0the test worker\0Power\0the power button and the dark screen\0ShutDown\0the shutdown\0"
+	"AutoComplete\0the word list (AutoComplete)\0Battery\0the battery display\0HDA feeder\0sound\0"
+	"ES1370 feeder\0sound\0virtio sound feeder\0sound\0virtio input\0mouse and keyboard (virtio)\0";
+U8 *except_ended_part=NULL;	//The last part that ended this way. DiskWatch.HC says it in a window, once
+
+U8 *ExceptPart(U8 *name)
+{
+  U8 *s=except_parts,*what;
+  while (*s) {
+    what=s+StrLen(s)+1;
+    if (!StrCmp(s,name)) return what;
+    s=what+StrLen(what)+1;
+  }
+  return NULL;
+}
+
+Bool ExceptDocOwn(CDoc *doc)
+{//Is it our own text that we hold? It goes with us, and nobody waits for it
+  return doc && doc->doc_signature==DOC_SIGNATURE_VAL && Bt(&doc->locked_flags,DOClf_LOCKED) &&
+	doc->owning_task==Fs && doc->mem_task==Fs && Bt(&doc->flags,DOCf_BREAK_UNLOCKED);
+}
+
+//See TaskEnd
+I64 usb_lock=0,usb_lock_n=0,usb_lock_kill=0;	//kill: its task is to be ended. When that can't wait any longer, in jiffies
+CTask *usb_lock_task=NULL; //UsbLock nests: the hot-plug task holds it while a disk it mounts reads
+
+Bool ExceptEndsTask(I64 ch)
+{//TRUE: only this task ends. Not one that the system can't do without, not with interrupts off, and not one that
+//holds what nobody would give back after its end, or others would wait for ever without a word. Drives and disks are given back.
+//Who holds something like that, such as another task's text, holds Ctrl-Alt-C back: BreakLock.
+  I64 i;
+  if (!Bt(&sys_run_level,RLf_ADAM_SERVER) || Fs==adam_task || Fs==sys_winmgr_task || Fs==Gs->seth_task ||
+	Fs==Gs->idle_task || !(GetRFlags&RFLAGG_NORMAL) || usb_lock_task==Fs)
+    return FALSE;
+  if (Bt(&Fs->task_flags,TASKf_BREAK_LOCKED) &&
+	(Bt(&Fs->task_flags,TASKf_DOC_OTHER) || !ExceptDocOwn(Fs->put_doc) && !ExceptDocOwn(Fs->display_doc)))
+    return FALSE;
+  for (i=0;except_ends[i];i++)
+    if (except_ends[i]==ch) return TRUE;
+  return FALSE;
+}
+
 #exe {Option(OPTf_NO_REG_VAR,ON);};
 
 class CTryStk
@@ -112,6 +164,7 @@ U0 throw(I64 ch=0,Bool no_log=FALSE)
   CExcept *tmpt=Fs->last_except;
   Bool was_raw;
   I64 i;
+  U8 *part;
   //In memory: the option above doesn't keep the compiler from using registers, and a catch comes
   //back with others in them
   I64 noreg old_ch=Fs->except_ch,noreg old_catch=Fs->catch_except,noreg my_ch=ch;
@@ -155,13 +208,19 @@ U0 throw(I64 ch=0,Bool no_log=FALSE)
     Free(tmpt);
 th_next:
   }
-  if (my_ch=='OutMem' && Bt(&sys_run_level,RLf_ADAM_SERVER) && Fs!=adam_task &&
-	Fs!=sys_winmgr_task && Fs!=Gs->seth_task && Fs!=Gs->idle_task &&
-	GetRFlags&RFLAGG_NORMAL) {
-    //A program or background task found no memory. It ends, the machine goes on: this used to stop
-    //everything. Its own memory is free again then. Those above can't be done without.
-    out_mem_ended++;	//Noted without asking for memory. See out_mem_last
-    MemCpy(out_mem_last,Fs->task_name,TASK_NAME_LEN);
+  if (ExceptEndsTask(my_ch)) {
+    if (my_ch=='OutMem') {
+      out_mem_ended++;	//Noted without asking for memory. See out_mem_last
+      MemCpy(out_mem_last,Fs->task_name,TASK_NAME_LEN);
+    }
+    //LogPut asks for no memory either. Lines of this part are in Crashes.log too
+    if (part=ExceptPart(Fs->task_name)) {
+      LogPut(LP_CRASH,LL_ERROR,"A part of the system has ended: %s (task %s). Nobody caught the exception %c, from %p %p %p",
+	    part,Fs->task_name,my_ch,Fs->except_callers[0],Fs->except_callers[1],Fs->except_callers[2]);
+      except_ended_part=part;
+    } else
+      LogPut(LP_CRASH,LL_ERROR,"The task %s ended: nobody caught the exception %c, from %p %p %p. The system goes on",
+	    Fs->task_name,my_ch,Fs->except_callers[0],Fs->except_callers[1],Fs->except_callers[2]);
     DrvsRelease();
     BlkDevsRelease();
     Exit;
@@ -191,7 +250,9 @@ U0 Break()
 Bool BreakLock(CTask *task=NULL)
 {//Disables <CTRL-ALT-c>.
   if (!task) task=Fs;
-  return !LBts(&task->task_flags,TASKf_BREAK_LOCKED);
+  if (LBts(&task->task_flags,TASKf_BREAK_LOCKED)) return FALSE;
+  LBtr(&task->task_flags,TASKf_DOC_OTHER);	//Left from the last time. DocLock sets it after this
+  return TRUE;
 }
 
 U0 BreakLate()

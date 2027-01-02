@@ -18,6 +18,23 @@ U64i LdrRangeType(U64i t)
   return 2; //Runtime services, and any type we don't know
 }
 
+U64i LdrMapJoin(CLdrE820 *r,U64i n)
+{//Join neighbours of the same type in a sorted list. Returns how many are left.
+  CLdrE820 *a;
+  U64i i,j=0;
+  for (i=0;i<n;i++) {
+    a=&r[i];
+    if (j && r[j-1].type==a->type && r[j-1].base+r[j-1].len==a->base)
+      r[j-1].len+=a->len;
+    else {
+      if (i!=j)
+        LdrCopy(&r[j],a,sizeof(CLdrE820));
+      j++;
+    }
+  }
+  return j;
+}
+
 U64i LdrMapBuild(U8 *map,U64i size,U64i stride,U8 *k)
 {//Fill in the kernel's E820 and E801 tables. Returns the end of physical
  //memory. Also sets l->ranges, low_top, map_lost and map_cut.
@@ -34,9 +51,13 @@ U64i LdrMapBuild(U8 *map,U64i size,U64i stride,U8 *k)
   }
 
   // Take the ranges in, sorted by address. Device registers aren't memory.
+  // No room: join what is there, and go on. A laptop's firmware gave 299 pieces
+  // that are a few ranges; the last 43, with all memory above 4 GB, were lost.
   for (i=0;i+stride<=size;i+=stride) {
     m=map+i;
     if (m->Type!=EFI_MMIO && m->Type!=EFI_MMIO_PORTS) {
+      if (n==LDR_RANGES)
+        n=LdrMapJoin(r,n);
       if (n<LDR_RANGES) {
         for (j=n;j && r[j-1].base>m->PhysicalStart;j--)
           LdrCopy(&r[j],&r[j-1],sizeof(CLdrE820));
@@ -50,19 +71,7 @@ U64i LdrMapBuild(U8 *map,U64i size,U64i stride,U8 *k)
     }
   }
 
-  // Join neighbours of the same type.
-  j=0;
-  for (i=0;i<n;i++) {
-    a=&r[i];
-    if (j && r[j-1].type==a->type && r[j-1].base+r[j-1].len==a->base)
-      r[j-1].len+=a->len;
-    else {
-      if (i!=j)
-        LdrCopy(&r[j],a,sizeof(CLdrE820));
-      j++;
-    }
-  }
-  n=j;
+  n=LdrMapJoin(r,n);
   l->ranges=n;
 
   // Too many for the kernel's table (Apple has dozens): first join touching

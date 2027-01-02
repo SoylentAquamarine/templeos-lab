@@ -7,6 +7,7 @@ public Bool DocLock(CDoc *doc)
       Yield;
     if (doc->owning_task!=Fs)
       LBEqu(&doc->flags,DOCf_BREAK_UNLOCKED,BreakLock(Fs));
+    if (doc->mem_task!=Fs) LBts(&Fs->task_flags,TASKf_DOC_OTHER);
     doc->owning_task=Fs;
     return TRUE;
   } else

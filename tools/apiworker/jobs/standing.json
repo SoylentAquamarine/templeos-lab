@@ -1,0 +1,20 @@
+[
+ {
+  "id": "read",
+  "files": "src/Programs/[^/]+/[^/]+\\.HC",
+  "title": "Read {file} for faults",
+  "model": "haiku",
+  "write": false,
+  "prompt": "Read {file} (Calico C; docs/CALICO-C.md explains the language) and what it calls, for real faults: wrong bounds, trusted input, something never freed or closed, a wrong result. Check each find a second time. Give at most the two surest, with line and the input that shows it, or say there is none. Change nothing.",
+  "usd": 0.2
+ },
+ {
+  "id": "tool",
+  "files": "tools/[a-z_0-9]+\\.py",
+  "title": "Read {file} for faults",
+  "model": "haiku",
+  "write": false,
+  "prompt": "Read {file} for real faults. Check each find a second time, by running the code where that is safe. Give at most the two surest, with line and input, or say there is none. Change nothing.",
+  "usd": 0.2
+ }
+]

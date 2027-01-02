@@ -7,7 +7,7 @@ Capture only networks you are allowed to watch. Frames can contain passwords and
 The network must be on to capture. The desktop does that at each start, or type $FG,2$NetUp;$FG$ in a terminal. The viewer sees only what this computer already receives. The card is not put in promiscuous mode.
 
 $FG,5$Using it$FG$
-Start (F5) begins a new capture and empties the list. Stop (F6) ends it and keeps the frames. Clear (F7) empties the list.
+Start (F5) begins a new capture and empties the list. The first time in a window, CalicOS asks whether the viewer may see everything that this computer sends and receives. No is ready. A yes counts until the window closes, and is kept nowhere. After three times No it doesn't ask again until you open a new window. Stop (F6) ends it and keeps the frames. Clear (F7) empties the list.
 
 The top pane lists the frames: number, seconds since the first one, source, destination, protocol, length and a summary. Click one to see it decoded in the middle pane and as bytes in the bottom pane. A blue edge marks the pane that the arrow keys, Page Up, Page Down, Home and End move. Tab changes it. The mouse wheel moves the pane under the pointer. While capturing, the list follows the newest frame as long as it is scrolled to the end.
 
@@ -17,9 +17,11 @@ $FG,5$Filter$FG$
 Click the Filter line (or Ctrl-F), type, and press Enter. Words: a protocol (arp, ip, icmp, tcp, udp or dns), an IPv4 address (optionally after "host") and a port number (optionally after "port"). All of them must match. An empty line shows everything. A wrong filter gives an error and changes nothing. The filter only hides frames from the list: all are kept and saved, and it can be changed at any time.
 
 $FG,5$Files$FG$
-Save (Ctrl-S) writes all frames in the window, also hidden ones, as a classic Ethernet PCAP file that Wireshark and tcpdump read. An existing file needs Enter twice. Open (Ctrl-O) reads such a file (microseconds or nanoseconds, either byte order; not pcapng). A damaged file is read up to the damage. PCAP files don't record whether a frame was sent or received.
+Save (Ctrl-S) writes all frames in the window, also hidden ones, as a classic Ethernet PCAP file that Wireshark and tcpdump read. You choose the folder and name in a window, and it asks before it replaces a file. The system's own folders can't be chosen. Open (Ctrl-O) reads such a file (microseconds or nanoseconds, either byte order; not pcapng). A damaged file is read up to the damage. PCAP files don't record whether a frame was sent or received.
 
 $FG,5$Limits$FG$
 The window keeps the newest 512 frames of up to 2048 bytes. Older ones are dropped and counted. A file shows its first 512 frames, and files over 16 MB are refused. "Missed" counts frames that arrived faster than the window could collect them.
 
 Only one window or terminal can capture at a time. Closing the window stops its capture and wipes the frames.
+
+The viewer runs in ring 3, apart from the system. A frame that is made to do harm can stop only the viewer.

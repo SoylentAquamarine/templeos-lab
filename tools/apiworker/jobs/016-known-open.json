@@ -1,0 +1,7 @@
+{
+ "title": "Which open known problems are already repaired?",
+ "model": "haiku",
+ "write": false,
+ "prompt": "For every entry under Open in docs/KNOWN-PROBLEMS.md: does the entry itself, the source or the test folder show that it is repaired or that a test now covers it? Use git log only if there is one. List in your last answer the three numbers most clearly out of date, with the evidence. Change nothing.",
+ "usd": 0.3
+}

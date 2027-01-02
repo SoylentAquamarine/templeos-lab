@@ -25,6 +25,7 @@ public CTask *PopUpViewPrint(U8 *fmt,...)
 public U8 *PopUpPickFile(U8 *dir=NULL)
 {//Filename chooser.  Uses $LK,"FileMgr",A="MN:FileMgr"$().
   U8 *res,*st,*st2;
+  if (Unattended("the choice of a file")) return NULL;
   if (dir)
     st=MStrPrint("WinTallNew;WinTitle(\"Choose a File: Enter\");Cd(\"%Q\");FileMgr(FM_PICK_FILE,Fs->parent_task);",dir);
   else {
@@ -40,6 +41,7 @@ public U8 *PopUpPickFile(U8 *dir=NULL)
 public U8 *PopUpPickDir(U8 *dir=NULL)
 {//File dir name chooser.  Uses $LK,"FileMgr",A="MN:FileMgr"$().
   U8 *res,*st,*st2;
+  if (Unattended("the choice of a folder")) return NULL;
   if (dir)
     st=MStrPrint("WinTallNew;WinTitle(\"Choose a Folder: Enter\");Cd(\"%Q\");FileMgr(FM_PICK_DIR,Fs->parent_task);",dir);
   else {
@@ -67,8 +69,10 @@ public U8 *FileNameForm(U8 *dft=NULL,I64 dof_flags=0,CTask *mem_task=NULL)
 
 public U8 *PopUpFileName(U8 *dft=NULL,I64 dof_flags=0)
 {//Filename chooser. Uses form, not $LK,"FileMgr",A="MN:FileMgr"$().
-  U8 *st=MStrPrint("WinTallNew;FileNameForm(\"%Q\",0x%X,Fs->parent_task);",
-	dft,dof_flags|DOF_SIZE_MIN),*res=PopUp(st,Fs);
+  U8 *st,*res;
+  if (Unattended("the name of a file")) return NULL;
+  st=MStrPrint("WinTallNew;FileNameForm(\"%Q\",0x%X,Fs->parent_task);",dft,dof_flags|DOF_SIZE_MIN);
+  res=PopUp(st,Fs);
   Free(st);
   return res;
 }
@@ -176,24 +180,32 @@ U8 *PopUpGetStr2(U8 *header,CTask *mem_task)
 
 public U8 *PopUpGetStr(U8 *header=NULL)
 {//Prompt for text str in PopUp win task.
-  U8 *st=MStrPrint("WinTallNew;WinTitle(\"Question\");PopUpGetStr2(0x%X,0x%X);",header,Fs),
-	*res=PopUp(st,Fs);
+  U8 *st,*res;
+  if (Unattended("text to type")) return NULL;
+  st=MStrPrint("WinTallNew;WinTitle(\"Question\");PopUpGetStr2(0x%X,0x%X);",header,Fs);
+  res=PopUp(st,Fs);
   Free(st);
   return res;
 }
 
 public I64 PopUpGetI64(U8 *msg,I64 dft,I64 lo=I64_MIN,I64 hi=I64_MAX)
 {//Prompt for I64 text expression in PopUp win task.
-  U8 *st=MStrPrint("WinTallNew;WinTitle(\"Question\");GetI64(0x%X,0x%X,0x%X,0x%X);",msg,dft,lo,hi);
-  I64 res=PopUp(st,Fs);
+  U8 *st;
+  I64 res;
+  if (Unattended("a number to type")) return dft;
+  st=MStrPrint("WinTallNew;WinTitle(\"Question\");GetI64(0x%X,0x%X,0x%X,0x%X);",msg,dft,lo,hi);
+  res=PopUp(st,Fs);
   Free(st);
   return res;
 }
 
 public F64 PopUpGetF64(U8 *msg,F64 dft,F64 lo=F64_MIN,F64 hi=F64_MAX)
 {//Prompt for F64 text expression in PopUp win task.
-  U8 *st=MStrPrint("WinTallNew;WinTitle(\"Question\");GetF64(0x%X,0x%X(F64),0x%X(F64),0x%X(F64));",msg,dft,lo,hi);
-  F64 res=PopUp(st,Fs)(F64);
+  U8 *st;
+  F64 res;
+  if (Unattended("a number to type")) return dft;
+  st=MStrPrint("WinTallNew;WinTitle(\"Question\");GetF64(0x%X,0x%X(F64),0x%X(F64),0x%X(F64));",msg,dft,lo,hi);
+  res=PopUp(st,Fs)(F64);
   Free(st);
   return res;
 }
@@ -311,6 +323,10 @@ public Bool ProgWalled(U8 *filename)
     res=TRUE;
     goto pw_done;
   }
+  if (!StrICmp(abs,"C:/System/Network/PacketView.HC") || !StrICmp(abs,"C:/System/Network/PacketView.HC.Z")) {
+    res=TRUE;
+    goto pw_done;
+  }
   if (!StrNICmp(abs,"C:/Programs/",12)) {
     if (IsDotZ(abs)) abs[StrLen(abs)-2]=0;
     st=abs+12;
@@ -372,9 +388,11 @@ public I64 PopUpFile(U8 *filename,Bool warn_ext=TRUE,
 	CTask *parent=NULL,CTask **_pu_task=NULL)
 {//$LK,"ExeFile2",A="MN:ExeFile2"$() in $LK,"PopUp",A="MN:PopUp"$ task. Cont as User.
   Bool okay=TRUE;
-  U8 *st,*cmd,*name=FileNameAbs(filename),
-	*name2=ExtDft(name,"HC.Z");
+  U8 *st,*cmd,*name,*name2;
   I64 res=0;
+  if (Unattended("a program in a window of its own")) return 0;	//That stays open until somebody closes it
+  name=FileNameAbs(filename);
+  name2=ExtDft(name,"HC.Z");
   if (warn_ext &&
 	!FilesFindMatch(name2,FILEMASK_JIT) &&
 	!PopUpCancelOk(ST_WARN_ST "Not .HC File\n\n"))

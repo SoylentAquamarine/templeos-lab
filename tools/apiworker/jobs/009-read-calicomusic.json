@@ -1,0 +1,6 @@
+{
+ "title": "Read src/Programs/CalicoMusic for faults",
+ "model": "sonnet",
+ "write": true,
+ "prompt": "Read src/Programs/CalicoMusic for real faults: wrong bounds, a value from a file or the user that is trusted, something allocated or opened and never freed or closed, a wrong result. This is Calico C; look at docs/CALICO-C.md where the language surprises you. Change no source. For every find write into docs/finds/calicomusic.md: file and line, what goes wrong, the input that shows it, and how sure you are. Check each find a second time before you write it. No find is a good answer."
+}

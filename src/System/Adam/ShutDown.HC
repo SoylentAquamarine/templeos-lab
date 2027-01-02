@@ -607,6 +607,7 @@ I64 SdCompare(CTask *t,I64 num,I64 gen)
     sd_chk_doc=TRUE;	//Before the lock is taken: nobody ends this task with a text's lock
     if (!LBts(&doc->locked_flags,DOClf_LOCKED)) {	//What DocLock does, without its wait
       LBEqu(&doc->flags,DOCf_BREAK_UNLOCKED,BreakLock(Fs));
+      if (doc->mem_task!=Fs) LBts(&Fs->task_flags,TASKf_DOC_OTHER);
       doc->owning_task=Fs;
       doc_mine=TRUE;
       buf=DocSave(doc,&size);

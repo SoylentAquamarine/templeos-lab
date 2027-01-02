@@ -1,0 +1,10 @@
+{
+ "title": "Known problems that no test covers",
+ "model": "haiku",
+ "write": true,
+ "tests": [
+  "tools.tests.test_records"
+ ],
+ "prompt": "For every open entry in docs/KNOWN-PROBLEMS.md, search tools/tests for a test that would notice it. Write docs/finds/known-without-test.md: one line for each uncovered problem with how it could be tested (QEMU, a host test, or only on real hardware). Change nothing else.",
+ "usd": 0.3
+}

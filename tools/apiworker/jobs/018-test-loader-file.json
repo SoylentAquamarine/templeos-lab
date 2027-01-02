@@ -1,0 +1,9 @@
+{
+ "title": "More logic tests for tools/loader_file.py",
+ "model": "sonnet",
+ "write": true,
+ "tests": [
+  "tools.tests.test_loader_file"
+ ],
+ "prompt": "Read tools/loader_file.py and tools/tests/test_loader_file.py. Add tests for the cases that aren't tested, above all broken input. Where a test shows a fault, say so and leave the program as it is."
+}

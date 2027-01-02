@@ -4,7 +4,7 @@ What people who use CalicOS notice, newest on top. How it is written: [docs/VERS
 
 ## Coming next
 
-Not a version yet. Our two computers run **build 12 of 0.1.4** since 2 January 2027. It becomes 0.1.5 when it has passed every test, on the hardware and in VirtualBox too. "In QEMU" below means: tried only in a virtual machine so far.
+Not a version yet. Our two computers run **build 14 of 0.1.4** since 2 January 2027. It becomes 0.1.5 when it has passed every test, on the hardware and in VirtualBox too. "In QEMU" below means: tried only in a virtual machine so far.
 
 **New since 0.1.4**
 - When the settings file is damaged, CalicOS says so in a window, starts with the usual settings and keeps up to three old files. In QEMU
@@ -20,6 +20,9 @@ Not a version yet. Our two computers run **build 12 of 0.1.4** since 2 January 2
 - Your own programs run behind walls too, and may ask to read a folder outside their own. The answer counts for that one folder, until the program ends. In QEMU
 - What you type in the terminal runs behind walls (ring 3): a mistake ends only its line. Before something is changed or deleted, a window asks. Work on the system itself goes in Start > System > Terminal with full rights, which is yellow and asks first. In QEMU, comes with build 10
 - CalicOS starts from a disk on an old IDE controller, and finds disks when an Intel computer runs its controller in RAID mode. In QEMU, comes with build 10
+- A background task that meets a disk error or a damaged file and doesn't deal with it no longer stops the computer. Only that task ends, the log says so, and a window tells you if it was a part of the system. In QEMU, comes with build 14
+- The window that shows the network's traffic runs behind walls (ring 3) and asks before it shows anything. In QEMU, comes with build 14
+- A test job never opens a question on the screen: every question gets No, and the job's output says how many there were. In QEMU, comes with build 14
 
 - The help was checked from beginning to end: about 45 pages corrected, and new ones about the desktop, programs and developing
 - The licence notices come with the system, in `C:/System`

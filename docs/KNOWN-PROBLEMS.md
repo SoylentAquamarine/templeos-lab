@@ -149,11 +149,6 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - *Not concerned, since build 13:* saving a document, copying, renaming, moving and deleting. They are done to the end or taken back
 - *Cause:* the system keeps no list of open files, so nobody closes them. See [SHUTDOWN.md](SHUTDOWN.md)
 
-**119. A background task without a `try` that reads a damaged packed file stops the computer.** Medium, rare. Since build 12.
-- *Seen:* 1 January, with a task written for this test. Build 11 went on, but with only part of the text
-- *Cause:* reading a damaged packed file is an exception now. In a task that doesn't catch it, the debugger comes up
-- *In the system:* no task is known that reads a packed file without a `try`. Not every one was followed to its end
-
 **118. If `C:/StartOS.HC.Z` is damaged, neither of the two systems starts.** High, but rare. All builds.
 - *Seen:* 1 January, in QEMU, with the file damaged on purpose. The screen names it since build 12
 - *Cause:* both systems use the same file in the root of C. An update never changes it: the updater refuses such a version, so an update can't cause this
@@ -217,6 +212,22 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **80. The start-up text says 0.1.0.** Low.
 - One line behind the start-up picture. Its file is shared by both systems of a computer, so an update can't change it yet
 
+**125. On some computers all memory above 4 GB stays unused.** High.
+- *Seen:* 2 January, HP 17 laptop, its first start: 1.7 of 7.6 GB in use. Its firmware describes the memory in 299 small pieces, and our loader had room for 256. The large piece came last
+- *Repaired for build 15:* the pieces are joined while they are read. 2 January, 04:58, on the laptop: 17 ranges, 7880 MB in use. All loader tests passed, and the new one fails with the old loader (43 pieces lost, as on the laptop)
+- *Open:* computers that have CalicOS already get the new loader only by a new installation or by hand; the updater doesn't replace it
+
+**126. Beside Linux, one of the two systems starts with the wrong time.** Medium.
+- *Seen:* 2 January, HP 17 laptop. CalicOS keeps local time in the computer's clock, Linux keeps UTC. Each corrects itself from the network after its start
+- *Until repaired:* `timedatectl set-local-rtc 1` in the Linux. Being worked on: a setting in CalicOS
+
+**127. The file check names 82 problems on a partition that install_beside_linux.py made.** Low.
+- *Seen:* 2 January, HP 17 laptop. Each folder's entry for itself holds 0 instead of its place. mtools wrote it so. Files aren't affected
+- *Being worked on*
+
+**128. CalicOS shows only one of the HP 17 laptop's two disks.** Medium.
+- *Seen:* 2 January. Both hang on the same controller in RAID mode. The one with CalicOS is there, the small one with Linux isn't. Cause unknown, being worked on
+
 ### Seen once
 
 **26. Attack round 30 stopped answering.** 31 December, 15:01, in QEMU, on the build just before build 5 (8e05aad, read from the time of the file).
@@ -251,9 +262,8 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 
 | No. | What | Known since |
 |---|---|---|
-| 34 | VirtualBox: no version from 0.1.0 on. Its devices were last tried on 27 December | 31 Dec |
 | 35 | On both computers with today's version: mouse and keyboard by hand on the HP, sound, games, three restarts in a row, the storage test | 31 Dec |
-| 36 | Whether sound plays on either computer, in any version | 28 Dec |
+| 36 | Whether sound plays on the HP. On the MacBook it does (Steve, 1 January) | 28 Dec |
 | 37 | A program in ring 3 with more than 256 MB, on a real computer | 31 Dec |
 | 38 | The start-up loader that knows the folder `Boot`, on a real computer. In QEMU its 32 cases pass | 31 Dec |
 | 39 | The battery icon on the MacBook, and a card in its card reader | 30 Dec |
@@ -330,7 +340,9 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 115 | Eight more in the same places: a key or Ctrl-Alt-C slept through, a pop-up that stopped the system when its parent had a job waiting, a program that waited for ever for one that had ended, a child left without its parent, text and keys lost at an input filter that was ending, and a crash record not found when the firmware's list of memory had changed a little | 1 Jan, Codex, reading; shown by tests on build 11 | 18bc7b69, for build 12 | `kern_vm.py`, parts `longwait`, `longbreak`, `popjob`, `servant`, `orphans`, `lasttext`, `newfilter`, `crashplace` |
 | 116 | A good IDE or USB disk was given up after one odd value of the clock. A stick that never confirms that it has stored something could not be written at all | 1 Jan, a review of the disk waits | cb5c1306, for build 12. No real stick tried yet | `storage_vm.py`, parts `flush`, `flush2`, `ide`, `usb`; `disk_error_vm.py`; `shutdown_vm.py` |
 | 117 | Unsaved text in a development tab could be lost at "Shut down anyway" when the disk was very slow: all tabs together had 1.5 seconds to put it aside | 1 Jan, a test on a busy computer | 4d4f2716, for build 12. Still lost if a tab needs more than 15 seconds; the log says so then | `shutdown_vm.py`, part `slowtabs` |
+| 119 | A background task without a `try` that read a damaged packed file, or met a disk error, stopped the whole computer with the debugger | 1 Jan, a task written for this test | 3eb9fd56, for build 14. Only the task ends now, and `Crashes.log` says so. The rule is in [LOGGING.md](LOGGING.md#an-exception-that-nobody-catches) | `kern_vm.py`, parts `uncaught`, `uncaughtbad`, `uncaughtdoc`, `uncaughtlock`, `diskerr` |
 | 120 | The system could stop for lack of memory when many short tasks ended on the other processors, as with thousands of texts sent to one window. Their memory was only given back when a new job came there, and then the whole system stopped, where only one task should have ended. All builds before 13 | 2 Jan, `kern_vm.py`, part `texts`; then 6 of 6 longer runs | 9f66b7fc and 8de9a599, for build 13. Two runs with about 290,000 texts each passed | `kern_vm.py`, parts `dyingap`, `nospawn`, `notext`, `shortmem` |
 | 121 | A program that was ended while it made, deleted, renamed or moved a file or folder could leave space that nobody can use, or two names for the same file on FAT. Shutting down with "Shut down anyway" did it too, all only on a slow disk or by bad luck | 2 Jan, a test that ends the program after each single transfer | 5f524807, for build 13. Still cut: a single operation that needs more than 5 seconds. Tried with SATA in QEMU |
 | 122 | Who sent a text, a message or a job to a task that ended at that moment could wait for ever, for a lock in memory that was already given away | 2 Jan, by reading; never seen to happen | 3cd8ca0d, for build 13 | `kern_vm.py`, part `gone` |
 | 124 | The check of a disk found two names for the same clusters on FAT, but could not repair them. Deleting one of the two then destroyed what was behind the other | 2 Jan, a test that makes such names on purpose | 622f9f4c, for build 13. Not tried on a large drive or with little memory | `dir_cut_vm.py`, parts `two-fix`, `two-part` |
+| 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10, 12 and 13 passed on all seven machines |

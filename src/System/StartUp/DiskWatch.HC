@@ -2,6 +2,7 @@
 //(Kernel/BlkDev/DskDrv.HC, DrvFlush). Files on it can still be read. Also, once, when a USB stick never confirms
 //that it has put down what was written (Kernel/BlkDev/DskUsb.HC, UsbFlush).
 // And once, when the registry was damaged and a new one was begun (Adam/ARegistry.HC).
+// And when a task that is a part of the system has ended by an error that nobody caught (Kernel/KExcept.HC).
 // And when a stick was pulled out while something was being saved on it.
 //The names begin with Dkw: Dw belongs to Drivers/DispWin.HC. It is loaded later, and the command in DkwSay would reach its DwText
 I64 DkwLost()
@@ -25,9 +26,23 @@ U0 DkwText(U8 *st)
 }
 
 U0 DkwSay(U8 *st)
-{
-  PopUpPrint("WinTallNew;DkwText(0x%X);",st);
+{//Without memory for the window there is none. The task must go on: later warnings matter too
+  try
+    PopUpPrint("WinTallNew;DkwText(0x%X);",st);
+  catch
+    Fs->catch_except=TRUE;
   Free(st);
+}
+
+U8 *DkwPart()
+{//The part of the system that has ended, once
+  CHashExport *e=HashFind("except_ended_part",Fs->hash_table,HTT_EXPORT_SYS_SYM);
+  U8 **p,*res;
+  if (!e) return NULL;
+  p=e->val;
+  res=*p;
+  *p=NULL;
+  return res;
 }
 
 CBlkDev *DkwDisk(I64 i,I64 flag)
@@ -74,6 +89,10 @@ U0 DiskWatchTask(I64)
       registry_damaged_st=NULL;
       DkwSay(StrNew(st));	//Not st itself: it may be another task's
     }
+    if (desktop_drawn && (st=DkwPart))
+      DkwSay(MStrPrint("A part of CalicOS has stopped after an error:\n%s.\n\n"
+	    "Everything else goes on. Save your work and\nrestart when it suits you.\n\n"
+	    "What happened is in the log, in Crashes.log.\n",st));
     if (l=DkwLost)
       DkwSay(MStrPrint("Drive %C was pulled out while something was\nbeing saved on it. That may be missing now.\n\n"
 	    "When you put it in again, look whether your\nfiles are complete, and save them once more.\n\n"

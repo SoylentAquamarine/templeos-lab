@@ -3,6 +3,8 @@
 
 off     nothing is set: it is off and calls nobody         kinds   jobs that pass, fail, throw, crash, print a lot, overrun
 ring3   programs behind the walls, and a command line         page    what the Control Panel shows (pictures)
+asks    a job that wants to ask a person something: nobody is asked, also if its window has the focus (--only asks,asksfree: it
+        keeps the focus it gets by itself). A person's own program asks as always
 switch  off in the middle of a job; the keyboard is used; somebody else has the computer
 log     jobs that go well get one line together, any other all its lines; lines of others aren't touched
 refuse  a wrong signature, another computer's job, an old job, the same answer twice, a changed file, no watchdog
@@ -27,6 +29,36 @@ os.environ.update(WORKER_DIR=str(FOLDER / "worker"), WORKER_LOCKS=str(FOLDER / "
 from tools import worker  # noqa: E402
 from tools.tests import slot_vm as sv  # noqa: E402
 from tools.tests.ssh_guest import Guest  # noqa: E402
+
+# What has to do with questions, for --inject
+ASK_SRC = [f"Adam/DolDoc/{n}.HC" for n in ("DocForm", "DocEd", "DocPopUp")] + [
+    f"Ring3/{n}.HC" for n in ("Allow", "AskRead", "Capture", "Host", "Picked", "Song", "Term")]
+# Each kind of question: the program (after a pause, for the focus), and what it prints when the answer is no
+ASKS = {
+    "a box with OKAY": ('"got %d\\n",PopUpOk("Hello\\n");', "got 0"),
+    "text in a window": ('"got %d\\n",StrLen(PopUpGetStr("Your name?\\n"));', "got 0"),
+    "text in the program": ('U8 *st=GetStr("Name: ");\n"got %d\\n",StrLen(st);', "got 0"),
+    "a number": ('"got %d\\n",PopUpGetI64("How many?\\n",7);', "got 7"),
+    "a name for a file": ('"got %d\\n",PopUpFileName("a.TXT")!=NULL;', "got 0"),
+    "a list": ('"got %d\\n",R3Pick("Choose\\n\\n",NULL,"one\\ntwo\\n");', "got -1"),
+    "a message once": ('U8 once[8];\nMemSet(once,0,8);\n"got %d\\n",OneTimePopUp(once,0,"Hello\\n");', "got 0"),
+    "a file to pick": ('"got %d\\n",PickFile>0;', "got 0"),
+    "where to save": ('"got %d\\n",PickSave("a.TXT")>0;', "got 0"),
+    "the network": ('#needs network "to test"\n"got %d\\n",NetAllowed;', "got 0"),
+    "a folder by name": ('#needs read "C:/Home/AskDocs" "to test"\n"got %d\\n",FileRead("C:/Home/AskDocs/Asked.TXT")!=NULL;', "got 0"),
+    "a folder without a name": ('"got %d\\n",FileRead("C:/Home/AskDocs/Asked.TXT")!=NULL;', "got 0"),
+}
+ASK_LINES = {
+    "lines: copy": 'Copy("C:/Home/AskDocs/Asked.TXT","C:/Home/AskDocs/Asked2.TXT");',
+    "lines: a whole folder": 'CopyTree("C:/Home/AskDocs","C:/Home/Copied");',
+    "lines: delete": 'DelGood("C:/Home/AskDocs/*.TXT");',
+    "lines: a program": 'R3App("C:/Home/AskOwn.HC");',
+    "lines: full rights": "TermFull;",
+    "lines: a page": 'Man("Dir");',
+    "lines: a report": "RpMemory;",
+    "lines: a window": "Settings;",
+    "lines: an editor": 'Ed("C:/Home/AskDocs/Asked.TXT");',
+}
 
 
 class Trick:
@@ -88,9 +120,10 @@ class Tests:
         extra = []
         if a.inject:
             sv.run("mmd", "-i", c, "::/System/Worker", ok=False)
-            for f in sorted((ROOT / "src/System/Worker").glob("*")):
-                sv.run("mdel", "-i", c, f"::/System/Worker/{f.name}.Z", ok=False)
-                extra.append((f"System/Worker/{f.name}", f.read_bytes()))
+            for f in [*sorted((ROOT / "src/System/Worker").glob("*")), *(ROOT / "src/System" / n for n in ASK_SRC)]:
+                name = f.relative_to(ROOT / "src")
+                sv.run("mdel", "-i", c, f"::/{name}.Z", ok=False)
+                extra.append((str(name), f.read_bytes()))
         self.g = Guest(image, FOLDER, a.inject, extra=extra)
         image.unlink()
 
@@ -201,6 +234,17 @@ class Tests:
         self.say("Test worker" not in self.g.ask('I64 wvi;rb=StrNew("");for (wvi=0;wvi<fw.rule_num;wvi++) rb=MStrPrint("%s%s\\n",rb,fw_rules[wvi].why);'),
                  "no firewall rule stays")
 
+    def soak(self):
+        """The long job of worker_jobs.py, for 20 seconds, and that a wrong result in it is noticed"""
+        from tools.tests import worker_jobs
+        text = worker_jobs.soak(7, 20)[2]
+        n = self.add(text, limit=90, title="random soak 7")
+        self.check(n, "ok", "end of soak", 100)
+        print("     " + (worker.HOME / "jobs" / str(n) / "out.txt").read_text("latin-1").strip().replace("\n", " | ")[-200:])
+        bad = text.replace("if (FileWrite(name,b,n)) sk_size", "b[n/2]^=1;if (FileWrite(name,b,n)) sk_size")
+        self.say(bad != text, "a second one changes one byte in each file")
+        self.check(self.add(bad, limit=90, title="random soak 8"), "failed", "FAIL file is different", 100)
+
     def ring3(self):
         before = self.g.num("Fs->parent_task->data_heap->used_u8s")
         run = [(self.add('"Hello $$FG$$5 dollars\\n";\n"%d\\n",6*7;\n', kind="ring3"), "ok", "42"),
@@ -211,6 +255,43 @@ class Tests:
         for number, want, text in run:
             self.check(number, want, text)
         self.say(True, f"memory of the system: {before} before, {self.g.num("Fs->parent_task->data_heap->used_u8s")} after")
+
+    def asks(self, force=True):
+        """Nobody is asked. force: the job's window gets the focus, as by a click"""
+        g = self.g
+        g.ask('DirMk("C:/Home/AskDocs");FileWrite("C:/Home/AskDocs/Asked.TXT","asked",5);FileWrite("C:/Home/AskOwn.HC","PopUpOk(\\"Mine\\\\n\\");\\n",18);')
+        windows = 'CTask *wvo=adam_task;I64 wvn=0;do {if (Bt(&wvo->display_flags,DISPLAYf_SHOW)) wvn++;wvo=wvo->next_task;} while (wvo!=adam_task);rb=MStrPrint("%d",wvn);'
+        front = g.ask('rb=MStrPrint("%X",sys_focus_task);')
+        before = g.ask(windows)
+        runs = [(k, ("Run.HC", f"Sleep(2500);\n{text}\n".encode()), want) for k, (text, want) in ASKS.items()]
+        runs += [(k, ("Lines.TXT", f"Sleep(2500);\n{text}\n6*7;\n".encode()), "42") for k, text in ASK_LINES.items()]
+        for what, file, want in runs:
+            number = worker.add([file], "ring3", limit=12, harmless=True)
+            self.wait(number, 60, "running")
+            g.ask('I64 wvw;for (wvw=0;wvw<300 && !wk.job;wvw++) Sleep(10);Sleep(700);')
+            if force:
+                g.ask("if (wk.job) {wk.job->win_inhibit&=~WIF_SELF_FOCUS;WinFocus(wk.job);}")
+                self.say(g.num("wk.job!=NULL && sys_focus_task==wk.job") == 1, f"{what}: the job's window has the focus")
+            else:
+                self.say(g.ask('rb=MStrPrint("%X",sys_focus_task);') == front, f"{what}: the job leaves the focus where it was")
+                if what == "a box with OKAY":
+                    g.shot("job")
+            job = self.wait(number, 60)
+            out = worker.HOME / "jobs" / str(number) / "out.txt"
+            out = out.read_text("latin-1") if out.exists() else ""
+            self.say(job["how"].startswith("ok") and want in out and "A test job asks nobody" in out, f"{what}: nobody is asked, and it ends", f"{job['how']}: {out}")
+        self.say(g.ask('rb=MStrPrint("%d%d",FileFind("C:/Home/AskDocs/Asked.TXT"),FileFind("C:/Home/AskDocs/Asked2.TXT"));') == "10", "no file was changed")
+        self.say(g.ask(windows) == before, "no window is left", f"{before} before, {g.ask(windows)} now")
+        number = worker.add([("Run.HC", b"Sleep(15000);\n")], "ring3", limit=20, harmless=True)
+        self.wait(number, 60, "running")
+        g.ask('CTask *wvp=User("R3App(\\"C:/Home/AskOwn.HC\\");\\n");Sleep(3000);')
+        self.say(g.num("wk.job!=NULL && TaskValidate(wvp) && TaskValidate(wvp->popup_task)") == 1, "a person's own program asks as always, also while a job runs")
+        g.shot("own")
+        g.ask("if (TaskValidate(wvp)) Kill(wvp);")
+        self.check(number, "ok")
+
+    def asksfree(self):
+        self.asks(False)
 
     def page(self):
         """What the Control Panel shows"""
@@ -436,7 +517,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("image", type=Path)
     p.add_argument("--inject", action="store_true")
-    p.add_argument("--only", default="off,kinds,ring3,log,page,switch,refuse,debugger,record,crash")
+    p.add_argument("--only", default="off,kinds,soak,ring3,asks,asksfree,log,page,switch,refuse,debugger,record,crash")
     a = p.parse_args()
     began = time.time()
     t = Tests(a)

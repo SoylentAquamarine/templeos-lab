@@ -39,16 +39,16 @@ U0 TaskRstAwaitingMsg(CTask *task=NULL)
 
 Bool TaskJobsLock(CTask *task)
 {//Called with irq's off. Locks a task's jobs. FALSE: it has ended, and nothing is locked. Its memory can be
-//somebody else's by then, and a bit in there may never open: so it looks again and again whether it still lives.
-  while (TaskValidate(task)) {
-    if (!LBts(&task->srv_ctrl.flags,JOBCf_LOCKED)) {
-      if (TaskValidate(task)) return TRUE;	//From here it can't end: TaskEnd takes this lock first
-      LBtr(&task->srv_ctrl.flags,JOBCf_LOCKED);
-      return FALSE;
-    }
+//somebody else's by then. So it looks and tries in one step: TaskEnd takes the signature away and then needs
+//TaskLinksLock, before the memory can go. Once we have the jobs it can't end: it takes their lock first.
+  Bool got=FALSE,alive=TRUE;
+  while (!got && alive) {
+    TaskLinksLock;
+    if (alive=TaskValidate(task)) got=!LBts(&task->srv_ctrl.flags,JOBCf_LOCKED);
+    TaskLinksUnlock;
     PAUSE;
   }
-  return FALSE;
+  return got;
 }
 
 CJob *TaskExe(CTask *srv,CTask *master,U8 *data,I64 flags)

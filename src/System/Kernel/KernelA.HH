@@ -3321,6 +3321,7 @@ public class CTaskSettings
 #define TASKf_NONTIMER_RAND	14
 #define TASKf_CATCH_FAULTS	15 //A crash is an exception, not the debugger. See FaultCatch()
 #define TASKf_ENDING		16 //It takes no more children, and as an input filter no more text or keys
+#define TASKf_DOC_OTHER		17 //While TASKf_BREAK_LOCKED is set: it locked another task's text. See ExceptEndsTask()
 
 //CTask.display_flags
 #define DISPLAYf_SHOW			0
@@ -4069,6 +4070,8 @@ public class CInsReg
 #define R3W_ASKNUM	27	//R3W_ASKPOP, but one line: Enter ends it
 #define R3W_CLICKS	28	//ON: clicks in its window are only for it. Else a double-click is Esc too
 #define R3W_MARK	29	//(name,ON or OFF): the mark at one of its menus' entries, "Song/Record"
+#define R3W_FONT	30	//The letters of 8x16 dots, as chosen in Settings: R3_FONT_SIZE bytes, to a place of the program's
+#define R3_FONT_SIZE	4096
 #define R3W_VIEW	26	//The person reads the window's text until Esc. TRUE: from its beginning
 #define R3S_REG		0x1006	//(path,text): a setting to keep. Only paths its source names
 #define R3S_TIME	0x1009	//The system's jiffies
@@ -4134,6 +4137,12 @@ public class CInsReg
 #define R3G_STOP	1
 #define R3G_RUNS	2	//TRUE or FALSE
 #define R3_SONG_SIZE	0x100000
+#define R3S_CAPTURE	0x1012	//(what,number,CCapFrame *): what goes over the network. Ring3/Capture.HC
+#define R3C_START	0	//Asks the person, unless they said yes in this run. FALSE: someone else captures
+#define R3C_STOP	1	//The frames stay
+#define R3C_LAST	2	//The number of the newest frame, from 1
+#define R3C_READ	3	//A copy of this one. FALSE: it is gone already
+#define R3C_NET		4	//Is the network on?
 #define R3S_FILE	0x100A	//(what,name,CR3File *): the files in the program's own folder
 #define R3F_FIND	0	//TRUE or FALSE, and its size, date and attributes
 #define R3F_READ	1	//At most size bytes to buf; gives how many

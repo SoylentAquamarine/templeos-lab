@@ -1,0 +1,8 @@
+{
+ "title": "A test for known problem 20 (a disc image that can't open keeps a drive)",
+ "model": "sonnet",
+ "write": true,
+ "vm": true,
+ "tests_may_fail": true,
+ "prompt": "Known problem 20 in docs/KNOWN-PROBLEMS.md, its second sentence: find the cause in the source, write it into docs/finds/known-20.md with the lines, and write a test in tools/tests that shows it in a virtual machine. Try it with the calicos tool test. Don't change the system."
+}

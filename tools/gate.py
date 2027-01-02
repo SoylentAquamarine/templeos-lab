@@ -35,8 +35,8 @@ FULL = ["shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for
         "old_disks_vm", "usb_watch_vm", "slot_vm", *(f"shell_fuzz:--seed {s}" for s in range(51, 57)),
         "shell_fuzz:--constants", "shell_fuzz:--after-errors",
         "usb_plug_vm", "term_vm", "ring3_lines_vm", "dotdot_vm",
-        *(f"worker_vm:--only {p}" for p in ("off+kinds+ring3", "log+page+switch+refuse", "debugger+record", "crash")), "video_vm", "disk_error_vm", "clock_vm",
-        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
+        *(f"worker_vm:--only {p}" for p in ("off+kinds+soak+ring3", "asks+asksfree", "log+page+switch+refuse", "debugger+record", "crash")), "video_vm", "disk_error_vm", "clock_vm",
+        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm", "packetview_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
 BY_HAND = {"vbox_vm"}
 # Test -> (the dictionary in it that names its parts, or the parts; parts that are left out; parts in one run).
 # A part that is a list itself is a run with these parts. kern_vm: each run stays under about 7 minutes
@@ -57,6 +57,7 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
                       ["dying", "master", "count", "write", "menu", "menuwait"],
                       ["wakes", "family", "texts", "orphans"],
                       ["longwait", "longbreak", "order"], ["dead", "seth", "popjob", "servant", "gone", "dyingap"],
+                      ["uncaught", "uncaughtbad", "uncaughtdoc", "uncaughtlock", "diskerr", "onebit"],
                       ["spawn", "spawncpu", "nospawn", "notext", "shortmem", "negative", "stkgrow", "heapend", "crashplace", "lasttext", "newfilter"]], set(), 1)}
 
 

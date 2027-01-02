@@ -4,9 +4,8 @@ python3 tools/tests/test_packetview.py            host checks of the samples and
 python3 tools/tests/test_packetview.py --files D  also write the samples and PvTest.HC into D
 
 The guest code is Calico C and only runs inside CalicOS. So this file holds what the right
-answers are, and writes PvTest.HC, which asks the guest code the same questions. In the VM:
-copy the files to C:/Home, then  #include "C:/Home/PvTest";  It prints PASS or FAIL lines on
-the screen and on COM1.
+answers are, and makes PvTest.HC, a program for ring 3 that asks the guest code the same
+questions. packetview_vm.py runs it.
 """
 import struct
 import sys
@@ -161,23 +160,24 @@ FILTERS = [
 
 
 def guest():
-    out = ['//Made by tools/tests/test_packetview.py. Run: #include "C:/Home/PvTest";',
-           '#include "::/System/Help/Comm"', "CommInit8n1(1,115200);", "I64 pt_fail=0;",
+    """A program for ring 3, beside the viewer's sources. Its files: NAME.pcap in its own folder"""
+    out = ['//Made by tools/tests/test_packetview.py', '#include "PktRd"', '#include "NetPkt"', '#include "CapLib"',
+           '#include "PktView"', "I64 pt_fail=0;",
            "U0 PtSay(Bool ok,U8 *what)",
            "{",
            '  U8 *s="FAIL";',
            '  if (ok) s="PASS"; else pt_fail++;',
            '  "%s %s\\n",s,what;',
-           '  CommPrint(1,"%s %s\\n",s,what);',
            "}",
            "U0 PtLoad(U8 *name,Bool res,I64 count,I64 cut,Bool more,Bool msg)",
            "{",
            "  CCapFrame *f=MAlloc(PV_MAX*sizeof(CCapFrame));",
            "  CPcapInfo i;",
-           "  U8 path[64];",
-           '  StrPrint(path,"C:/Home/%s",name);',
-           "  PtSay(PcapLoad(path,f,PV_MAX,&i)==res && i.count==count && i.cut==cut &&",
+           "  I64 size;",
+           "  U8 *b=FileRead(name,&size);",
+           "  PtSay(b && PcapParse(b,size,f,PV_MAX,&i)==res && i.count==count && i.cut==cut &&",
            "	i.more==more && ToBool(*i.msg)==msg,name);",
+           "  Free(b);",
            "  Free(f);",
            "}",
            "U0 PtFilter(U8 *text,Bool ok,I64 kind,I64 host,I64 port)",
@@ -190,11 +190,10 @@ def guest():
     for name, data in files().items():
         res, n, cut, more, msg = load(data)
         out.append('PtLoad("%s",%d,%d,%d,%d,%d);' % (name, res, n, cut, more, msg))
-    out.append('PtLoad("nosuch.pcap",0,0,0,0,1);')
     for text, want in FILTERS:
         kind, host, port = want or (0, 0, 0)
         out.append('PtFilter("%s",%d,%d,%d,%d);' % (text.replace("$", "$$"), want is not None, kind, host, port))
-    out += ['"%d failed\\n",pt_fail;', 'CommPrint(1,"DONE %d failed\\n",pt_fail);', ""]
+    out += ['"DONE %d failed\\n",pt_fail;', ""]
     return "\n".join(out)
 
 

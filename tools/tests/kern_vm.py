@@ -36,6 +36,12 @@ newfilter an old input filter ends when a new one is at work already
 dyingap   tasks that end on the second processor give their memory back though no job comes there
 gone      text, a message and a job for a task that is gone, and its memory says "locked" for ever
 texts     both processors send text to one window: each text is run, and no filter stays
+uncaught  an exception for no memory or a bad file, disk or text that nobody catches ends the task, and the log says so
+uncaughtbad one that may mean damaged memory stops the system, as before (so this machine must stop)
+uncaughtdoc the task holds its own text: it ends
+uncaughtlock the task holds another task's text: the system must stop, or that window would wait for ever
+diskerr   tasks that end by read and write errors: others can use that drive afterwards
+onebit    TaskExe doesn't touch the memory of a task that has just ended
 crashplace the crash record is found again when the firmware's list of memory changed a little
 The guest writes its results to QEMU's debug port: they come out also when no disk works any more.
 """
@@ -1593,6 +1599,246 @@ U0 Main()
   LBtr(&g_win->task_flags,TASKf_FILTER_INPUT);
 }
 ''')
+PARTS["uncaught"] = (150, r'''
+I64 g_names[16]={'OutMem','Compress','BlkDev','Drv','File','NvIO','NvRange','SqIO','FUF','Scan','ScanFlag','Compiler','UndefExt','BinModul',0,0};
+I64 g_after=0;
+U0 Throws(I64 ch)
+{
+  throw(ch);
+  g_after++;
+}
+U0 Damaged(I64)
+{
+  FileRead("::/Home/Bad.TXT.Z");
+  g_after++;
+}
+U0 Main()
+{
+  I64 i,cpu;
+  CTask *t;
+  U8 *log,*name;
+  U8 **part=KVar("except_ended_part");
+  for (cpu=0;cpu<2;cpu++)
+    for (i=0;g_names[i];i++) {
+      name=MStrPrint("Bare%d_%d",cpu,i);
+      Say("now %c, processor %d",g_names[i],cpu);
+      t=Spawn(&Throws,g_names[i],name,cpu);
+      Sleep(150);
+      if (TaskValidate(t) || g_after) Check(FALSE,"it ended");
+      Free(name);
+    }
+  Say("now a damaged packed file");
+  t=Spawn(&Damaged,NULL,"Unpacks");
+  Sleep(1000);
+  Check(!TaskValidate(t) && !g_after,"the tasks ended, the system goes on");
+  Spawn(&Throws,'Drv',"Battery");	//The name of a part of the system. This machine has none
+  Sleep(1000);
+  if (!part) Check(FALSE,"the kernel keeps the part's name");
+  for (i=0;i<15 && part && *part;i++) Sleep(1000);
+  Check(part && !*part,"DiskWatch has taken it, for its window");
+  log=NULL;
+  for (i=0;i<50 && !(log && StrMatch("(task Battery)",log));i++) {	//Many errors at once are written later, in half a minute
+    Sleep(1000);
+    log=FileRead("::/Logs/Crashes.log");
+  }
+  Check(log && StrMatch("Bare0_1 ended: nobody caught the exception Compress",log),"Crashes.log: a task of the first processor");
+  Check(log && StrMatch("Bare1_3 ended: nobody caught the exception Drv",log),"Crashes.log: one of the second");
+  Check(log && StrMatch("Unpacks ended: nobody caught the exception Compress",log),"Crashes.log: the one with the file");
+  Check(log && StrMatch("A part of the system has ended: the battery display (task Battery)",log),"Crashes.log: the part of the system");
+}
+''')
+PARTS["uncaughtbad"] = (45, r'''
+U0 Throws(I64 ch)
+{
+  throw(ch);
+}
+U0 Main()
+{
+  Say("now Fault");
+  Spawn(&Throws,'Fault',"Bare");
+  Sleep(1000);
+}
+''')
+DOCS = r'''
+U0 Throws(CTask *other)
+{
+  DocTermNew;
+  DocLock(DocPut);		//Its own first: that one holds Ctrl-Alt-C back, and the other must be seen all the same
+  if (other) DocLock(DocPut(other));
+  throw('Drv');
+}
+'''
+PARTS["uncaughtdoc"] = (60, DOCS + r'''
+U0 Main()
+{
+  CTask *t=Spawn(&Throws,NULL,"Bare");
+  Sleep(1500);
+  Check(!TaskValidate(t),"it ended");
+}
+''')
+PARTS["uncaughtlock"] = (45, DOCS + r'''
+U0 Main()
+{
+  CTask *w=User;
+  TaskWait(w);
+  Say("now");
+  Spawn(&Throws,w,"Bare");
+  Sleep(1000);
+  "%d\n",w->task_num;
+}
+''')
+PARTS["diskerr"] = (110, r'''
+Bool (*g_real)(U8 *buf,I64 blk,I64 cnt,Bool wr);
+CTask *g_bad=NULL;
+I64 g_what,g_blk,g_after=0,g_fine=0,g_read=0,g_failed=0;
+Bool Faulty(U8 *buf,I64 blk,I64 cnt,Bool wr)
+{//The disk, but for one task it fails
+  if (Fs==g_bad && buf && (wr!=0)==(g_what&1)) {
+    g_failed++;
+    return FALSE;
+  }
+  return (*g_real)(buf,blk,cnt,wr);
+}
+U0 Bare(I64)
+{
+  U8 *b=CAlloc(BLK_SIZE);
+  CDrv *dv=Let2Drv('C');
+  DskCacheInvalidate(dv);
+  g_bad=Fs;
+  switch (g_what) {
+    case 0: FileRead("C:/Home/Err.TXT"); break;
+    case 1: FileWrite("C:/Home/Err.TXT",b,BLK_SIZE); break;
+    case 2: BlkRead(dv,b,g_blk,1); break;
+    case 3: BlkWrite(dv,b,g_blk,1); break;
+    case 4:
+      DrvLock(dv);	//Held when it throws, with no catch on the way
+      BlkRead(dv,b,g_blk,1);
+      break;
+    case 5:
+      DrvLock(dv);
+      BlkWrite(dv,b,g_blk,1);
+      break;
+  }
+  g_after++;
+}
+U0 Reads(I64)
+{
+  U8 *b;
+  DskCacheInvalidate(Let2Drv('C'));
+  b=FileRead("C:/Home/Read.TXT");
+  if (b && !StrCmp(b,"Still here")) g_read++;
+}
+U0 Fine(I64)
+{
+  U8 *b;
+  I64 n;
+  FileWrite("C:/Home/Fine.TXT","It works",9);
+  DskCacheInvalidate(Let2Drv('C'));
+  b=FileRead("C:/Home/Fine.TXT",&n);
+  if (b && n==9 && !StrCmp(b,"It works")) g_fine++;
+}
+U0 Main()
+{
+  I64 i;
+  CTask *t;
+  CDirEntry de;
+  CDrv *dv=Let2Drv('C');
+  CBlkDev *bd=dv->bd;
+  U8 *names[6];
+  names[0]="FileRead"; names[1]="FileWrite"; names[2]="BlkRead";
+  names[3]="BlkWrite"; names[4]="BlkRead, drive locked"; names[5]="BlkWrite, drive locked";
+  FileWrite("C:/Home/Err.TXT","One block",10);
+  FileWrite("C:/Home/Read.TXT","Still here",11);
+  FileFind("C:/Home/Err.TXT",&de);
+  g_blk=Clus2Blk(dv,de.clus);
+  g_real=bd->RAM_dsk;
+  bd->RAM_dsk=&Faulty;
+  for (i=0;i<6;i++) {
+    g_what=i;
+    g_after=g_fine=g_read=g_failed=0;
+    Say("now %s",names[i]);
+    t=Spawn(&Bare,NULL,"Bare");
+    Sleep(2000);
+    Check(g_failed>0 && !TaskValidate(t),"the disk failed %d times, and the task is gone",g_failed);
+    Say("  (it came back from the call: %d)",g_after);
+    g_bad=NULL;
+    Check(!Bt(&dv->locked_flags,DVlf_LOCKED) && !Bt(&bd->locked_flags,BDlf_LOCKED),"the drive and the disk aren't locked");
+    Spawn(&Reads,NULL,"Reads");
+    Sleep(2000);
+    Check(g_read==1,"another task reads the same drive");
+    if (bd->flags&BDF_FLUSH_FAILED) {	//After a failed write nothing more is written to it, on purpose
+      Say("  (the disk was closed for writing. This opens it again)");
+      bd->flags&=~BDF_FLUSH_FAILED;
+    }
+    Spawn(&Fine,NULL,"Fine");
+    Sleep(3000);
+    Check(g_fine==1,"another task writes and reads the same drive");
+  }
+  bd->RAM_dsk=g_real;
+}
+''')
+PARTS["onebit"] = (90, r'''
+CTask *g_t;
+I64 g_calls=0;
+U0 Calls(I64)
+{
+  while (!g_stop) {
+    TaskExe(g_t,NULL,"1;",1<<JOBf_FREE_ON_COMPLETE);
+    g_calls++;
+  }
+}
+U0 Main()
+{//A made-up task ends and begins again and again. It ends as TaskEnd does it, and is somebody else's memory then
+  I64 i,k,hits=0,rounds=0,seed=GetTSC,end,*links=KVar("task_links");
+  CJob *j,*n;
+  CJobCtrl *c;
+  g_t=CAlloc(sizeof(CTask),adam_task->code_heap);
+  g_t->addr=g_t;
+  c=&g_t->srv_ctrl;
+  QueInit(&c->next_waiting);
+  QueInit(&c->next_done);
+  Spawn(&Calls,NULL,"Calls",1);
+  end=cnts.jiffies+30000;
+  while (cnts.jiffies<end) {
+    for (i=0;i<200;i++) {
+      g_t->task_signature=TASK_SIGNATURE_VAL;
+      seed=seed*6364136223846793005+1442695040888963407;
+      for (k=seed>>33&0x3FF;k>0;k--) PAUSE;
+      PUSHFD
+      CLI
+      while (LBts(&c->flags,JOBCf_LOCKED)) PAUSE;
+      j=c->next_waiting;
+      c->last_waiting->next=NULL;
+      QueInit(&c->next_waiting);
+      g_t->task_signature=0;
+      while (LBts(links,0)) PAUSE;
+      LBtr(links,0);
+      LBtr(&c->flags,JOBCf_LOCKED);
+      for (k=0;k<400;k++)
+	if (c->flags) {
+	  hits++;
+	  k=400;
+	}
+      POPFD
+      while (j && j!=&c->next_waiting) {
+	n=j->next;
+	Free(j->aux_str);
+	Free(j);
+	j=n;
+      }
+      rounds++;
+    }
+    Yield;
+  }
+  g_stop=TRUE;
+  Sleep(500);
+  Check(rounds>10000 && g_calls>10000,"%d ends, %d calls",rounds,g_calls);
+  Check(!hits,"%d times its memory was touched afterwards",hits);
+}
+''')
+# Parts whose machine must stop after the line "now", and files that a part finds on the disk
+STOPS = {"uncaughtbad", "uncaughtlock"}
+FILES = {"uncaught": {"Home/Bad.TXT.Z": b"\xff\xff\xff\x7f"*64}}
 PARTS["crashplace"] = (60, r'''
 U0 (*g_look)(I64 from,I64 to);
 U0 Main()
@@ -1637,6 +1883,8 @@ def part(image, name, keep):
     assert once.count(HOOK) == 1
     put = lambda f, data: sv.run("mcopy", "-o", "-i", c, "-", "::/" + f, data=data)  # noqa: E731
     put("Home/K.HC", (COMMON + guest + '\nSleep(8000);\nSay("BEGIN %s");\nMain;\ng_stop=TRUE;\nSay("END");\n' % name).encode())
+    for f, data in FILES.get(name, {}).items():
+        put(f, data)
     put("System/StartUp/Once.HC", once.replace(HOOK, b'User("#include \\"::/Home/K\\";\\n");\n' + HOOK))
     shutil.copyfile(sv.FW / "OVMF_VARS.4m.fd", folder / "v.fd")
     vm = subprocess.Popen(
@@ -1679,7 +1927,11 @@ def part(image, name, keep):
     for x in lines:
         if x != "END":
             print("  " + x)
-    if "END" not in lines:
+    if name in STOPS:
+        good = "END" not in lines and any(x.startswith("now") for x in lines)
+        bad += not good
+        print("  ok   the system stopped" if good else "  FAIL the system went on, or never got there")
+    elif "END" not in lines:
         bad += 1
         print(f"  FAIL it stopped here: no answer after {time.time()-began:.0f} s" if started else "  FAIL it never began")
     if name == "write":

@@ -509,9 +509,6 @@ CTask *User(U8 *fmt=NULL,...)
 Bool (*fs_shut)()=NULL;
 I64 fs_writes=0,fs_cut=0;
 
-I64 usb_lock=0,usb_lock_n=0,usb_lock_kill=0;	//kill: its task is to be ended. When that can't wait any longer, in jiffies
-CTask *usb_lock_task=NULL; //UsbLock nests: the hot-plug task holds it while a disk it mounts reads
-
 I64 TaskEnd()
 {//Called with irq's off.
   CTask *task=Fs,*tmpt,*tmpt1;

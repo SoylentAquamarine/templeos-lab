@@ -1,0 +1,10 @@
+{
+ "title": "Help page Network.DD against the program",
+ "model": "haiku",
+ "write": true,
+ "prompt": "Read the help page src/System/Help/Network.DD and, one statement after the other, the source it talks about (src/System/Network). Find sentences that are not true: wrong keys, names, paths, limits, steps, or things the program can't do. Correct only those, in the page's own style and plain English; src/** is stored byte for byte, so change no line you don't mean to. For each correction say which source line shows it. If all is true, change nothing.",
+ "tests": [
+  "tools.tests.test_help"
+ ],
+ "usd": 0.3
+}

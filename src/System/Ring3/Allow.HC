@@ -179,16 +179,26 @@ CCmpNote *R3Need(CR3Win *w,U8 *what)
   return n;
 }
 
+Bool R3Has(CR3Win *w,U8 *what)
+{//Does its source have a line for this, with or without a folder?
+  CCmpNote *n;
+  I64 len=StrLen(what);
+  for (n=w->notes;n;n=n->next)
+    if (n->type==1 && !StrNCmp(n->name,what,len) && (!n->name[len] || n->name[len]==' ')) return TRUE;
+  return FALSE;
+}
+
 Bool R3May(CR3Proc *p,CCmpNote *n)
 {//May it? Asks if nobody has answered yet. Afterwards its memory needs R3Arm
   CR3Win *w=p->win;
   I64 res;
   if (!n) return FALSE;			//Its source doesn't say so
+  if (R3Has(w,"packets")) return FALSE;	//It could send away what it sees: see Capture.HC
   if (w->strange) return FALSE;		//It runs a source from elsewhere: see Parts.HC. Not even what is always allowed
   if (n->okay) return TRUE;
   if (n->no) return FALSE;
   if (!R3AllowGet(w,n->name)) {
-    if (w->noes>=R3_NOES_MAX || Fs!=sys_focus_task) return FALSE;	//Nobody there to ask
+    if (Unattended("something its source says it needs") || w->noes>=R3_NOES_MAX || Fs!=sys_focus_task) return FALSE;	//Nobody there to ask
     res=R3AskPerson(w,n->name,n->text);
     if (!res) {
       w->noes++;

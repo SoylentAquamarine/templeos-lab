@@ -487,13 +487,16 @@ U0 R3TermFind(CR3Win *w,U8 *text,U8 *mask,U8 *flags)
 
 //================================ Windows and reports
 
-U0 R3TermWin(CR3Win *w,U8 *title,U8 *cmd,Bool text=FALSE)
-{//cmd in a window of its own, in this folder. Only commands from this file, with names as addresses
+Bool R3TermWin(CR3Win *w,U8 *title,U8 *cmd,Bool text=FALSE)
+{//cmd in a window of its own, in this folder. Only commands from this file, with names as addresses. FALSE: not
+//in a test job. The caller frees what is in cmd
   U8 *look;
+  if (Unattended("a window of its own")) return FALSE;
   if (text) look=WinNewLook;
   else look=StrNew("WinTallNew;");
   User("WinBorder(ON);WinSize(5,74,5,48);%sWinTitle(\"%$$Q\");DocClear;Cd(\"%$$Q\");%s;Exit;\n",look,title,w->cwd,cmd);
   Free(look);
+  return TRUE;
 }
 
 Bool R3TermHas(U8 *name)
@@ -627,6 +630,7 @@ Bool R3TermOne(CR3Win *w,CR3Said *c,Bool alone)
   }
   if (LstMatch(name,R3T_OWN R3T_REPS,LMF_EXACT)>=0) {
     if (c->n) return FALSE;
+    if (LstMatch(name,R3T_OWN,LMF_EXACT)>=0 && Unattended("a window of its own")) return TRUE;
     if (R3TermHas(name) && (f0=FMKernelFun(name))) (*f0)();
     return TRUE;
   }
@@ -666,7 +670,7 @@ Bool R3TermOne(CR3Win *w,CR3Said *c,Bool alone)
       if (path=R3TermPath(w,st)) {
 	st=AStrNew(path);
 	cmd=MStrPrint("%s(0x%X);Free(0x%X)",name,st,st);
-	R3TermWin(w,path,cmd,TRUE);
+	if (!R3TermWin(w,path,cmd,TRUE)) Free(st);
 	Free(cmd);
       }
       Free(path);
@@ -724,13 +728,14 @@ Bool R3TermOne(CR3Win *w,CR3Said *c,Bool alone)
     case 0: break;
     case 1:	//TermFull
       if (c->n) return FALSE;
-      TermFull;
+      if (!Unattended("a terminal with full rights")) TermFull;
       return TRUE;
     case 2:	//Help
     case 3:	//Man
       return FALSE;	//R3HelpLine does them
     case 4:	//Guide
       if (!R3SaidOk(c,1,1)) return FALSE;
+      if (Unattended("a page to read")) return TRUE;
       for (path=st;R3Letter(*path);path++);
       if (*path || !*st || !R3TermHas(name) || !(f1=FMKernelFun(name))) R3TermNo("There is no such page.");
       else (*f1)(st);
@@ -752,7 +757,7 @@ Bool R3TermOne(CR3Win *w,CR3Said *c,Bool alone)
       if (R3TermHas(name)) {
 	path=AStrNew(st);
 	cmd=MStrPrint("Ssh(0x%X);Free(0x%X)",path,path);
-	R3TermWin(w,st,cmd,TRUE);
+	if (!R3TermWin(w,st,cmd,TRUE)) Free(path);
 	Free(cmd);
       }
       return TRUE;

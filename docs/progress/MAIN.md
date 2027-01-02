@@ -1,29 +1,74 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 01:34)
+## Now (2 Jan 2027, 04:59)
 
-**In short.** Build 12 of 0.1.4 is on the HP and the MacBook, and both passed all automatic hardware tests. The cause of the rare stop of the kernel is found (memory of ended tasks came back too late), and its repair is in its last tests. Then build 13 gets the full series.
+**In short.** Build 14 of 0.1.4 is in main and on the HP and the MacBook. Both passed all automatic hardware tests. The HP runs tests under Linux again.
 
 **Next**
-1. The repair of the stop in the kernel (known problem 120): last tests, then into build 13
+1. The short wait `Busy()` must hold with a wrong clock reading: one that is too high makes it wait 43 s
 2. The HP: our own starter, once at first, then for good. It is to switch between CalicOS and Linux. The network card after an ordinary restart out of Linux
-3. Build 13: SQLite, the window about damaged settings, folders that are safe when a program is ended in the middle, 41 example programs behind walls
-4. Build 14: the Command Prompt (roadmap 16f), **required for 0.1.5** (Steve, 2 January)
-5. 0.1.5 when all of that is clean and Steve has tried mouse, keyboard, sound and a game on the HP by hand
-6. The first start of CalicOS on the HP 17 laptop, with Steve watching
+3. Build 15: code in documents, files that an ended program leaves open
+4. Also build 15, as far as it is ready: the Command Prompt (roadmap 16f), **required for 0.1.5** (Steve, 2 January)
+5. 0.1.5 when all of that is clean. It waits for no check by hand (Steve, 2 January): what only a person can hear or feel is listed as not tested
+6. The HP 17 laptop again with build 15: all its memory, its second disk, the clock
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
-**Jobs running:** the Command Prompt, steps 1 and 2; the repair of the kernel; folders and ended programs, second part; the window with the network's traffic behind walls. Paused: RISC-V
+**Jobs running:** the Command Prompt, steps 3 and 4, in their tests; code in documents (known problem 12); files that an ended program leaves open (known problem 123) and parts of the system that can still end; one table of all our computers' logs (docs/SEARCH-INDEX.md, step 1). Paused: RISC-V
 
 **Waiting for Steve, no hurry**
-- The HP by hand: mouse, keyboard, sound, a game. It is in CalicOS now
 - Which things in the root of C should be hidden?
 - The design for databases in programs behind walls (ring 3)
 - May a person's own programs ask to see the network's traffic, later? The design comes into docs/PROTECTION.md with a later build
 - A real game controller, and Steve's own Atari disk images
 
 ## Log
+
+**2 Jan, 04:59. The laptop uses all its memory; the HP changes systems by itself.**
+- *Laptop:* 7880 MB instead of 1737, with the repaired loader. Memory, processor and device tests passed there
+- *HP:* `fleet hp auto` is on. To Arch when many tests wait, back to CalicOS when a job needs it. Tried once in each direction, by command; it hasn't yet decided by itself
+- *The lock repairs aren't ready:* when the disk fails at start-up, the desktop test fails on three kinds of disk controllers, and on USB the window with the warning is missing. Build 14 passed the same tests. Build 15 waits for the cause
+
+**2 Jan, 04:44. CalicOS runs on a third real computer, the HP 17 laptop.**
+- *First start:* 04:33, at the first try. Desktop after 10.7 s on build 14, 1600x900, 4 processors, network, sound, SQLite. 60 seconds of files and memory on all processors: nothing wrong. The restart afterwards went back to Linux
+- *Not tested there:* keyboard, touchpad, whether sound is heard, restarts into CalicOS in a row
+- *Found because it is a new computer:* most of its memory stayed unused (repaired on a branch, for build 15), the clock of Linux was wrong afterwards, 82 harmless faults in the partition that our tool had made, and its second disk isn't shown. Known problems 125 to 128
+- *The MacBook was idle about 90% of the time.* Steve saw it. Its jobs took a fraction of a second each, and I had only looked at whether they passed. It now gets a job of 100 seconds that uses both processors and the disk, and compares every result
+
+**2 Jan, 04:27. The HP no longer waits for anybody.**
+- *Steve:* only the ASUS and the Windows VM are theirs. All other computers work all the time, and nothing waits for a check by hand
+- *The failed clock test of 04:15:* twelve repeats passed, but five took about 43 s longer. Very likely `Busy()`: it works out an end time and waits for it, so one reading that is too high costs a full turn of the clock's lower half. The test gives such readings on purpose, and CalicOS reads the clock safely already. It is to be proven and repaired for build 15
+- *Logs of all computers in one table* (docs/SEARCH-INDEX.md, step 1): about 29,000 lines. All errors in it are explained: our own crash test on the HP, the empty DVD drive of the MacBook
+- *Begun:* the HP changes between CalicOS and Linux by itself, as the work needs it
+
+**2 Jan, 04:18. Build 14 passed on the HP and the MacBook.**
+- *Both:* all automatic hardware tests, three restarts each. What a person has to hear, see or touch is not tested
+- *Open:* a random test at 04:15 failed in one of its cases. The machine, whose clock jumps forward while the disk works, never reached the desktop within 120 s. The full series had passed the same case. It is being repeated twelve times
+- *Our mistake:* the picture and the log of that start were lost, because the next random test wrote over them. They are kept from now on
+- *The API worker* (docs/API-WORKER.md, steps 2 to 4) is in main. Only the key is missing. Tried with a pretend API, never with the real one
+
+**2 Jan, 04:09. Build 14 is in main.**
+- *Full series:* all 119 runs passed. VirtualBox: 123 checks passed on seven machines, none failed, 1 not tested (BIOS from NVMe, which VirtualBox can't start)
+- *HP and MacBook:* the update has begun, no result yet
+- *The Command Prompt* isn't in it: steps 3 and 4 are written, their tests still run
+
+**2 Jan, 03:26. Build 13 is on both computers, and build 14 has begun.**
+- *HP and MacBook:* all automatic hardware tests passed, three restarts each. What a person has to hear, see or touch is not tested
+- *Build 14, first parts:* when a program meets a bad disk, a damaged file or full memory and doesn't deal with it, only that program ends, and no longer the whole system. The window that shows the network's traffic runs behind walls and asks first. Test jobs ask nobody
+- *Tools for Claude* (docs/API-WORKER.md, step 1) are in main: nine of them, all tried in QEMU, three on the MacBook. They save much text with long logs, but no time. Not switched on yet
+
+**2 Jan, 03:19. Build 13 is in main, after two failures that were not CalicOS.**
+- *Full series:* 114 of 116 runs passed. VirtualBox: 123 of 123 checks on seven machines. All database tests passed
+- *First failure:* QEMU itself crashed, twice, when a USB hub with a stick was pulled out. Repeated three times with build 13 and at least twice with build 12: all passed
+- *Second failure:* packing and unpacking, 2 of 6680 comparisons, every time with build 13 and never with build 12. The check used 70,462 bytes of a block that has 70,001. What lay behind it was different in build 13. Seen with a debugger from outside, because each change inside the machine made it go away. The check is repaired
+- *The MacBook* showed a box that only a person could close. A random test job had asked for a permission. Test jobs will ask nobody from build 14 on; until then that line isn't in the random jobs
+- *The Command Prompt,* steps 1 and 2: read and accepted, for build 14
+
+**2 Jan, 02:27. All computers work again, and a mistake of ours that closed Steve's window on the ASUS is repaired.**
+- *The ASUS:* our tests filled the 3.7 GB that Linux has there. Linux then ended programs, and the window with the connection went with them: five times since yesterday. Each check said "not connected", and I didn't look why. Everything of ours there has a limit of 2.9 GB now. Tried with a program that takes all it can: only that program ended
+- *The HP* did nothing for two hours, because it waited for Steve's check by hand. It runs tests under Linux until build 13 comes
+- *The scheduler:* a test that waited didn't notice a computer that came back. It looks again every few seconds now. It also says when a computer does nothing for ten minutes while tests wait
+- *Build 13:* the last part is in, the check and repair of two names for one file. All 10 runs with the repair of the kernel passed at the first try
 
 **2 Jan, 01:34. The Command Prompt is a requirement for 0.1.5, and its first two steps have begun.** Steve: "schedule the command prompt work as you see fit make that a req for 0.1.5". This replaces "not now" in note 62. The order, by the steps in docs/COMMAND-PROMPT.md:
 - *Now, beside build 13:* steps 1 and 2, the language and the window with the commands that only read. They are new files, so nobody is in the way

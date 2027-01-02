@@ -222,6 +222,12 @@ SoundStreamDel(t);
 
 The code is `Stream.HC` and `SoundLib.HC`, the test `tools/tests/ring3_sound_vm.py`.
 
+### What goes over the network
+
+`#needs packets "to show what goes over the network"`, then `R3Sys(R3S_CAPTURE,...)` with `R3C_START`, `R3C_STOP`, `R3C_LAST` (the newest frame's
+number) and `R3C_READ` (a copy of one). Only for programs in `C:/System`, so far the Packet viewer, and not together with `network` or `parts`. The
+system asks at `R3C_START`. A yes ends with the program and is written down nowhere: [why](../PROTECTION.md#the-packet-viewer-behind-walls).
+
 ### Files that the person picks
 
 A program sees its own folder. For anything else the system asks the person, in a window of its own that says which program asks.

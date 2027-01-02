@@ -238,7 +238,8 @@ def odd(gdb, name):
     """Other odd maps. odd: usable memory above 4 GB in two entries that meet in the middle of a small page, and an
     entry without length. far: an ACPI range at 600 GB, too far for ring 3. vast: a usable one
     at 5 TB, the page tables for it don't fit. The machine has nothing there, so this also shows that it isn't touched.
-    full: 47 entries, where the BIOS start stops reading."""
+    full: 47 entries, where the BIOS start stops reading. The 48th must be empty: it ends the list. UEFI's loader has a
+    part of the screen's size there, and never gives us a list this long."""
     raw = bytes.fromhex(gdb(f"m{TABLE:x},{SIZE*COUNT:x}"))
     ranges = [r for r in (struct.unpack_from("<QQB", raw, i*SIZE) for i in range(COUNT)) if r[2]]
     if name == "odd":
@@ -249,7 +250,7 @@ def odd(gdb, name):
         ranges += [(0, 0, 2)]*(47 - len(ranges))
     else:
         ranges.append((FAR - 0x100000, 0x100000, 4) if name == "far" else (VAST - 0x100000, 0x100000, 1))
-    new = b"".join(struct.pack("<QQBxxx", *r) for r in ranges).ljust(SIZE*COUNT, b"\0")
+    new = b"".join(struct.pack("<QQBxxx", *r) for r in ranges).ljust(SIZE*(COUNT + 2 if name == "full" else COUNT), b"\0")
     top = max(a + n for a, n, _ in ranges)  # What the loader would have said
     if gdb(f"M{TABLE:x},{len(new):x}:{new.hex()}") != "OK" or gdb(f"M8004,8:{struct.pack('<Q', top).hex()}") != "OK":
         raise RuntimeError("the memory map can't be changed")

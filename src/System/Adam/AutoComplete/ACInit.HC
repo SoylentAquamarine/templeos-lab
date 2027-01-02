@@ -134,29 +134,32 @@ public U0 ACInit(U8 *mask=NULL)
   AutoComplete;
   while (LBts(&ac.flags,ACf_INIT_IN_PROGRESS))
     Yield;
+  try {
 //Not in safe mode: unpacked it is 26 MB, too much for its 128 MB.
-  if (sys_boot_blk!=3 && DrvIsWritable && FileFind(ACD_DEF_FILENAME_Z) &&
-	!FileFind(ACD_DEF_FILENAME)) {
-    if (bd->type!=BDT_RAM) {
-      start_flag=FALSE;
-      Spawn(&ACProgressTask,&start_flag);
-      while (!start_flag)
-	Yield;
+    if (sys_boot_blk!=3 && DrvIsWritable && FileFind(ACD_DEF_FILENAME_Z) &&
+	  !FileFind(ACD_DEF_FILENAME)) {
+      if (bd->type!=BDT_RAM) {
+        start_flag=FALSE;
+        Spawn(&ACProgressTask,&start_flag);
+        while (!start_flag)
+	  Yield;
+      }
+      Move(ACD_DEF_FILENAME_Z,ACD_DEF_FILENAME);
     }
-    Move(ACD_DEF_FILENAME_Z,ACD_DEF_FILENAME);
-  }
 
-  HashTableDel(ac.hash_table);
-  ac.hash_table=HashTableNew(2048,adam_task);
+    HashTableDel(ac.hash_table);
+    ac.hash_table=HashTableNew(2048,adam_task);
 
-  ac.num_words=0;
-  Free(ac.cur_word);
-  ac.cur_word=NULL;
+    ac.num_words=0;
+    Free(ac.cur_word);
+    ac.cur_word=NULL;
 
-  if (mask)
-    ACMainFileLstTraverse(mask);
+    if (mask)
+      ACMainFileLstTraverse(mask);
 
-  ACDWordsLoad;
+    ACDWordsLoad;
+  } catch
+    LBtr(&ac.flags,ACf_INIT_IN_PROGRESS);	//Another task would wait for ever. The exception goes on
   LBtr(&ac.flags,ACf_INIT_IN_PROGRESS);
   LBts(&sys_run_level,RLf_AUTO_COMPLETE);
   AutoComplete(ON);

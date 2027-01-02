@@ -334,12 +334,14 @@ Bool EdLiteFileLine(U8 *fl_file_line,I64 edf_dof_flags=0)
 
 U0 FixSet(U8 *filename,I64 line)
 {//Compiler calls this to set file line for Fix
-  U8 *st=MStrPrint("FL:%s,%d",filename,line);
+  U8 *st=MStrPrint("FL:%s,%d",filename,line),*st2=AStrNew(st),*old;	//Before the lock: memory can be full
   while (LBts(&sys_semas[SEMA_FIX],0))
     Yield;
-  Free(dbg.fix_file_line);
-  dbg.fix_file_line=AStrNew(st);
+  old=dbg.fix_file_line;
+  dbg.fix_file_line=st2;
   LBtr(&sys_semas[SEMA_FIX],0);
+  Free(old);
+  Free(st);
 }
 
 Bool Fix(I64 edf_dof_flags=0)

@@ -837,35 +837,34 @@ U0 LwTask(I64)
   log_writer=Fs;	//See LwSay
   Sleep(1500);		//Let the start go first
   LwBegin;
-  LwStartSay;
-  LwCrashOld;
-  LwClockLook;
-  if (lw_off) LwSay(LP_LOG,LL_NOTE,"This disk can't be written: the log stays in memory");
-  else
-    try
-      LwReadMe;
-    catch
-      Fs->catch_except=TRUE;
+  try {	//This task also puts down what the drives hold back (DrvsFlushIdle): nothing may end it
+    LwStartSay;
+    LwCrashOld;
+    LwClockLook;
+    if (lw_off) LwSay(LP_LOG,LL_NOTE,"This disk can't be written: the log stays in memory");
+    else LwReadMe;
+  } catch
+    Fs->catch_except=TRUE;
   lw_next=tS+5;
   flush=LwExport("DrvsFlushIdle");
   while (TRUE) {
     Sleep(200);
     if (flush && !(ticks&7)) (*flush)();
-    if (!(ticks++&3)) LogTick;
-    if (!lw_ready) {
-      if (log_stop>0) log_stop=-1;	//A crash record stays
-      if (tS>lw_retry) {
-	LwBegin;
-	if (lw_ready) LwStartSay;	//With its number now
-      }
-    } else
-      try
+    try {
+      if (!(ticks++&3)) LogTick;
+      if (!lw_ready) {
+	if (log_stop>0) log_stop=-1;	//A crash record stays
+	if (tS>lw_retry) {
+	  LwBegin;
+	  if (lw_ready) LwStartSay;	//With its number now
+	}
+      } else
 	LwTick;
-      catch {
-	Fs->catch_except=TRUE;	//No memory just now, or a disk that went away: again later
-	lw_bad=TRUE;
-	lw_retry=tS+60;
-      }
+    } catch {
+      Fs->catch_except=TRUE;	//No memory just now, or a disk that went away: again later
+      lw_bad=TRUE;
+      lw_retry=tS+60;
+    }
   }
 }
 

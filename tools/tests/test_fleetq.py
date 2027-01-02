@@ -241,6 +241,16 @@ class Queue(unittest.TestCase):
         (self.t / "fake/box/down").unlink()
         self.wait_for(lambda: "computer box is back" in self.news())
 
+    def test_a_computer_that_does_nothing_while_tests_wait(self):
+        self.hosts(1, 1)
+        (self.t / "fake/box/down").touch()
+        self.occupy("run", 20)
+        (self.t / "sheet/places").write_text("1\n")
+        self.fleet("add", "a", str(self.repo), "--tests", f"t:{self.mark()}")
+        self.serve(FLEET_IDLE="1")
+        self.wait_for(lambda: "IDLE computer box does nothing while 1 tests wait: not connected" in self.news())
+        self.assertEqual(self.news().count("IDLE"), 1)
+
     def test_two_jobs_with_the_same_name(self):
         for _ in range(2):
             self.fleet("add", "same", str(self.repo), "--tests", f"t:{self.mark()}")
@@ -306,6 +316,17 @@ class Queue(unittest.TestCase):
         (self.t / "fake/box/down").touch()
         self.assertIn("built on here", self.fleet("build", str(self.repo)))
         self.assertEqual(list(self.t.glob("work/b/*")), [])
+
+    def test_traces_of_a_failed_standing_test_are_kept(self):
+        import fleetq
+        build, to = self.t / "b", self.t / "kept"
+        (build / "clock").mkdir(parents=True)
+        for name, size in (("old.ppm", 5), ("new.ppm", 5), ("disk.raw", 200)):
+            (build / "clock" / name).write_bytes(b"x" * size)
+        os.utime(build / "clock/old.ppm", (1000, 1000))
+        os.symlink("/etc/passwd", build / "clock/link")
+        self.assertEqual(fleetq.keep_traces(build, 2000, to, biggest=100), 5)
+        self.assertEqual([f.name for f in to.rglob("*") if f.is_file()], ["new.ppm"])
 
     def test_core_job_ends_standing_tests(self):
         self.hosts(2, 1)

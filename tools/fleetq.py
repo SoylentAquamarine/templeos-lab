@@ -10,6 +10,7 @@ Used through fleet.py (see AGENTS.md):
     fleet status                            everything in at most 15 lines
     fleet news                              what happened since the last look
     fleet standing WORKTREE IMAGE | off     long random tests that fill free places; they give way to all other work
+    fleet hp [auto | off | stay calicos|arch [HOURS]]   when the HP changes between CalicOS and Arch (hpswitch.py)
     fleet serve [--install]                 the service (--install: write its unit, without starting it)
 
 The queue is folders in ~/.fleet/queue (done ones move to ~/.fleet/done). job.json never changes; state.json is
@@ -27,6 +28,7 @@ import shlex
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -39,6 +41,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fleet  # noqa: E402
 import gate  # noqa: E402
+import hpswitch  # noqa: E402
 
 HOME = fleet.HOME
 FLEET = HERE / "fleet.py"
@@ -512,13 +515,317 @@ def lock_free(path):
         os.close(fd)
 
 
-def spawn(fd, base, cmd, log, env):
-    """Starts a step that holds the lock fd. base: its files' path without the ending."""
+def spawn(fd, base, cmd, log, env, more=()):
+    """Starts a step that holds the lock fd (and more, if given). base: its files' path without the ending."""
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "ab") as out:
         subprocess.Popen([sys.executable, "-B", str(FLEET), "_step", f"{base}.result", f"{base}.pid", str(fd), "--", *cmd],
-                         pass_fds=(fd,), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+                         pass_fds=(fd, *more), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                          start_new_session=True, env=env)
+
+
+# ---- the HP: when CalicOS, when Arch -------------------------------------------------------
+
+STAY = 1800        # seconds each side stays at least
+WAITED = 600       # tests have waited this long for places
+SOON = 600         # what the others finish within this isn't worth a change
+EMPTY = 900        # nothing to test this long: back
+NAMES = {"calicos": "CalicOS", "arch": "Arch", None: "an unknown state (it doesn't answer)"}
+
+
+def hp_decide(f):
+    """-> (the side to change to, or None; why). f: now; mode (off, auto, or calicos or arch: stay there); side (what
+    runs: calicos, arch, None); since (on this side); broken (why a change failed); job (a CalicOS job that only
+    it can do); held (onbox has it); waiting (tests that wait for places) and soon (how many the other computers
+    finish soon); waiting_since (more wait than that); empty_since (no test waits, none runs there)."""
+    now, mode, side = f["now"], f["mode"], f["side"]
+    if f.get("broken"):
+        return None, f"off after a failed change: {f['broken']}. Look, then: fleet hp auto"
+    if mode == "off":
+        return None, "switched off"
+    if side is None:
+        return None, "it doesn't answer"
+    stay = mode in ("calicos", "arch")
+    if stay and side == mode:
+        return None, "stays as told" + (f" (waiting for it: {f['job']})" if f.get("job") and side == "arch" else "")
+    target = mode if stay else "calicos" if side == "arch" else "arch"
+    real = not stay and side == "arch" and f.get("job")
+    if f.get("held"):
+        return None, f"onbox has it: {f['held']}"
+    if stay:
+        return target, "told to stay there"
+    if real:
+        return "calicos", f["job"]
+    if target == "arch" and f.get("job"):
+        return None, f"a CalicOS job waits: {f['job']}"
+    left = f["since"] + STAY - now
+    if left > 0:
+        return None, f"stays {left / 60:.0f} min more at least"
+    if side == "arch":
+        if f.get("empty_since") is not None and now - f["empty_since"] >= EMPTY:
+            return "calicos", f"no test waited for {(now - f['empty_since']) / 60:.0f} min"
+        return None, f"runs tests ({f['waiting']} wait)"
+    if f.get("waiting_since") is None:
+        return None, f"{f['waiting']} tests wait, the others finish about {f['soon']:.0f} soon"
+    if now - f["waiting_since"] < WAITED:
+        return None, f"{f['waiting']} tests wait, for {(now - f['waiting_since']) / 60:.0f} min only"
+    return "arch", f"{f['waiting']} tests wait, the others finish about {f['soon']:.0f} soon"
+
+
+def hp_mode(now=None):
+    """-> (mode, when it was told). A "stay" with hours falls back to what was before."""
+    m = load(HOME / "hp" / "mode.json", {})
+    mode = m.get("mode", "off")
+    if m.get("until") and (now or time.time()) >= m["until"]:
+        return m.get("back", "off"), m["until"]
+    return mode, m.get("set", 0)
+
+
+def cmd_hp(argv):
+    if not hpswitch.config():
+        sys.exit(f"fleet hp: {HOME / 'hp.json'} isn't there or says too little (see tools/hpswitch.py)")
+    if argv:
+        now, before = time.time(), load(HOME / "hp" / "mode.json", {})
+        was, _ = hp_mode(now)
+        if argv in (["auto"], ["off"]):
+            m = {"mode": argv[0], "set": now}
+        elif argv[0] == "stay" and len(argv) in (2, 3) and argv[1] in ("calicos", "arch"):
+            try:
+                hours = float(argv[2]) if len(argv) == 3 else None
+            except ValueError:
+                hours = 0
+            if hours is not None and not 0 < hours <= 1000:
+                sys.exit("fleet hp stay calicos|arch [HOURS]")
+            back = was if was in ("auto", "off") else before.get("back", "off")
+            m = {"mode": argv[1], "set": now, "until": hours and now + hours * 3600, "back": back}
+        else:
+            sys.exit("fleet hp [auto | off | stay calicos|arch [HOURS]]")
+        save(HOME / "hp" / "mode.json", m)
+    st = load(HOME / "hp" / "state.json", {})
+    print(f"hp: told {hp_mode()[0]}" + ("" if alive_daemon() else "; NOTE: fleet serve isn't running"))
+    if st.get("line"):
+        print(f"{st['line']}  (as of {time.strftime('%H:%M', time.localtime(st.get('at', 0)))})")
+    return 0
+
+
+def lock_waiters(path):
+    """How many wait for this lock (onbox callers, in /proc/locks a line with "->")."""
+    try:
+        inode = str(os.stat(path).st_ino)
+        lines = Path(os.environ.get("FLEET_PROCLOCKS", "/proc/locks")).read_text().splitlines()
+    except OSError:
+        return 0
+    return sum(1 for x in (line.split() for line in lines) if len(x) > 6 and x[1] == "->" and x[6].split(":")[-1] == inode)
+
+
+def mean_test_seconds():
+    try:
+        with open(HOME / "jobs.csv", "rb") as f:
+            f.seek(max(0, os.fstat(f.fileno()).st_size - 20000))
+            rows = f.read().decode(errors="replace").splitlines()[1:]
+        ran = [float(r.split(",")[-2]) for r in rows[-200:] if r.count(",") >= 7]
+        return max(30.0, sum(ran) / len(ran))
+    except (OSError, ValueError, ZeroDivisionError):
+        return 300.0
+
+
+class HP:
+    """The service's part: looks, decides (hp_decide), and starts hpswitch. Its state is ~/.fleet/hp/state.json,
+    what was told with "fleet hp" is mode.json."""
+
+    def __init__(self):
+        self.lock = None        # the lock of onbox, while we keep others off the computer
+        self.looked = 0.0
+
+    # ---- the lock of onbox ----------------------------------------------------------------------
+
+    def box(self, cfg):
+        return Path(os.environ.get("FLEET_BOXLOCKS", Path.home() / ".vmslots")) / f"box-{cfg['calicos']}.lock"
+
+    def take(self, cfg):
+        if self.lock is None:
+            self.lock = lock_free(self.box(cfg))
+            if self.lock is None:
+                return False
+            self.box(cfg).with_suffix(".who").write_text(
+                f"fleet: the HP is in Arch or on its way (fleet hp stay calicos brings it back), "
+                f"since {time.strftime('%H:%M')}\n")
+        return True
+
+    def release(self, cfg):
+        if self.lock is not None:
+            self.box(cfg).with_suffix(".who").unlink(missing_ok=True)
+            os.close(self.lock)
+            self.lock = None
+
+    def holder(self, cfg):
+        """Who else has the computer: None if nobody, or only the test worker for a random job."""
+        if self.lock is not None:
+            return None
+        fd = lock_free(self.box(cfg))
+        if fd is not None:
+            os.close(fd)
+            return None
+        try:
+            who = self.box(cfg).with_suffix(".who").read_text().strip()
+        except OSError:
+            who = "somebody"
+        number = who.partition("test worker, job ")[2].partition(",")[0]
+        job = load(hpswitch.WORKER_DIR / "jobs" / number / "job.json") if number.isdigit() else None
+        return None if job and job["title"].startswith("random ") else who
+
+    # ---- what is known ---------------------------------------------------------------------------
+
+    def job(self, cfg):
+        """A CalicOS job that only this computer can do, not a random one."""
+        me, heard = cfg["worker"], []
+        for name in load(hpswitch.WORKER_DIR / "computers.json", {}):
+            with contextlib.suppress(OSError):
+                if name != me and time.time() - (hpswitch.WORKER_DIR / f"seen-{name}").stat().st_mtime < 400:
+                    heard.append(name)
+        for f in (hpswitch.WORKER_DIR / "jobs").glob("*/job.json"):
+            j = load(f)
+            if not j or j["state"] not in ("waiting", "running") or j["title"].startswith("random "):
+                continue
+            # for any: only ours if no other is there, or it needs a watchdog (not every computer has one)
+            mine = j.get("on") == me if j["state"] == "running" else \
+                j["for"] == me or (j["for"] is None and (not j["harmless"] or not heard))
+            if mine:
+                return f"worker job {j['number']} ({j['title'][:40]})"
+        return None
+
+    def facts(self, cfg, st, mode, states, steps):
+        now = time.time()
+        f = {"now": now, "mode": mode, "side": st.get("side"), "since": st.get("since", now),
+             "broken": st.get("broken"), "job": self.job(cfg), "held": self.holder(cfg)}
+        if f["side"] == "arch":
+            waiters = lock_waiters(self.box(cfg))
+            if f["held"] or waiters:      # somebody wants CalicOS there: that is a job for it
+                f["job"] = f["job"] or f["held"] or f"{waiters} wait for it in onbox"
+            f["held"] = None
+        claims = [c for c in fleet.claims() if c["who"] != "standing"]
+        waiting = sum(c["state"] in ("queued", "choosing") and c["mem"] <= 4000 for c in claims) + steps
+        running = sum(c["state"] == "running" and c["host"] == cfg["host"] for c in claims)
+        places = sum(min(h.places, x["places"]) for n, (h, x) in states.items() if n != cfg["host"])
+        soon = places * SOON / mean_test_seconds()
+        for key, is_so in (("waiting_since", waiting > soon), ("empty_since", not waiting and not running)):
+            st[key] = (st.get(key) or now) if is_so else None
+        f.update(waiting=waiting, soon=soon, waiting_since=st["waiting_since"], empty_since=st["empty_since"])
+        return f
+
+    # ---- a change --------------------------------------------------------------------------------
+
+    def hold(self, cfg, st, on):
+        """The test worker gets no new jobs there. Only a hold of our own is taken away again."""
+        mark = hpswitch.WORKER_DIR / f"hold-{cfg['worker']}"
+        if on and not mark.exists():
+            mark.parent.mkdir(parents=True, exist_ok=True)
+            mark.touch()
+            st["ours"] = True
+        elif not on and st.pop("ours", False):
+            mark.unlink(missing_ok=True)
+
+    def start(self, cfg, st, to):
+        base = HOME / "hp" / "switch"
+        fd = lock_free(HOME / "hp" / "switch.lock")
+        if fd is None:
+            return
+        try:
+            Path(f"{base}.result").unlink(missing_ok=True)
+            st.update(switching=to, pending=None)
+            save(HOME / "hp" / "state.json", st)      # recorded before it starts
+            spawn(fd, base, [sys.executable, "-B", str(FLEET), "_hp", to], HOME / "hp" / "switch.log",
+                  dict(os.environ), (self.lock,))
+        finally:
+            os.close(fd)
+
+    def ended(self, cfg, st):
+        """A change that was started: True while it runs."""
+        fd = lock_free(HOME / "hp" / "switch.lock")
+        if fd is None:
+            return True
+        os.close(fd)
+        to, result = st.pop("switching"), load(HOME / "hp" / "switch.result")
+        now = time.time()
+        st.pop("ours", None)               # the change released the hold, or it stays until somebody has looked
+        if result and result["code"] == 0:
+            st.update(side=to, known=to, since=now, waiting_since=None, empty_since=None, ours=to == "arch")
+            news(f"the HP is in {NAMES[to]} now: {st.get('why', '')}")
+        else:
+            try:
+                last = (HOME / "hp" / "switch.log").read_text(errors="replace").strip().splitlines()[-1]
+            except (OSError, IndexError):
+                last = "         it ended without a word"
+            st.update(broken=last[9:][:300], broken_at=now, side=None)
+            news(f"FAILED the HP's change to {NAMES[to]}: {last[9:]} ({HOME / 'hp' / 'switch.log'}). Nothing more is "
+                 "tried until somebody has looked (fleet hp auto)")
+        return False
+
+    def tick(self, states, steps):
+        """states: the computers' status; steps: tests of the queue that wait to be started."""
+        cfg = hpswitch.config()
+        if not cfg:
+            return
+        path = HOME / "hp" / "state.json"
+        st = load(path, {})
+        now = time.time()
+        st.setdefault("since", now)
+        mode, told = hp_mode(now)
+        if st.get("switching"):
+            to = st["switching"]
+            if self.ended(cfg, st):
+                st.update(at=now, line=f"hp: changing to {NAMES[to]}: {st.get('why', '')}")
+                save(path, st)
+                return
+            self.looked = 0
+        if st.get("broken") and told > st.get("broken_at", 0):
+            st.pop("broken")
+        if mode == "off" or st.get("broken"):
+            if not st.get("broken") and st.get("known") != "arch":
+                self.hold(cfg, st, False)
+            self.release(cfg)
+            st.update(pending=None, waiting_since=None, empty_since=None, at=now,
+                      line="hp: " + hp_decide({"now": now, "mode": mode, "side": None, "broken": st.get("broken")})[1])
+            save(path, st)
+            return
+        if now - self.looked < env_num("FLEET_HPEVERY", 30) and not st.get("pending") and told <= st.get("at", 0):
+            return
+        self.looked = now
+        if self.holder(cfg) is None:                    # nobody else talks to it over SSH now
+            st["side"] = side = hpswitch.where(cfg)
+            if side and side != st.get("known"):        # changed by hand, or seen for the first time
+                st.update(since=now, waiting_since=None, empty_since=None, known=side)
+        to, why = hp_decide(self.facts(cfg, st, mode, states, steps))
+        if to and now < st.get("not_before", 0):
+            to, why = None, "it didn't come free; waiting a while"
+        pending = st.get("pending")
+        if to:
+            if not pending or pending["to"] != to:
+                pending = st["pending"] = {"to": to, "since": now}
+            st["why"] = why
+            if to == "arch":
+                self.hold(cfg, st, True)                # no new jobs; the one that runs ends
+            if self.take(cfg):
+                self.start(cfg, st, to)
+                why = f"changing to {NAMES[to]}: {why}"
+            elif now - pending["since"] > 900:
+                st.update(pending=None, not_before=now + 600)
+                if to == "arch":
+                    self.hold(cfg, st, False)
+                why = "it didn't come free"
+            else:
+                why = f"waits until it is free, then {NAMES[to]}: {why}"
+        else:
+            if pending:
+                st["pending"] = None
+                if pending["to"] == "arch":
+                    self.hold(cfg, st, False)
+            if st.get("known") == "arch" and mode == "auto":
+                self.take(cfg)                          # who wants CalicOS waits, and we see that somebody does
+            else:
+                self.release(cfg)
+        st.update(at=now, line=f"hp: in {NAMES[st.get('side')]}, {mode}: {why}")
+        save(path, st)
 
 
 # ---- the service ---------------------------------------------------------------------------
@@ -528,6 +835,7 @@ class Service:
         self.mem = load(HOME / "alive.json", {"hosts": {}, "boxes": {}, "units": {}, "said": []})
         self.states = {}
         self.last = {"alive": 0.0, "preempt": {}}
+        self.hp = HP()
 
     def once(self, key, text):
         """News that is told once until the matter is over (forget)."""
@@ -556,6 +864,22 @@ class Service:
             if before is not None and before != up:
                 news(f"computer {h.name} is " + ("back" if up else "gone"))
             self.mem["hosts"][h.name] = up
+
+    def idle(self):
+        """Tests wait while a computer does nothing: switched off in fleet, or not connected. Said after FLEET_IDLE
+        seconds, and again every hour as long as it is so."""
+        waiting = sum(c.get("state") in ("queued", "choosing") for c in fleet.claims())
+        since = self.mem.setdefault("idle", {})
+        for h in fleet.hosts():
+            why = "switched off (fleet on)" if fleet.is_off(h) else "not connected" if h.name not in self.states else None
+            if not why or not waiting:
+                since.pop(h.name, None)
+                continue
+            x = since.setdefault(h.name, {"at": time.time(), "said": 0})
+            if time.time() - x["at"] >= env_num("FLEET_IDLE", 600) and time.time() - x["said"] >= 3600:
+                x["said"] = time.time()
+                news(f"IDLE computer {h.name} does nothing while {waiting} tests wait: {why}, for "
+                     f"{(time.time() - x['at']) / 60:.0f} minutes")
 
     def boxes(self):
         """The HP and the MacBook: a connection to port 22 and nothing more, rarely, and not while onbox has them."""
@@ -849,6 +1173,8 @@ class Service:
                 (base / "failed").mkdir(exist_ok=True)
                 if log.exists():
                     log.replace(base / "failed" / log.name)
+                if r.get("tree"):               # before the next test of this kind writes over it
+                    keep_traces(Path(r["tree"]) / "build", r["since"], base / "failed" / ident)
                 s["failed"] += 1
                 news(f"FAILED standing test {r['what']} (exit {code}): {base / 'failed' / log.name}")
             elif code == 0:
@@ -885,7 +1211,7 @@ class Service:
         fd = lock_free(base / "run" / f"{ident}.lock")
         what = " ".join([Path(script).name, *args])
         try:
-            s["running"][ident] = {"what": what, "since": time.time()}
+            s["running"][ident] = {"what": what, "since": time.time(), "tree": s["tree"]}
             save(base / "state.json", s)
             env = dict(os.environ, VM_WHO="standing")
             env.pop("VM_PRIO", None)
@@ -933,8 +1259,13 @@ class Service:
                 all_jobs.append((d, job, state))
         self.start(all_jobs)
         self.standing(all_jobs)
+        try:
+            self.hp.tick(self.states, sum(x[6]["kind"] == "test" for x in self.waiting_steps(all_jobs)))
+        except (OSError, ValueError, KeyError, TypeError) as e:     # the queue goes on without it
+            self.once(f"hp {type(e).__name__}", f"fleet serve can't look after the HP: {type(e).__name__}: {e}")
         if time.time() - self.last["alive"] >= env_num("FLEET_ALIVE", 60):
             self.last["alive"] = time.time()
+            self.idle()
             self.boxes()
             self.units()
             self.worker()
@@ -1040,6 +1371,10 @@ def cmd_status(argv):
         units.append("worker " + ("running" if mem["worker"] else "NOT RUNNING"))
     if boxes or units:
         lines.append(", ".join(boxes + units))
+    if hpswitch.config():
+        st = load(HOME / "hp" / "state.json", {})
+        lines.append(st.get("line") if hp_mode()[0] != "off" and st.get("line") else
+                     "hp: changing by itself is switched off (fleet hp auto)")
     queue = jobs()
     lines.append(f"queue: {len(queue)} jobs")
     s = load(HOME / "standing" / "state.json")
@@ -1083,6 +1418,26 @@ STANDING = [["tools/tests/shell_fuzz.py", ["--seed", "{seed}"]], ["tools/tests/s
             ["tools/tests/shell_fuzz.py", ["--seed", "{seed}"]], ["tools/tests/disk_error_vm.py", []]]
 
 
+def keep_traces(build, since, to, biggest=8 << 20, most=200 << 20):
+    """What a failed standing test left (pictures, serial logs): files written since it began, without disk images.
+    Tests that ran beside it may have files among them."""
+    total = 0
+    for folder, _, names in os.walk(build):
+        for name in names:
+            f = Path(folder) / name
+            try:
+                st = f.lstat()
+                if not stat.S_ISREG(st.st_mode) or st.st_mtime < since or st.st_size > biggest or total + st.st_size > most:
+                    continue
+                dst = to / f.relative_to(build)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, dst)
+                total += st.st_size
+            except OSError:                     # gone meanwhile
+                continue
+    return total
+
+
 def cmd_standing(argv):
     base = HOME / "standing"
     s = load(base / "state.json") or {"n": 0, "running": {}, "passed": 0, "failed": 0, "off": True}
@@ -1114,4 +1469,5 @@ def cmd_standing(argv):
 
 def main(cmd, argv):
     return {"build": cmd_build, "add": cmd_add, "queue": cmd_queue, "cancel": cmd_cancel, "serve": cmd_serve,
-            "status": cmd_status, "news": cmd_news, "standing": cmd_standing, "_step": cmd_step}[cmd](argv)
+            "status": cmd_status, "news": cmd_news, "standing": cmd_standing, "_step": cmd_step, "hp": cmd_hp,
+            "_hp": hpswitch.main}[cmd](argv)

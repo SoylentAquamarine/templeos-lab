@@ -167,6 +167,29 @@ If the last stop wasn't clean, the next start says so with a `warning`, also whe
 
 If the crash happened while a line was being written, the crash code doesn't wait for the lock. It uses its own space.
 
+## An exception that nobody catches
+
+Code that can't go on calls `throw` with a name. A `try` and `catch` around it deals with that. When there is none, the name decides:
+
+| Names | What happens |
+|---|---|
+| `OutMem`, `Compress`, `BlkDev`, `Drv`, `File`, `NvIO`, `NvRange`, `SqIO`, `FUF`, `Scan`, `ScanFlag`, `Compiler`, `UndefExt`, `BinModul` | Only the task ends. There was no memory, or a file, a disk or a text was bad. Somebody looked and gave up: the system itself is sound |
+| All others, such as `Fault`, `DivZero`, `Break`, `MultCore`, `StrPrint`, and every new name | The debugger comes up and the computer stops, with a crash record. Memory or code may be damaged |
+
+A new name belongs on the first list (`except_ends` in `Kernel/KExcept.HC`) only if it is thrown after a check, before anything was changed halfway.
+
+**The computer stops for the first list too** when the task
+
+- is one the system can't do without: Adam, the window manager, Seth or the idle task of a processor
+- has interrupts off, or the system is still starting
+- holds something that nobody would give back: the USB lock, another task's text, or anything else for which it holds Ctrl-Alt-C back (`BreakLock`). Others would wait for it for ever, without a word. Drives and disks are given back, and its own text goes with it
+
+**Nothing ends in silence.** `Crashes.log` gets an error with the task's name, the exception and the three callers. If the task is a part of the system (`except_parts` in `KExcept.HC`), the line begins "A part of the system has ended" and says which. The desktop then shows a window about it too. A new background task of the system belongs on that list.
+
+**In a terminal nothing changes.** It catches everything a command throws and shows the error there.
+
+The task `Log` also puts down what the drives hold back, so it catches everything itself and goes on.
+
 ## Reading
 
 One command, the same at the prompt and over SSH:
@@ -184,6 +207,8 @@ LogReport;                      puts together what someone needs to help
 - Words can stand in any order. `today`, `2026-12-31` and `all` work too
 - It reads files and memory together, sorts by start and line number, and shows no line twice
 - `LogReport` makes one text: version, computer, the last crash, errors and warnings of the last three starts, and the devices. **It shows the text first and sends nothing.** Network addresses and names of drives are replaced by `address 1`, `drive 1`
+
+**Searching with SQLite** (Steve, 2 January 2027): a copy of the lines in a database, made in the background. The text files stay the real logs. See [SEARCH-INDEX.md](SEARCH-INDEX.md).
 
 **For a window later** there is one function, `LogRead`: "give me the lines after number N that fit this filter". Today's Messages window can use it at once and gets its name, Console. It then starts with the first start-up line, with no gap and nothing twice. If lines were replaced in memory before it asked, it says how many. The better window and the slider come with the GUI.
 

@@ -78,6 +78,8 @@ class CWk
   U8	*out;
   I64	out_len,dollar;
   Bool	bad,err;		//It said FAIL or ERROR: in what was left out
+  I64	asked;			//Questions that nobody was asked
+  U8	ask[64];		//The first of them
   //A result that the other side doesn't have yet
   Bool	owed;
   I64	lasts;			//Results since the start
@@ -403,6 +405,31 @@ Bool WkMine()
   return Fs==wk.task || wk.job && wk.kind==WK_RING0 && (Fs==wk.job || Fs->parent_task==wk.job);
 }
 
+Bool WkNobody(U8 *what)
+{//For Unattended (DocForm.HC): is this the job, or a task below it? Then nobody is asked. WkRun adds a line to its output
+  CTask *t=Fs;
+  I64 i;
+  if (!wk.job) return FALSE;
+  for (i=0;i<16 && t && t!=wk.job;i++) t=t->parent_task;
+  if (!t || t!=wk.job) return FALSE;
+  if (!wk.asked++) {
+    MemSet(wk.ask,0,64);
+    MemCpy(wk.ask,what,MinI64(StrLen(what),63));
+  }
+  return TRUE;
+}
+fp_nobody=&WkNobody;
+
+U0 WkAsked()
+{
+  U8 *st,*s;
+  if (!wk.asked) return;
+  st=MStrPrint("\nA test job asks nobody. Times it wanted to: %d, each taken as a no. The first was for %s.\n",wk.asked,wk.ask);
+  wk.dollar=0;
+  for (s=st;*s;s++) WkChar(*s);
+  Free(st);
+}
+
 Bool WkAside(I64 part,I64 level,I64 us,U8 *text,I64 len)
 {/*The log asks before it takes a line (LogPutTxt). Lines about the job's own code, from the job itself or a task
 below it, wait here until it is known how the job ended: WkLogOut. Thousands of good jobs a day would push out what
@@ -518,6 +545,16 @@ Bool WkLines()
 #define WK_R3_PROG	"WkR3Begin;wk.res=R3App(\"" WK_JOB_DIR "/%s\");WkR3End;\n"
 #define WK_R3_LINES	"WkR3Begin;wk.res=R3Shell(FileRead(\"" WK_JOB_DIR "/%s\"));WkR3End;\n"
 
+U0 WkWindow(I64)
+{/*The window of a ring 3 job, as User() makes one, but it never takes the keyboard from what the person is doing:
+it can't have the focus, and it isn't put on top.*/
+  Fs->win_inhibit=WIG_USER_TASK_DFT|WIF_SELF_FOCUS;
+  DocTermNew;
+  LBts(&Fs->display_flags,DISPLAYf_SHOW);
+  WinZBufUpdate;
+  UserTaskCont;
+}
+
 U0 WkR3Begin()
 {
   while (Fs!=wk.job) Yield;
@@ -572,7 +609,7 @@ U0 WkRun()
   CTask *t;
   I64 num;
   U8 *why=NULL;
-  wk.out_len=wk.dollar=wk.ms=wk_line_num=0;
+  wk.out_len=wk.dollar=wk.ms=wk_line_num=wk.asked=0;
   wk.us=LogTime;
   wk.bad=wk.err=FALSE;
   *wk.how=0;
@@ -614,8 +651,10 @@ U0 WkRun()
     LogPut(LP_PROGRAM,LL_WARNING,"Test worker: job %d left %d KB of memory behind",wk.mem_num,(num-wk.mem)>>10);
   wk.mem=num;
   if (wk.kind==WK_RING3) {
-    if (WkLines) t=User(WK_R3_LINES,wk.file);
-    else t=User(WK_R3_PROG,wk.file);
+    t=Spawn(&WkWindow,NULL,"Test job");
+    TaskWait(t);
+    if (WkLines) XTalk(t,WK_R3_LINES,wk.file);
+    else XTalk(t,WK_R3_PROG,wk.file);
   }
   else t=Spawn(&WkJobTask,NULL,"Test job",,Fs,0x80000);
   num=t->task_num;
@@ -642,6 +681,7 @@ U0 WkRun()
   wk.mem_num=wk.num;
   wk.mem_at=cnts.jiffies;
   wk.ms=(cnts.jiffies-wk.began)*1000/JIFFY_FREQ;
+  WkAsked;
   wk.out[wk.out_len]=0;
   if (!*wk.how) {
     if (why) StrCpy(wk.how,why);

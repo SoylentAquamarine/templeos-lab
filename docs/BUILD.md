@@ -147,6 +147,10 @@ python3 -B tools/tests/worker_jobs.py random      # random programs without end
   waits for one job at most. `hold` keeps a computer free for longer.
 - A job's own loops let other tasks run. While something in the system works for it, a compile for example, they wait, as
   with every program that has full rights.
+- A job asks nobody. Every question, for permission, a file, text or a number, gets No or nothing as its answer at once, so nobody has
+  to click it away and nobody can give a job a right. It can't open windows for a person either. Its output then ends with "A test job
+  asks nobody. Times it wanted to: ...". The window of a ring 3 job never takes the keyboard from what a person is doing. New code that
+  asks a person something calls `Unattended` (`Adam/DolDoc/DocForm.HC`) first, if it doesn't use `PopUpMenu`.
 - `--harmless` says that the job can't be expected to hang the computer. Without it only a computer with a watchdog gets it.
 - A job's number is on the disk before it starts, so a crash is reported as its result and it never runs twice. What was
   printed until the crash is lost. If the kernel's crash record survived, the result is "crashed the system: ...", with

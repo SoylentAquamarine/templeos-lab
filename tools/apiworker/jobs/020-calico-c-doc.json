@@ -1,0 +1,9 @@
+{
+ "title": "The language guide against the compiler",
+ "model": "sonnet",
+ "write": true,
+ "tests": [
+  "tools.tests.test_records"
+ ],
+ "prompt": "Take the statements about the language in docs/CALICO-C.md, section by section, and check them against src/System/Compiler. Correct only sentences that the compiler's source clearly shows to be wrong, and name the line for each."
+}

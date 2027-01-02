@@ -566,4 +566,4 @@ public U0 DiagBeeps(I64 n,I64 hz=880,I64 ms=150)
 public U8 kernel_rev[32]="KREV-dev";
 //The version stands only here. calicos_build: ", build 6" between versions, "" for a version
 public U8 calicos_ver[16]="0.1.4";
-public U8 calicos_build[16]=", build 13";
+public U8 calicos_build[16]=", build 14";

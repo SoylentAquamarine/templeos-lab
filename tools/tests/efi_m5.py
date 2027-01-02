@@ -306,6 +306,9 @@ def maps():
         "exactly-44": (mixed[:44], 48, 0), "exactly-45": (mixed[:45], 48, 0),
         "256-ranges": (mixed[:256], 48, 0), "257-ranges": (mixed[:257], 48, 0),
         "300-ranges": (mixed, 48, 0),
+        # As on an HP 17 laptop, 2 January 2027: many small pieces that touch, and most memory at the end
+        "299-that-join": ([(7, 0, 0x9F), (0, 0x9F000, 1), *((1 + i % 4, 0x100000 + i * 0x100000, 0x100) for i in range(296)),
+                           (7, 4*GB, 0x140000)], 48, 0),
         "256-then-devices": (mixed[:256] + [(11, 0xF0000000, 16)] * 9, 48, 0),
         "devices-between": ([x for r in mixed[:200] for x in (r, (11, 0xF0000000, 1))], 48, 0),
         "usable-44": (apart[:44], 48, 0), "usable-45": (apart[:45], 48, 0),
@@ -469,6 +472,35 @@ def differences(c, ours):
     return bad
 
 
+def ranges_over(source):
+    return max(0, len([x for x in source if x[0] not in (11, 12)]) - 256)
+
+
+def not_taken(source):
+    """How many pieces the Calico C loader has no room for: 256 at a time, joined when they are full."""
+    kind = {1: 1, 2: 1, 3: 1, 4: 1, 7: 1, 9: 3, 10: 4, 8: 5}
+    have, lost = [], 0
+    for t, s, n, *_ in source:
+        if t in (11, 12):
+            continue
+        if len(have) == 256:
+            joined = []
+            for x in have:
+                if joined and joined[-1][2] == x[2] and joined[-1][1] == x[0]:
+                    joined[-1][1] = x[1]
+                else:
+                    joined.append(x)
+            have = joined
+        if len(have) == 256:
+            lost += 1
+            continue
+        at = len(have)
+        while at and have[at-1][0] > s:
+            at -= 1
+        have.insert(at, [s, s + (n << 12), kind.get(t, 2)])
+    return lost
+
+
 def table(kernel):
     """The kernel's E820 table as it reads it: up to the first type 0."""
     res = []
@@ -490,7 +522,7 @@ def meaning(case, r):
     if any(a + n > b for (a, n, _), (b, _, _) in zip(order, order[1:])):
         return []
     got = [x for x in table(k) if x[1]]
-    usable = [(s, s+n) for s, n, t in order[:256] if t in (1, 2, 3, 4, 7)]
+    usable = [(s, s+n) for s, n, t in order if t in (1, 2, 3, 4, 7)]
     joined = []
     for s, e in usable:
         if joined and joined[-1][1] == s:
@@ -503,7 +535,7 @@ def meaning(case, r):
         bad.append("usable memory is not the firmware's")
     if not lost and len(joined) != len(mine) + cut:
         bad.append(f"{len(joined)} usable pieces, {len(mine)} in the table, {cut} reported")
-    if lost != max(0, len([x for x in source if x[0] not in (11, 12)]) - 256):
+    if lost != not_taken(source):
         bad.append(f"{lost} entries reported as not used")
     if len(got) > 44 or any(a+n > b for (a, n, _), (b, _, _) in zip(got, got[1:])):
         bad.append("table too long or not in order")
@@ -581,7 +613,8 @@ def judge(report, name, case, c, ours):
             bad.append("made something of a map it can't read")
         report(name, bad, True)
         return
-    if ours is not None:
+    # The C loader loses what comes after the 256th piece, also when they join
+    if ours is not None and not (case.ranges is not None and not_taken(case.ranges) < ranges_over(case.ranges)):
         bad += differences(c, ours)
     if r["fail"] != (case.fail or ""):
         bad.append(f"stopped with {r['fail']!r}, expected {case.fail!r}")

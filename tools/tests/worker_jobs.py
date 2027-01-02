@@ -5,6 +5,7 @@ codegen  the compiler tests of tools/tests/codegen (bits.py, assign.py, constant
 random   until ended: whenever a computer has nothing to do, a random program with a new seed. By turns
            sums   a program whose results are known here, compiled and run with full rights
            lines  broken lines for the command line in ring 3 (shell_fuzz.py): the system must go on
+           soak   100 seconds of files and memory on all processors, each compared (soak.HC). This one keeps a computer busy
          One that passed is deleted after an hour (random.txt counts them). One that failed stays, with its source.
 --seed N --show sums|lines   only print the one with this seed
 --compiler FILE  not with the installed compiler, but with this one (a System/Compiler/Compiler.BIN.Z): for a computer
@@ -165,20 +166,28 @@ def sums(seed):
 
 def lines(seed):
     from tools.tests.shell_fuzz import made
-    return "Lines.TXT", "ring3", "\n".join(x for x in made(random.Random(seed), 60) if "Man" not in x) + "\n"  # Man() shows a page until somebody closes it
+    return "Lines.TXT", "ring3", "\n".join(x for x in made(random.Random(seed), 60) if "Man" not in x and "CopyTree" not in x) + "\n"
+    # Man() shows a page until somebody closes it. CopyTree() asks if the job's window is in front (2 January 2027, on
+    # the MacBook): it may come back when questions of test jobs are answered with No by themselves
 
 
-RANDOM = {"sums": sums, "lines": lines}
+SOAK = 100          # seconds: an update or another job waits no longer than that
+
+
+def soak(seed, seconds=SOAK):
+    return "Soak.HC", "ring0", (ROOT / "tools/tests/soak.HC").read_text() + f"Soak({seed},{seconds});\n"
+
+
+RANDOM = {"sums": sums, "lines": lines, "soak": soak}
 
 
 def tidy():
     """Random jobs that passed an hour ago are only counted"""
     count = worker.HOME / "random.txt"
     n = int(count.read_text()) if count.exists() else 0
-    for _, folder in worker.jobs():
-        job = worker.load(folder)
+    for _, folder, job in worker.all_jobs():
         if job["title"].startswith("random ") and job.get("how", "").startswith("ok") and time.time() > job["ended"] + 3600:
-            shutil.rmtree(folder)
+            shutil.rmtree(folder, ignore_errors=True)       # somebody else may be at it too
             n += 1
     worker.write(count, str(n))
 
@@ -187,15 +196,15 @@ def feed(computers):
     mark = worker.HOME / "last-seed"
     seed = int(mark.read_text()) if mark.exists() else int(time.time())
     while True:
-        waiting = [worker.load(f) for _, f in worker.jobs()[-200:]]
-        waiting = [j for j in waiting if j["state"] == "waiting"]
+        # also old ones: a computer may be away for hours
+        waiting = [j for _, _, j in worker.all_jobs() if j["state"] == "waiting"]
         for name in computers:
             for what in RANDOM:
                 if sum(j["for"] in (None, name) for j in waiting) < 4:
                     seed += 1
                     worker.write(mark, str(seed))
                     file, kind, text = RANDOM[what](seed)
-                    more = {"limit": 60, "harmless": True, "target": name, "title": f"random {what} {seed}"}
+                    more = {"limit": SOAK + 60 if what == "soak" else 60, "harmless": True, "target": name, "title": f"random {what} {seed}"}
                     if kind == "ring0":
                         add(text, [], **more)
                     else:

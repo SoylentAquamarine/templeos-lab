@@ -8,6 +8,7 @@
     fleet report [HOURS]        how busy each computer was and what tests waited for
     fleet build WORKTREE        a full build of the committed state on whichever computer is free
     fleet add | queue | cancel | status | news | standing | serve      the queue and its service (fleetq.py)
+    fleet hp [auto | off | stay calicos|arch [HOURS]]     when the HP changes between CalicOS and Arch
 
 "run" waits for a place on any computer, runs TEST there with IMAGE as its first argument, and gives back its
 output and exit code. IMAGE and TEST are relative to WORKTREE. What a failed test left in build/NAME on another
@@ -40,13 +41,15 @@ from pathlib import Path
 #   that didn't answer is tried again
 # A new computer needs: an ssh name without a password, and from pacman qemu-full edk2-ovmf python python-pillow
 # python-cryptography python-numpy mtools dosfstools exfatprogs e2fsprogs rsync zstd openssh xorriso
+# cap: MB a test may use there, held by systemd-run. Without it a test that wants too much makes Linux end programs,
+# and in WSL that takes everything down, Steve's window too: five times on 1 and 2 January 2027
 # flip (not used yet, off everywhere): a computer that may be changed between CalicOS, where the worker server gives it
 # jobs, and Arch, where it is one of these. The service would keep its state ("calicos" or "arch") with the queue.
-Host = namedtuple("Host", "name ssh root places nice retry flip", defaults=(None, "calicos", 2, 0, 60, False))
+Host = namedtuple("Host", "name ssh root places nice retry flip cap", defaults=(None, "calicos", 2, 0, 60, False, 0))
 HOSTS = [
     Host("thinkstation", places=6),
     Host("linuxbox", "linuxbox", places=3),
-    Host("asus", "asus", "calicos", places=2, nice=15, retry=25),    # Steve's own laptop: comes and goes. Seen in 30 s
+    Host("asus", "asus", "calicos", places=1, nice=15, retry=25, cap=2900),    # Steve's own laptop: comes and goes. 3.7 GB
 ]
 
 # What a test needs besides qemu and mtools: test file -> groups of tools, one of each group. A computer that lacks
@@ -115,7 +118,7 @@ CANT = {
     ("asus", "storage_vm.py", "flush"): "its QEMU can't run the fault stick (usb-redir)",
     ("asus", "storage_vm.py", "flush2"): "its QEMU can't run the fault stick (usb-redir)",
     ("asus", "usb_watch_vm.py", None): "its QEMU can't run the fault stick (usb-redir)",
-    ("asus", "smoke.py", None): "no xorriso there",
+    ("asus", "away.py", "full.py"): "no Python clang there",       # SQLite's full tests translate the original first
 }
 
 HOME = Path(os.environ.get("FLEET_HOME") or Path.home() / ".fleet")
@@ -297,6 +300,9 @@ def job(spec):
     else:
         argv = [sys.executable, str(SELF), "_exec", spec["token"], str(spec["mem"]), *spec["argv"]]
         argv = ["bash", str(SELF.parent / "vmslot.sh"), "run", *argv]
+    if spec.get("cap"):
+        argv = ["systemd-run", "--scope", "--quiet", "--collect", "-p", f"MemoryMax={spec['cap']}M", "-p", "MemorySwapMax=512M",
+                *argv]
     if spec["nice"]:
         argv = ["nice", "-n", str(spec["nice"]), *argv]
     p = subprocess.Popen(argv, cwd=folder, env=env, stdin=subprocess.DEVNULL)
@@ -575,14 +581,19 @@ def claims():
     return out
 
 
+def held_by_all(st):
+    """"all" holds the computer, or has the next turn for it: nobody else gets a place."""
+    building = any(e["state"] == "building" for e in st["entries"])
+    return any(e["state"] == "all" or (e["state"] == "waiting" and e["cmd"].startswith("all") and not building)
+               for e in st["entries"])
+
+
 def places_used(st, host, others, places, prio="core"):
     """Places taken or spoken for: the sheet's entries, and our own not yet on it."""
+    if held_by_all(st):
+        return places
     used = 0
-    building = any(e["state"] == "building" for e in st["entries"])
     for e in st["entries"]:
-        # "all" holds the computer, or has the next turn for it: nobody else gets a place
-        if e["state"] == "all" or (e["state"] == "waiting" and e["cmd"].startswith("all") and not building):
-            return places
         # who waits for a place counts, except side work when we are core work: we go before it
         if e["state"].startswith("place-") or (e["state"] == "waiting" and e["cmd"].startswith("run")
                                                 and not (prio == "core" and e["cmd"].startswith("run side"))):
@@ -690,9 +701,11 @@ class Run:
             out.append(link)
         return out
 
-    def pick(self, links):
-        """Wait until there is a computer to sign up on, and claim it. None: none of them answers."""
+    def pick(self, again):
+        """Wait until there is a computer to sign up on, and claim it. None: none of them answers. again: gives the
+        computers this job may use now, as one can be switched on or come back while we wait."""
         while True:
+            links = again()
             states = self.states(links)
             lacks = [(n, g) for n, st in states.items() for g in self.me["needs"] if set(g) <= set(st.get("missing", []))]
             if states and len({n for n, _ in lacks}) == len(states):
@@ -718,6 +731,19 @@ class Run:
         with locked(HOME / "lock"):
             name, free = choose(rest, self.me, states)
         return name if free or (name and is_off(link.host)) else None
+
+    def repeat_on(self, local, tried):
+        """Where a test that failed elsewhere is run again: here. While "all" holds this computer: on another one
+        where it hasn't run (tried), if there is one."""
+        st = self.states([local]).get(local.host.name)
+        if not st or not held_by_all(st):
+            return [local]
+        others = [x for x in self.usable(tried) if x.host.ssh]
+        states = self.states(others)
+        others = [x for x in others if (s := states.get(x.host.name)) and not held_by_all(s)
+                  and (s.get("memtotal") or 0) >= self.mem and min(s["places"], x.host.places) >= 1
+                  and not any(set(g) <= set(s.get("missing", [])) for g in self.me["needs"])]
+        return others or [local]
 
     # ---- copying ---------------------------------------------------------------------------
 
@@ -769,11 +795,11 @@ class Run:
 
     # ---- one try on one computer -----------------------------------------------------------
 
-    def attempt(self, link, links):
+    def attempt(self, link, again):
         """-> ("done", exit code) | ("gone", why) | ("broken", why) | ("short", why) | ("move", None)"""
         h = link.host
         token = f"{os.getpid()}-{int(time.time() * 1000) % 10 ** 9}"
-        spec = {"token": token, "who": self.who, "prio": self.prio, "mem": self.mem, "nice": h.nice, "places": self.me["weight"],
+        spec = {"token": token, "who": self.who, "prio": self.prio, "mem": self.mem, "nice": h.nice, "cap": h.cap, "places": self.me["weight"],
                 "limit": os.environ.get("VM_LIMIT")}
         args = list(self.args)
         if h.ssh:
@@ -838,7 +864,7 @@ class Run:
                 link.forget()
             if not running and not move and not seen["placed"] and time.time() - looked >= POLL:
                 looked = time.time()
-                move = self.better(link, links)
+                move = self.better(link, again())
                 if move and not seen["placed"]:
                     with contextlib.suppress(OSError):
                         p.stdin.close()
@@ -918,7 +944,7 @@ class Run:
     # ---- the whole job ---------------------------------------------------------------------
 
     def go(self):
-        tried, full, results, repeat = set(), set(), [], False
+        tried, full, results, repeat, told = set(), set(), [], False, None
         local = next(x for x in self.links if not x.host.ssh)
         for link in self.links:
             why = link.host.ssh and cant(link.host, self.test, self.args)
@@ -926,21 +952,33 @@ class Run:
                 say(f"{link.host.name} can't run this test: {why}")
         shortages = 0
         while True:
-            links = [local] if repeat else self.usable(tried | full)
+            ran = {n for n, _ in results}
+            links = self.repeat_on(local, tried | full | ran) if repeat else self.usable(tried | full)
             if not links and full and shortages < 10:    # short of room may pass: ask again in a while
                 time.sleep(10 * POLL)
                 full.clear()
                 continue
-            self.record(state="choosing", host=None,
-                        bad=sorted({x.host.name for x in self.links} - {x.host.name for x in links}))
-            link = self.pick(links) if links else None
+
+            def again():
+                nonlocal told
+                now = self.repeat_on(local, tried | full | ran) if repeat else self.usable(tried | full)
+                if repeat and local not in now and told != now[0].host.name:
+                    told = now[0].host.name
+                    say(f'"all" holds {local.host.name}: repeating on {" or ".join(x.host.name for x in now)}')
+                bad = sorted({x.host.name for x in self.links} - {x.host.name for x in now})
+                if bad != self.me["bad"]:
+                    self.record(bad=bad)
+                return now
+            self.record(state="choosing", host=None)
+            again()
+            link = self.pick(again) if links else None
             if link is None:
                 gone = sorted(tried | full)
                 say("no computer can run this test now" + (f" (tried: {', '.join(gone)})" if gone else ""))
                 return self.done(results[-1][1] if results else NOHOST, results)
             name = link.host.name
             try:
-                what, value = self.attempt(link, links)
+                what, value = self.attempt(link, again)
             except Short as e:
                 what, value = "short", str(e)
             except (Gone, OSError, ValueError) as e:
@@ -971,7 +1009,7 @@ class Run:
                     return self.done(results[-1][1], results)
                 continue
             results.append((name, value))
-            if value and link.host.ssh and local.host.name not in tried and local.host.places > 0:
+            if value and not repeat and link.host.ssh and local.host.name not in tried and local.host.places > 0:
                 say(f"failed on {name} (exit {value}), once more here: its tools may be the reason")
                 repeat = True
                 continue
@@ -1166,7 +1204,7 @@ def cmd_report(hours):
 
 def main(argv):
     cmd, rest = (argv[0], argv[1:]) if argv else ("help", [])
-    if cmd in ("build", "add", "queue", "cancel", "serve", "status", "news", "standing", "_step"):
+    if cmd in ("build", "add", "queue", "cancel", "serve", "status", "news", "standing", "_step", "hp", "_hp"):
         sys.path.insert(0, str(SELF.parent))
         import fleetq
         return fleetq.main(cmd, rest)

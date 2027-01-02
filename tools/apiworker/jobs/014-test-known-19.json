@@ -1,0 +1,9 @@
+{
+ "title": "A test for known problem 19 (the Zeroing bar stays)",
+ "model": "sonnet",
+ "write": true,
+ "vm": true,
+ "tests_may_fail": true,
+ "usd": 1,
+ "prompt": "Known problem 19 in docs/KNOWN-PROBLEMS.md: find the cause in the source and write it down in docs/finds/known-19.md. If it can be shown without a real disk, write a test in tools/tests like the ones there (look at how they use a virtual machine) and try it with the calicos tool test. Don't change the system."
+}

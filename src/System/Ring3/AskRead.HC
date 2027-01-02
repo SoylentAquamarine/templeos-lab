@@ -43,6 +43,7 @@ CR3Dir *R3DirFind(CR3Win *w,U8 *dir)
 Bool R3AskTurn()
 {//Wait until the person is in front of this window. FALSE: it has none, as over SSH. A question of another
 //program is in front until it is answered, so this one comes after it
+  if (Unattended("a folder to read")) return FALSE;
   while (TRUE) {
     if (!DocPut || !Bt(&Fs->display_flags,DISPLAYf_SHOW) && !WinFrameMinimised(Fs) && WTFind(Fs)<0) return FALSE;
     if (Fs==sys_focus_task && !WinTopKeys) return TRUE;

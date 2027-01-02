@@ -20,7 +20,6 @@
 
 #define NET_ARP_NUM	8
 #define NET_ARP_TIME	(60*JIFFY_FREQ)	//Ask again after a minute
-#define NET_BUF		2048
 #define NET_UDP_NUM	4		//Conversations at once
 #define NET_UDP_MAX	1472
 
@@ -85,39 +84,9 @@ extern Bool FwReady();
 extern Bool FwAllows(I64 proto,I64 ip,I64 port);
 extern Bool FwTCP(I64 ip,I64 port,I64 my_port);
 extern U0 FwTick(Bool all=FALSE);
+extern U0 CapTick();
 
 //================================ Addresses
-
-public I64 NetIPParse(U8 *st)
-{//"10.77.0.1" to a number. 0 if it isn't an address. Strict: four parts, no spaces, no extra
-//zeros in front, because some systems read 010 as 8.
-  I64 part,n,val,res=0;
-  for (part=0;part<4;part++) {
-    val=0;
-    n=0;
-    while ('0'<=*st<='9') {
-      if (n && !val)
-	return 0;
-      val=val*10+*st++-'0';
-      if (++n>3)
-	return 0;
-    }
-    if (!n || val>255)
-      return 0;
-    res=(res<<8)|val;
-    if (part<3 && *st++!='.')
-      return 0;
-  }
-  if (*st)
-    return 0;
-  return res;
-}
-
-public U8 *NetIPSt(U8 *dst,I64 ip)
-{//Number to "10.77.0.1". dst needs 16 bytes.
-  StrPrint(dst,"%d.%d.%d.%d",ip.u8[3],ip.u8[2],ip.u8[1],ip.u8[0]);
-  return dst;
-}
 
 Bool NetIsPrivate(I64 ip)
 {//An automatic private address, 169.254.1.0 to 169.254.254.255 (RFC 3927)
@@ -375,6 +344,11 @@ Bool NetTake()
   return TRUE;
 }
 
+Bool NetIsUp()
+{//For Ring3/Capture.HC
+  return net.up;
+}
+
 U0 NetTask(U8 *)
 {//The Net task. At most 256 frames in a row, so that a flood can't stop CalicOS.
   I64 n;
@@ -387,6 +361,7 @@ U0 NetTask(U8 *)
       NetCfgTick;
       TCPTick;
       FwTick;
+      CapTick;
       Sleep(1);
     }
   } catch {				//A mistake in our code: everything off

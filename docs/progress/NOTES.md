@@ -23,7 +23,7 @@ Everyone can read this file. No passwords, keys, or private things.
 - **GUI, after the core:** the standard window (10), themes (10c), the desktop (14), the Control Panel and CalML (15, 16b), and the notes 25, 34, 35 and 39 and what is left of 33. *The planning chat read "that's GUI" to mean these too, not only item 10.* What is finished stays, and something broken in the GUI is still repaired. A core part that needs something on the screen, such as logging or the login screen, uses what there is today
 - **The core** is items 1 to 16a on the roadmap, without the GUI and the ones on hold. Video (10a) stays in it. The pointer (15c, note 50) doesn't any more (15:32).
 - **What Steve says about the user interface isn't core** (15:32). Comments about how something looks, feels or moves go on the GUI list for later, also when they arrive as new notes. They never become the main work by themselves. The exception is when something can't be used at all or loses data Logging (9c) is in it, and so are the notes about the root of C and typed deletes
-- **Paused,** he said yes to these three by name: computers that work together (16c), This Computer (16d), the file index (16e)
+- **Paused,** he said yes to these by name: computers that work together (16c), This Computer (16d). *The file index (16e) was one of them until 2 January, see note 64*
 - **Also waiting, as "everything else":** the system in memory and video memory as a disk (note 44), more cats and new cat tricks (41, 46), the database window, more small programs, the music player, games, Atari and chat. Nothing that works is taken out, and what is half done is finished or left so that it does no harm
 - Nothing is dropped. When the core works, ask him what comes first
 
@@ -41,8 +41,38 @@ Everyone can read this file. No passwords, keys, or private things.
 - **When there is time, as a side job:** go through the source for what is made for only one of the two, and write down what you find. `tools/hp` is for our own work and may stay, as long as nothing in the image needs it
 - Nothing that runs now is stopped, and build 9 doesn't wait for this
 
+**65. Everything Terry made goes into a Demos folder.** *Steve, 2 Jan 01:45:* "I want all of the games that used to be under the demo folder to get moved back to the demo folder because they're not really games." He was told that this includes real ones such as Tic-Tac-Toe and Flap Bat: "All of Terry's games put in the demos." *And at 01:47,* asked about the applications: "Yeah, everything Terry made, put in demos, and then under demos, sort by games and other stuff." This is about games, programs and examples, not about the system itself.
+
+| Folder | What goes in |
+|---|---|
+| `Demos/Games` | All of `C:/Games` except Solitaire and Minesweeper: 35. The 31 from his `Demo/Games`, and KeepAway, Titanium, ToTheFront, X-Caliber. Their help pages too |
+| `Demos/Programs` | Budget, GrModels, Logic, Span, Strut, TimeClock, Vocabulary, CalicoMusic (his Psalmody) |
+| `Demos/Examples` | All of `Programs/Examples`, about 150, in the folders they have now. Our `Sqlite.HC` is the one that isn't his: it goes to our own |
+
+- **Where:** `C:/Programs/Demos`. *Suggestion of the planning chat:* so the root of C stays as it was agreed, and the same rules for programs hold there
+- **What stays:** Solitaire and Minesweeper in `C:/Games`. Eyes, the music player and OldDisks in `C:/Programs`. Those are ours
+- *Suggested:* Bridge Builder and Ship Builder (Span, Strut) in `Demos/Games`, because one plays them. Whoever looks for them finds them there first
+- **Start menu:** Demos is an entry of its own beside Games, with Games, Programs and Examples in it, by their proper names, as soon as the menu is rearranged (note 35). Until then it opens the folder the way Games does today. Calico Music stays reachable from the desktop where it is today
+- **Nothing gets lost:** best scores, saved games, songs, budgets, work times, and what a person allowed a program, also when a folder's name was made from the path. All the links in help (the examples alone had 630), `DemoIndex.DD`, the tour and tests, the lists of what runs in ring 3 and what doesn't, `ProgSystem` in `DocPopUp.HC`, About, the Command Prompt's search for programs, Files' special rules for these folders
+- **An update takes the old files away,** but nothing that a person put there or changed
+- Nothing is deleted or rewritten, and Terry's credit stays. The ring 3 tests pass as before. A check that no link or `#include` still names an old place
+- **When:** after build 13, moved by a script, as one commit of its own. It isn't needed for 0.1.5, and it doesn't belong beside a job that changes the same paths
+
+**64. Logs and files searchable with SQLite.** *Steve, 2 Jan 01:42,* on copying the logs into SQLite beside the text files: "Oh yeah, definitely implement that." And: "And file indexing also." So 16e isn't paused any more. The plan: [SEARCH-INDEX.md](../SEARCH-INDEX.md).
+- **Nothing may depend on SQLite** ("we don't want to rely on SQLite"). Text logs stay the real ones, both databases can be thrown away, and saving a file never waits for them
+- **When:** it doesn't hold up 0.1.5. Step 1 is only a table of all our computers' logs on the ThinkStation. It can begin as a side job, and saves you from reading long logs
+- **A search to go with it** ("We'll have to create a search, I guess. Or enhance what's there"): one function that everything asks, `find` in the Command Prompt, and a plain Start > Search window. Part 3 of the plan
+- The search boxes in the Start menu and Files are GUI and wait for it
+
+**63. Tools for the CalicOS machines, and a worker that spends the API credits.** *Steve, 2 Jan 01:38:* "Yes, make it work. And I don't have the API key yet. It's going to be a few more days. But once I do, I would like to be able to plug the key in and start grinding away at those tokens." He worries that the plan's usage runs out too soon. The plan: [API-WORKER.md](../API-WORKER.md). It builds on note 56 and goes before the rest of note 55.
+- **Begin now as a side job,** beside build 13 and the Command Prompt. Everything up to the key is ready and tried with pretend answers before about 4 January
+- **First the MCP tools** (`run`, `read_file`, `log`, `screen`, `test`, `restart`), because you can use them yourself at once, without a key
+- **Then the worker** with its queue, limits and log, and twenty jobs that wait for it
+- **No call that costs money before he has put the key in himself.** No credits are bought and auto-reload stays off
+- It never merges. Your reading costs the plan's usage, so its reports are ten lines at most
+
 **62. A Command Prompt, like a small DOS.** *Steve, 2 Jan 01:21:* "Let's make the boot option for command prompt refer to that new command prompt, and let's use it like a DOS, but we'll just call it command prompt. ... A very limited command interpreter, but functional. And we'll add more stuff as we go." The plan, with the commands: [COMMAND-PROMPT.md](../COMMAND-PROMPT.md), roadmap 16f.
-- **When:** towards the end of the core (01:24: "Just write it up towards the end of the operating system section of the roadmap"), so after the rest of the core and before the GUI. Not now, and no side job yet
+- **When:** as he told you himself: 0.1.5 needs it, and you schedule it. That replaces what stood here
 - **Safe mode in two kinds,** with the Command Prompt and with the Calico C Shell (01:24)
 - **It is core,** not look and feel: he wants to start the computer with it
 - Today's Terminal isn't replaced. It stays as the Calico C Shell, and step 6 gives it that name
@@ -100,7 +130,7 @@ Everyone can read this file. No passwords, keys, or private things.
    - Without TLS it goes only through the SSH connection to the script, which uses it for that call and doesn't keep or log it
    - **Never in a build, an image, an update or the repository.** The file's name is in `.gitignore`, images are made from the source and never from a machine's disk, and the check before an upload (VERSIONS.md) looks for the file and for anything shaped like an API key, in the image and in every commit. The test that proves it: put a false key in, build, and see that the check stops it
 - **Before the first call Steve decides:** a key of its own just for CalicOS, so that it can be cancelled alone, and a limit for each day in dollars. The API is billed apart from his subscription. Prepare everything up to there with a pretend answer, so that nothing waits for him. Never look for a key in his other projects
-- *An honest word from the planning chat:* this doesn't give more tokens, and the narrow place today is the builds. What it gives is work done on the machine itself. Measure whether it helps
+- *Corrected by the planning chat, 2 January:* the API credits do come on top of the plan, so this does give more tokens. What it gives is work done on the machine itself. Measure whether it helps
 
 **48. The changed start-up loader: Steve says yes.** *Steve, 31 Dec 15:07.* He was asked: is it okay to install the changed loader, for the new places in the root of C, once it passes its tests, on one machine first? He knows that a machine whose loader fails has to be started from the thumb drive. "Yes, please."
 - **What the yes covers:** the loader that knows `Boot` (d93d313 and what follows from it), when all its tests have passed on the exact build that goes out. First one machine, *suggested the HP, because it has the watchdog.* The other one only after the first has started with it several times, from off too, and with both systems

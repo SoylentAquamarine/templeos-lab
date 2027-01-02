@@ -21,6 +21,8 @@
 #define NET_MAC_ALL	0xFFFFFFFFFFFF	//Everyone on the local network
 #define NET_IP_ALL	0xFFFFFFFF
 
+#define NET_BUF		2048
+
 #define TCPF_FIN	0x01	//I have finished sending
 #define TCPF_SYN	0x02	//Start a connection
 #define TCPF_RST	0x04	//Break the connection
@@ -85,6 +87,37 @@ public U8 *NetReason(I64 reason)
     case NETR_TCP_OPT:	return "bad TCP option";
     default:		return "?";
   }
+}
+
+public I64 NetIPParse(U8 *st)
+{//"10.77.0.1" to a number. 0 if it isn't an address. Strict: four parts, no spaces, no extra
+//zeros in front, because some systems read 010 as 8.
+  I64 part,n,val,res=0;
+  for (part=0;part<4;part++) {
+    val=0;
+    n=0;
+    while ('0'<=*st<='9') {
+      if (n && !val)
+	return 0;
+      val=val*10+*st++-'0';
+      if (++n>3)
+	return 0;
+    }
+    if (!n || val>255)
+      return 0;
+    res=(res<<8)|val;
+    if (part<3 && *st++!='.')
+      return 0;
+  }
+  if (*st)
+    return 0;
+  return res;
+}
+
+public U8 *NetIPSt(U8 *dst,I64 ip)
+{//Number to "10.77.0.1". dst needs 16 bytes.
+  StrPrint(dst,"%d.%d.%d.%d",ip.u8[3],ip.u8[2],ip.u8[1],ip.u8[0]);
+  return dst;
 }
 
 public Bool NetIPOne(I64 ip)

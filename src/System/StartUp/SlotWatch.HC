@@ -15,11 +15,11 @@ I64 slot_net=1;	//Our address. The network is loaded later, so it is looked at b
 
 Bool SlotNetOk()
 {//Only if the updater noted that the network worked before.
-  if (!FileFind("::/Logs/UpdateNet.TXT")) return TRUE;
   slot_net=0;
-  try
-    ExePutS("slot_net=net.up && net.ip;");
-  catch
+  try {	//A disk error here is a no. This task would end, and the old system come back without a word
+    if (!FileFind("::/Logs/UpdateNet.TXT")) slot_net=1;
+    else ExePutS("slot_net=net.up && net.ip;");
+  } catch
     Fs->catch_except=TRUE;
   return slot_net!=0;
 }
@@ -69,8 +69,8 @@ U0 SlotWatchTask(I64)
   else if (!SlotDiskOk) why="the disk can't be written";
   else if (!SlotNetOk) why="the network worked before and doesn't now";
   if (!why && (*verdict)(TRUE)) {
+    SlotDogStop;	//First: an error below would leave the watchdog on, and it restarts a good system
     if (FileFind("::/Logs/UpdateNet.TXT")) Del("::/Logs/UpdateNet.TXT");
-    SlotDogStop;
     LogPut(LP_TRIAL,LL_NOTE,"The new system works and stays");
     return;
   }

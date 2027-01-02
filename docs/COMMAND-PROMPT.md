@@ -1,6 +1,6 @@
 # The Command Prompt
 
-**Asked for by Steve, 2 January 2027, 01:21.** A requirement for 0.1.5 since 2 January. Steps 1 to 4 are made. It is the last part of the core (roadmap 16f), before the GUI.
+**Asked for by Steve, 2 January 2027, 01:21.** Steps 1 to 4 are made. It is part of the core (roadmap 16f), and 0.1.5 needs it (Steve to Claude Code, 2 January).
 
 A plain window for files and programs, like DOS but much smaller. You type `dir` or `copy a.txt b.txt`, not a program. It is a new thing beside the terminal we have, which stays as it is and gets another name.
 
@@ -70,7 +70,7 @@ One colour on black, a plain font, a blinking underline. No links, no menus in t
 | `del` | To the Recycle Bin. `del` of several files asks once, with the number |
 | `type` | Shows a text file. `/p` a page at a time |
 | `edit` | Opens a file in the editor, or starts a new one |
-| `find` | Finds files by name. `/t` looks for words inside them. The same search as Start > Search later (plan: `docs/SEARCH-INDEX.md` on main) |
+| `find` | Finds files by name. `/t` looks for words inside them. The same search as Start > Search later ([plan](SEARCH-INDEX.md)) |
 | `drives` | The drives, with name and free space |
 | `cls`, `date`, `time`, `ver`, `mem` | As in DOS. `date` and `time` only show |
 | `help` | The list, each in one line |

@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""What tools/calicos_mcp.py calls instead of fleet when it works for the worker: the same, with the virtual
+machine inside a box without network, and on this computer only."""
+import os
+import sys
+from pathlib import Path
+
+APP = Path(__file__).resolve().parents[2]
+SELF = "tools/apiworker/boxrun.py"
+
+
+def rewrite(args):
+    if args[:4] == ["run", "--here", "--prio", "side"] and args[6:7] == ["tools/calicos_mcp_guest.py"]:
+        image, folder, parent = args[5], args[7], args[8]
+        return ["run", "--here", "--prio", "side", str(APP), image, SELF, "guest", folder, parent]
+    if args[:3] == ["run", "--prio", "side"]:
+        tree, image, script, *more = args[3:]
+        return ["run", "--here", "--prio", "side", "--mem", "2500", str(APP), image, SELF, "test", tree, script, *more]
+    raise SystemExit("boxfleet: not a call it knows")
+
+
+if __name__ == "__main__":
+    fleet = os.environ["APIWORKER_FLEET"]
+    os.environ["VM_WHO"] = "apiworker"
+    os.execv(fleet, [fleet, *rewrite(sys.argv[1:])])

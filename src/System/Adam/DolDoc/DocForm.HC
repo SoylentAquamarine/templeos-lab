@@ -330,8 +330,17 @@ dm_restart:
   return res;
 }
 
+public Bool (*fp_nobody)(U8 *what)=NULL;	//Worker.HC: is this task part of a test job?
+public Bool Unattended(U8 *what)
+{//A test job asks nobody: a question would wait until its time is over, and a click by somebody who passes by must
+//not give it a right. Whoever asks the person something looks here first, and if TRUE, takes No, Cancel or nothing
+//as the answer. what: in a few words, for the output of the job
+  return fp_nobody && (*fp_nobody)(what);
+}
+
 public I64 PopUpMenu(CDoc *doc,I64 dof_flags=0)
 {//Run menu chooser doc in PopUp win task. Enter and Space choose, Esc chooses nothing.
+  if (Unattended("a question")) return DOCM_CANCEL;
   doc->flags|=DOCF_SIZE_MIN | DOCF_FORM | DOCF_ESC_CANCELS;
   return PopUpPrint("WinTallNew;DocMenu(0x%X,0x%X);",doc,dof_flags);
 }
@@ -339,6 +348,7 @@ public I64 PopUpMenu(CDoc *doc,I64 dof_flags=0)
 public Bool PopUpForm(U8 *_d,U8 *class_name=lastclass,
 	I64 dof_flags=DOF_SIZE_MIN,U8 *header=NULL,U8 *footer=NULL)
 {//See $LK,"::/Programs/Examples/DolDoc/Form.HC"$ and $LK,"::/Programs/Examples/LastClass.HC"$.
+  if (Unattended("a form")) return FALSE;
   return PopUpPrint("WinTallNew;DocForm(0x%X,0x%X,0x%X,0x%X,0x%X);",_d,class_name,
 	dof_flags,header,footer);
 }
