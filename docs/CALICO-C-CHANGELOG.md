@@ -1,5 +1,22 @@
 # Calico C language and compiler changelog
 
+## The rule for && and || (written down 2 Jan 2027, no change)
+
+The right side of `&&` and `||` waits for the left side **only when the operators are the test itself** of `if`, `while`,
+`do ... while` or `for`. Everywhere else they make a value, and then **both sides always run**.
+
+| Where | What runs |
+|---|---|
+| `if (a() && b())`, `while`, `do ... while`, the middle part of `for` | `b` only when `a` doesn't decide |
+| The same inside brackets or behind `!`: `if (!(a() && b()) || c())` | `b` and `c` only when needed |
+| `return a() && b();`, `x=a() && b();`, `I64 x=a() && b();` | both |
+| `F(a() && b())`, `t[a() && b()]`, `switch (a() && b())` | both |
+| Inside a test, but used as a value there: `if (F(a() && b()))`, `if ((a() && b())==0)`, `if (x=a() && b())` | both |
+
+So `return p && (*p)();` calls address 0 when `p` is NULL. That restarted the computer at every question when it was started
+without the desktop. Write `if (!p) return FALSE; return (*p)();`. `OPTf_WARN_AND_OR_VALUE` shows such places.
+[Test](../tools/tests/ccfix/CcAndOr.HC), part of `tools/tests/ccfix_vm.py`.
+
 ## Calico C 0.15 (1 Jan 2027): bits, shifts, remainders and F64 results
 
 Faults that gave wrong results without a word, all from TempleOS. Tests: `tools/tests/codegen/bits.py`.

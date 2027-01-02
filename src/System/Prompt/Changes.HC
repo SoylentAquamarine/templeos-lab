@@ -117,11 +117,18 @@ U0 CmdpWatch(CCmdp *c)
 {//Runs beside a command that copies, in a window. At Ctrl-C the kernel's copy stops between two pieces, as at
 //Ctrl-Alt-C: it gives the room of the unfinished file back and throws 'Break'
   I64 key=Char2ScanCode('c');
+  Bool sent=FALSE;
   while (TRUE) {
-    if (c->copying && sys_focus_task==c->task && Bt(kbd.down_bitmap,SC_CTRL) && !Bt(kbd.down_bitmap,SC_ALT) &&
-	  Bt(kbd.down_bitmap,key)) {
-      c->stop=TRUE;
-      if (c->task->fs_wr>0) LBts(&c->task->task_flags,TASKf_PENDING_BREAK);
+    if (!c->copying) sent=FALSE;
+    else {
+      if (sys_focus_task==c->task && Bt(kbd.down_bitmap,SC_CTRL) && !Bt(kbd.down_bitmap,SC_ALT) &&
+	    Bt(kbd.down_bitmap,key))
+	c->stop=TRUE;
+      //The key may be up again before the writing begins, while the file is still being read: remembered
+      if (c->stop && !sent && c->task->fs_wr>0) {
+	LBts(&c->task->task_flags,TASKf_PENDING_BREAK);
+	sent=TRUE;
+      }
     }
     Sleep(20);
   }
@@ -151,7 +158,8 @@ U0 CmdpSayOff(CCmdp *c,Bool stop)
 
 I64 CmdpCopyFile(CCmdp *c,U8 *src,U8 *dst)
 {//1: copied. 0: not, and that was said. -1: stopped, and nothing is left of this one
-  CDirEntry de;
+  CDirEntry de,was;
+  Bool had;
   I64 res=0,size=0,free=-1,src_id=DrvId(*src),dst_id=DrvId(*dst);
   CDrv *dv;
   if (CmdpStopped(c)) return -1;
@@ -159,6 +167,8 @@ I64 CmdpCopyFile(CCmdp *c,U8 *src,U8 *dst)
     size=de.size;
     Free(de.full_name);
   }
+  had=FileFind(dst,&was,FUF_JUST_FILES);
+  if (had) Free(was.full_name);
   try {
     if (!DocWalled(src) || DocWallAdd(dst)) {	//What a program wrote stays marked as that
       if (!c->headless && !c->watch) c->watch=Spawn(&CmdpWatch,c,"Copy watch",,Fs);
@@ -167,8 +177,16 @@ I64 CmdpCopyFile(CCmdp *c,U8 *src,U8 *dst)
     }
   } catch {
     Fs->catch_except=TRUE;
-    if (Fs->except_ch=='Break') c->stop=TRUE;
     res=0;
+    if (Fs->except_ch=='Break') {
+      c->stop=TRUE;
+      //It may have come when the file was written whole (a packed or unpacked copy, the last piece): then
+      //it is there, and counts. An unfinished one is gone, and what was there before is as it was
+      if (FileFind(dst,&de,FUF_JUST_FILES)) {
+	res=!had || de.clus!=was.clus;
+	Free(de.full_name);
+      }
+    }
   }
   c->copying=FALSE;
   LBtr(&Fs->task_flags,TASKf_PENDING_BREAK);
@@ -361,7 +379,7 @@ U0 CmdpCount(CCmdp *c,I64 done,I64 n,Bool move)
   U8 *word="copied";
   Bool stop=CmdpSayOn(c);
   if (move) word="moved";
-  if (stop) CmdpPrint(c,"Stopped: %d of %d files were %s.\n",done,n,word);
+  if (stop && done<n) CmdpPrint(c,"Stopped: %d of %d files were %s.\n",done,n,word);
   else if (done<n) CmdpPrint(c,"%d of %d files %s.\n",done,n,word);
   else if (done==1) CmdpPrint(c,"1 file %s.\n",word);
   else CmdpPrint(c,"%d files %s.\n",done,word);

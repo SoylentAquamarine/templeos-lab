@@ -69,8 +69,8 @@ I64 R3Capture(CR3Proc *p,I64 what,I64 num,I64 user)
   if (!(fs=R3Fun("Capture")) || !(fl=R3Fun("CapLast")) || !(fr=R3Fun("CapRead"))) return R3_ENOSYS;
   need=R3Need(w,"packets");
   if (what==R3C_NET) {
-    fl=R3Fun("NetIsUp");
-    return fl && (*fl)();
+    if (!(fl=R3Fun("NetIsUp"))) return FALSE;	//Not with &&: as a value, both sides run
+    return (*fl)();
   }
   if (what==R3C_START && !need->okay) {
     if (Unattended("a look at the network's traffic") || w->noes>=R3_NOES_MAX || Fs!=sys_focus_task) return R3_EACCES;	//Nobody there to ask

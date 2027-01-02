@@ -103,6 +103,8 @@ public U0 GrPrint(CDC *dc,I64 x,I64 y,U8 *fmt,...)
   ...
 
 $WW,1$$FG$$ID,-2$
+* $FG,2$&&$FG$ and $FG,2$||$FG$ stop early only as the test of $FG,2$if$FG$, $FG,2$while$FG$ and $FG,2$for$FG$.  Used as a value, as in $FG,2$return p && F(p);$FG$ or $FG,2$x=a || b;$FG$, both sides always run.
+
 * Allows "$FG,2$5<i<j+1<20$FG$" instead of "$FG,2$5<i && i<j+1 && j+1<20$FG$".
 $ID,2$
 $FG,2$if (13<=age<20)

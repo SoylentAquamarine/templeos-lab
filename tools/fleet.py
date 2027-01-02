@@ -45,9 +45,11 @@ from pathlib import Path
 # and in WSL that takes everything down, Steve's window too: five times on 1 and 2 January 2027
 # flip (not used yet, off everywhere): a computer that may be changed between CalicOS, where the worker server gives it
 # jobs, and Arch, where it is one of these. The service would keep its state ("calicos" or "arch") with the queue.
-Host = namedtuple("Host", "name ssh root places nice retry flip cap", defaults=(None, "calicos", 2, 0, 60, False, 0))
+# ram: on this computer a test's working folder is made there (a tmpfs), so that its disks aren't written to the SSD
+Host = namedtuple("Host", "name ssh root places nice retry flip cap ram",
+                  defaults=(None, "calicos", 2, 0, 60, False, 0, ""))
 HOSTS = [
-    Host("thinkstation", places=6),
+    Host("thinkstation", places=6, ram="/dev/shm/calicos-fleet"),
     Host("linuxbox", "linuxbox", places=3),
     Host("asus", "asus", "calicos", places=1, nice=15, retry=25, cap=2900),    # Steve's own laptop: comes and goes. 3.7 GB
 ]
@@ -197,6 +199,84 @@ def pressure(what):
         return None
 
 
+def disks(mounts="/proc/mounts", sys="/sys/dev/block"):
+    """Written bytes and busy time of each disk that is mounted here, by the first folder it is mounted on."""
+    out, seen = {}, set()
+    with contextlib.suppress(OSError):
+        for line in sorted(Path(mounts).read_text().splitlines(), key=lambda x: len(x.split()[1])):
+            dev, mount = line.split()[:2]
+            if not dev.startswith("/dev/") or dev.startswith("/dev/loop") or mount.startswith("/boot"):
+                continue
+            with contextlib.suppress(OSError, IndexError):
+                n = os.stat(mount).st_dev
+                if n not in seen:
+                    seen.add(n)
+                    f = Path(f"{sys}/{os.major(n)}:{os.minor(n)}/stat").read_text().split()
+                    out[mount] = [int(f[6]) * 512, int(f[9])]
+    return out
+
+
+def write_rates(rows):
+    """Rows of disks.csv -> {(computer, disk): (GB written per hour, part of the time it was busy)}."""
+    by = {}
+    for r in rows:
+        by.setdefault((r["computer"], r["disk"]), []).append((num(r["time"]), num(r["written"]), num(r["busy_ms"])))
+    out = {}
+    for key, seen in by.items():
+        seen.sort()
+        secs = written = busy = 0
+        for (t0, w0, b0), (t1, w1, b1) in zip(seen, seen[1:]):
+            if w1 >= w0 and b1 >= b0 and t1 > t0:       # not across a restart
+                secs, written, busy = secs + t1 - t0, written + w1 - w0, busy + b1 - b0
+        if secs:
+            out[key] = (written / secs * 3600 / 1e9, min(1.0, busy / 1000 / secs))
+    return out
+
+
+def disk_log(since):
+    try:
+        with open(HOME / "disks.csv", newline="") as f:
+            return [r for r in csv.DictReader(f) if num(r["time"]) >= since]
+    except OSError:
+        return []
+
+
+def prune(folder, days=None, gb=None):
+    """What failed tests left is kept for a few days (FLEET_KEEPDAYS) and up to some GB of really used bytes
+    (FLEET_KEEPGB); the newest stays whatever it takes. -> (MB kept, lines about what was removed in the last day)."""
+    days = float(os.environ.get("FLEET_KEEPDAYS", 3)) if days is None else days
+    limit = int(float(os.environ.get("FLEET_KEEPGB", 10) if gb is None else gb) * 1024)
+    note = folder.parent / f"{folder.name}.removed.log"
+    total = 0
+    try:
+        entries = sorted((d for d in folder.iterdir()), key=lambda d: -d.lstat().st_mtime)
+    except OSError:
+        entries = []
+    for i, d in enumerate(entries):
+        with contextlib.suppress(OSError):
+            mb = used_mb(d)
+            old = time.time() - d.lstat().st_mtime > days * 86400
+            if old or (i and total + mb > limit):
+                shutil.rmtree(d) if d.is_dir() and not d.is_symlink() else d.unlink()
+                with open(note, "a") as f:
+                    f.write(f"{int(time.time())} {d.name} ({mb} MB, {'too old' if old else 'over the limit'})\n")
+            else:
+                total += mb
+    removed = []
+    with contextlib.suppress(OSError, ValueError):
+        removed = [x.split(" ", 1)[1] for x in note.read_text().splitlines() if time.time() - int(x.split()[0]) < 86400]
+    return total, removed
+
+
+def with_kept(st, folders):
+    """A computer's status with what is kept there of failed tests."""
+    for f in folders:
+        mb, removed = prune(f)
+        st["kept_mb"] = st.get("kept_mb", 0) + mb
+        st["removed"] = st.get("removed", []) + removed
+    return st
+
+
 def status(root, sheet):
     d = root
     while not d.exists():
@@ -208,7 +288,7 @@ def status(root, sheet):
     return {"places": places, "entries": sheet_entries(sheet), "load": os.getloadavg()[0], "cores": os.cpu_count(),
             "mem": meminfo("MemAvailable"), "memtotal": meminfo("MemTotal"), "disk": shutil.disk_usage(d).free >> 20,
             "cpu_psi": pressure("cpu"), "mem_psi": pressure("memory"), "io_psi": pressure("io"), "now": time.time(),
-            "missing": missing_tools()}
+            "missing": missing_tools(), "disks": disks()}
 
 
 @contextlib.contextmanager
@@ -253,6 +333,163 @@ def remote_putimg(root, key, name):
         tmp.unlink(missing_ok=True)
 
 
+def fetch_max():
+    """Bytes of what a failed test left that are brought back (really used ones: holes are free)."""
+    return int(os.environ.get("FLEET_FETCH_MAX", 2048)) << 20
+
+
+def within(files, limit):
+    """files: (used, size, path). -> (those brought back, smallest first, those that stay where they are)."""
+    take, stay, total = [], [], 0
+    for used, size, path in sorted(files):
+        if total + used <= limit:
+            total += used
+            take.append(path)
+        else:
+            stay.append(path)
+    return take, stay
+
+
+def sizes_below(top):
+    """(bytes used, size, path relative to top) of every file and link in top; top itself may be a file."""
+    out = []
+    for f in [top] if top.is_file() else (Path(d) / n for d, dirs, names in os.walk(top)
+                                          for n in names + [x for x in dirs if os.path.islink(os.path.join(d, x))]):
+        with contextlib.suppress(OSError):
+            st = f.lstat()
+            out.append((st.st_blocks * 512, st.st_size, "." if f == top else str(f.relative_to(top))))
+    return out
+
+
+def sparse_copy(src, dst):
+    """The folder or file src as dst, its holes still holes. -> the paths that were over the limit and not copied."""
+    take, stay = within(sizes_below(src), fetch_max())
+    cp = ["cp", "-d", "--sparse=always", "--preserve=mode,timestamps"]
+    if src.is_file():
+        if take:
+            subprocess.run([*cp, str(src), str(dst)], check=True)
+        return stay
+    dst.mkdir(parents=True, exist_ok=True)
+    for i in range(0, len(take), 200):
+        subprocess.run([*cp, "--parents", "--remove-destination", "-t", str(dst.resolve()), "--", *take[i:i + 200]],
+                       cwd=src, check=True)
+    return stay
+
+
+DISKS = (".raw", ".qcow2", ".img", ".vdi", ".part")
+
+
+def used_mb(top):
+    return sum(u for u, _, _ in sizes_below(top)) >> 20 if top.is_dir() else 0
+
+
+def sizes_read():
+    try:
+        return json.loads((HOME / "sizes.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def size_of(key):
+    """MB a test's working folder is expected to take: what it took before, and a quarter more."""
+    known = sizes_read()
+    mb = known.get(key, known.get(key.split()[0]))
+    return int(os.environ.get("FLEET_RAMFIRST", 1500)) if mb is None else int(mb * 1.25) + 100
+
+
+def size_note(key, mb):
+    with locked(HOME / "sizes.lock"):
+        known = sizes_read()
+        for k in (key, key.split()[0]):
+            known[k] = max(mb, int(known.get(k, 0) * 0.7))
+        tmp = HOME / "sizes.json.tmp"
+        tmp.write_text(json.dumps(known))
+        tmp.replace(HOME / "sizes.json")
+
+
+def shadow_tree(source, dest):
+    """The worktree as a test sees it from another folder: tools/ copied (tests find the tree from their own place),
+    an empty build/, and everything else a link to the original."""
+    dest.mkdir(parents=True)
+    for e in source.iterdir():
+        if e.name == "tools":
+            shutil.copytree(e, dest / e.name, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+        elif e.name not in ("build", "__pycache__"):
+            (dest / e.name).symlink_to(e)
+    (dest / "build").mkdir()
+
+
+def work_folder(w, mem):
+    """Inside the place: where this test works. In memory if there is room for it beside what others have reserved,
+    else on the large disk (FLEET_HOME)."""
+    ram, token = Path(w["ram"]), w["token"]
+    need = size_of(w["key"])
+    folder = Path(w["dir"])
+    try:
+        (ram / "reserved").mkdir(parents=True, exist_ok=True)
+        with locked(ram / ".lock"):
+            outstanding = 0
+            for f in (ram / "reserved").iterdir():
+                try:
+                    r = json.loads(f.read_text())
+                    os.kill(r["pid"], 0)
+                    outstanding += max(0, r["mb"] - used_mb(Path(r["dir"])))
+                except ProcessLookupError:               # it was killed: nobody else clears it away
+                    shutil.rmtree(r["dir"], ignore_errors=True)
+                    f.unlink(missing_ok=True)
+                except (OSError, ValueError, KeyError):
+                    pass
+            keep = int(os.environ.get("FLEET_RAMKEEP", 3000))
+            if (need <= int(os.environ.get("FLEET_RAMMAX", 4000))
+                    and meminfo("MemAvailable") - outstanding - mem - need >= keep
+                    and (shutil.disk_usage(ram).free >> 20) - outstanding - need >= 500):
+                folder = ram / "jobs" / token
+                (ram / "reserved" / token).write_text(json.dumps({"pid": w["pid"], "mb": need, "dir": str(folder)}))
+    except OSError:
+        pass
+    Path(w["dir"] + ".where").write_text(str(folder))
+    shadow_tree(Path(w["source"]), folder)
+    return folder
+
+
+def work_end(w, code, ended, peak=0):
+    """After a test: its small results into the caller's tree, everything of a failed one to the large disk, and the
+    working folder away."""
+    where = Path(w["dir"] + ".where")
+    try:
+        folder = Path(where.read_text())
+    except OSError:
+        return
+    for p in of_folder(folder):                  # a machine it left behind
+        with contextlib.suppress(OSError):
+            os.kill(p, signal.SIGKILL)
+    build, ram = folder / "build", Path(w["ram"])
+    if build.is_dir() and not ended:
+        size_note(w["key"], max(peak, used_mb(folder)))
+        if code and folder.is_relative_to(ram) and shutil.disk_usage(ram).free >> 20 < 200:
+            size_note(w["key"], 99999)           # it filled the memory: on the disk from now on
+        dest = Path(w["source"]) / "build"
+        dest.mkdir(exist_ok=True)
+        take, _ = within([f for f in sizes_below(build)
+                          if Path(f[2]).suffix not in DISKS and f[1] < 50 << 20], fetch_max())
+        if take:
+            for i in range(0, len(take), 200):
+                subprocess.run(["cp", "-d", "--sparse=always", "--parents", "--remove-destination", "-t",
+                                str(dest.resolve()), "--", *take[i:i + 200]], cwd=build)
+            say(f"what it wrote in build/ is in {dest} (without disks)")
+        if code and any(build.iterdir()):
+            failed = HOME / "failed" / f"{time.strftime('%m%d-%H%M%S')}-{Path(w['key'].split()[0]).stem}-{w['token']}"
+            failed.parent.mkdir(parents=True, exist_ok=True)
+            if subprocess.run(["cp", "-a", "--sparse=always", str(build), str(failed)]).returncode == 0:
+                say(f"what it left, disks too, is in {failed}")
+            else:
+                say(f"what it left couldn't be copied to {failed}: it stays in {folder}")
+                return
+    shutil.rmtree(folder, ignore_errors=True)
+    where.unlink(missing_ok=True)
+    (ram / "reserved" / w["token"]).unlink(missing_ok=True)
+
+
 def copy_tree(source, dest):
     """A job's own tree: hard links, without build/ and .git of a folder."""
     def skip(folder, names):
@@ -281,8 +518,17 @@ def job(spec):
         with locked(spec["tree"].rstrip("/") + ".lock" if spec.get("shared") else mine.parent / ".copy.lock", fcntl.LOCK_SH):
             copy_tree(Path(spec["tree"]), mine)
     folder = Path(spec["dir"])
+    work = None
+    if spec.get("ram"):                  # the folder is made inside the place: see work_folder
+        work = {"ram": spec["ram"], "source": spec["source"], "dir": spec["dir"], "token": spec["token"],
+                "key": spec["key"], "pid": os.getpid()}
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        folder = Path(spec["source"])
     env = dict(os.environ, VM_WHO=spec["who"], VM_PRIO=spec["prio"], PYTHONUNBUFFERED="1")
     env.pop("VMSLOT_HELD", None)
+    env.pop("FLEET_WORK", None)
+    if work:
+        env["FLEET_WORK"] = json.dumps(work)
     env["VM_SHOW"] = shlex.join(spec["argv"])
     env["VM_PLACES"] = str(spec.get("places", 1))
     if spec.get("limit"):
@@ -318,7 +564,16 @@ def job(spec):
         ended.append(True)
         p.terminate()
     threading.Thread(target=watch, daemon=True).start()
+    peak, over = [0], threading.Event()
+
+    def measure():                       # a test deletes its disks before it ends: the most it had is what counts
+        while not over.wait(float(os.environ.get("FLEET_MEASURE", 3))):
+            with contextlib.suppress(OSError):
+                peak[0] = max(peak[0], used_mb(Path(Path(work["dir"] + ".where").read_text())))
+    if work:
+        threading.Thread(target=measure, daemon=True).start()
     r = p.wait()
+    over.set()
     r = 128 - r if r < 0 else r
     if spec.get("build"):                    # nothing of it may stay and hold the build turn
         for left in of_folder(folder):
@@ -329,8 +584,13 @@ def job(spec):
             with contextlib.suppress(OSError):
                 print("fleet: the build turn here is still held by " + "; ".join(held), file=sys.stderr, flush=True)
     results = []
+    if work:
+        try:
+            work_end(work, r, bool(ended), peak[0])
+        except (OSError, subprocess.SubprocessError) as e:
+            say(f"clearing up after the test failed: {e}")
     with contextlib.suppress(OSError):
-        results = [e.name for e in (folder / "build").iterdir()
+        results = [] if work else [e.name for e in (folder / "build").iterdir()
                    if e.name != "fleet" and not e.name.startswith("work-") and e.stat().st_mtime >= start - 1]
     if ended and spec.get("tree"):       # nobody will fetch anything
         shutil.rmtree(folder, ignore_errors=True)
@@ -353,6 +613,9 @@ def execute(token, mem, argv):
         sys.exit(NOROOM)
     print(f"{mark} started", file=sys.stderr, flush=True)
     os.environ.pop("VM_SHOW", None)
+    w = os.environ.pop("FLEET_WORK", None)
+    if w:
+        os.chdir(work_folder(json.loads(w), int(mem)))
     os.execvp(argv[0], argv)
 
 
@@ -532,7 +795,7 @@ class Link:
     def status(self, fresh=POLL):
         """Its status, from the cache if new enough. Gone if it didn't answer (and is left alone a while)."""
         if not self.host.ssh:
-            return status(Path.home(), SHEET)
+            return with_kept(status(Path.home(), SHEET), [HOME / "kept", HOME / "failed"])
         cache = HOME / "status" / f"{self.host.name}.json"
         with locked(str(cache) + ".lock"):
             try:
@@ -781,7 +1044,7 @@ class Run:
                 paths.append(f"{root}/img/{ikey}/{image.name}")
                 locks.append(f"{root}/img/{ikey}.lock")
             tree = f"{root}/w/{key}"
-            r = link.run(["rsync", "-a", "--delete", "--delete-excluded", "--exclude", ".git", "--exclude", "/build",
+            r = link.run(["rsync", "-a", "--sparse", "--delete", "--delete-excluded", "--exclude", ".git", "--exclude", "/build",
                           "--exclude", "__pycache__", "--exclude", "Keys.HC", "--exclude", "*.raw",
                           "--exclude", "*.img", "--exclude", "*.qcow2", "--exclude", "*.vdi",
                           "-e", shlex.join(link.ssh()), f"--rsync-path=flock {shlex.quote(tree + '.lock')} rsync",
@@ -828,6 +1091,11 @@ class Run:
                 folder = str(self.tree / "build" / "fleet" / token)
                 spec.update(tree=str(self.tree))
             spec.update(dir=folder, sheet=str(SHEET))
+            if h.ram and "--again" not in args:         # --again reads what the last run left in the tree
+                spec.pop("tree", None)
+                spec.update(ram=h.ram, source=str(self.tree), dir=str(HOME / "work" / token), key=self.me["test"])
+                args = [str(self.tree / a) if not a.startswith(("/", "-")) and (self.tree / a).is_file() else a
+                        for a in args]
         spec["argv"] = ["python3", "-B", self.test, image, *args]
         blob = base64.b64encode(json.dumps(spec).encode()).decode()
         mark = f"@@fleet:{token} ".encode()
@@ -907,18 +1175,19 @@ class Run:
         short = m.group().decode() if m else None
         if code == 137 and b"time limit" not in seen["tail"]:
             short = "the test was killed (out of memory?)"
-        if code or not h.ssh:
-            self.fetch_results(link, spec, results)
-        self.drop(link, spec)
+        if not ((code or not h.ssh) and self.fetch_results(link, spec, results)):
+            self.drop(link, spec)
         if short:
             return "short", short
         return "done", code
 
     def fetch_results(self, link, spec, results):
         """build/NAME of a job that had a tree of its own, into the caller's tree. From another computer it is
-        build/NAME.on-COMPUTER: what is in build/NAME here is never moved or written over by it."""
+        build/NAME.on-COMPUTER: what is in build/NAME here is never moved or written over by it.
+        -> True if something was too big to bring: the job's folder must then stay."""
+        stays = []
         if "tree" not in spec:
-            return
+            return False
         (self.tree / "build").mkdir(exist_ok=True)
         for name in results:
             if "/" in name or name.startswith("."):
@@ -926,22 +1195,59 @@ class Run:
             src = Path(spec["dir"]) / "build" / name
             if not link.host.ssh:
                 dst = self.tree / "build" / name
-                if src.is_dir():
-                    shutil.copytree(src, dst, dirs_exist_ok=True, symlinks=True)
-                else:
-                    shutil.copy2(src, dst)
+                stays += [f"{name}/{x}" if x != "." else name for x in sparse_copy(src, dst)]
                 continue
             dst = self.tree / "build" / f"{name}.on-{link.host.name}"
             if dst.is_dir():
                 shutil.rmtree(dst)                   # ours, from an earlier try
             with contextlib.suppress(Gone):
-                is_dir = link.run([*link.ssh(), link.host.ssh, f"test -d {shlex.quote(str(src))}"]).returncode == 0
-                r = link.run(["rsync", "-a", "-e", shlex.join(link.ssh()), "--exclude", "*.raw", "--exclude", "*.qcow2",
-                              "--exclude", "*.img", "--exclude", "*.vdi", "--max-size=50m",
+                found = link.run([*link.ssh(), link.host.ssh,
+                                  f"find {shlex.quote(str(src))} -type f -printf '%b %s %y %P\\0'"], timeout=120)
+                if found.returncode:
+                    continue
+                files, huge = [], []
+                for rec in found.stdout.split(b"\0")[:-1]:
+                    blocks, size, _, path = rec.decode(errors="surrogateescape").split(" ", 3)
+                    if Path(path or name).suffix in (".raw", ".qcow2", ".img", ".vdi"):
+                        continue                     # disks stay out, as before
+                    if int(size) > 4 << 30:          # rsync would read all of it
+                        huge.append(path or name)
+                    else:
+                        files.append((int(blocks) * 512, int(size), path))
+                take, stay = within(files, fetch_max())
+                stays += [f"{name}/{x}" if x else name for x in huge + stay]
+                if not take:
+                    continue
+                is_dir = take != [""]
+                r = link.run(["rsync", "-a", "--sparse", "-e", shlex.join(link.ssh()),
+                              *(["--files-from=-", "--from0"] if is_dir else []),
                               f"{link.host.ssh}:{src}" + ("/" if is_dir else ""), f"{dst}" + ("/" if is_dir else "")],
-                             timeout=600)
+                             timeout=600, data="\0".join(take).encode(errors="surrogateescape") if is_dir else None)
                 if r.returncode == 0:
                     say(f"results fetched to {dst}")
+        if stays:
+            self.kept(link, spec, stays)
+        return bool(stays)
+
+    def kept(self, link, spec, stays):
+        """Too big to bring: the folder is set aside where it is (a rename, nothing is written)."""
+        old, new = spec["dir"], f"{os.path.dirname(os.path.dirname(spec['dir']))}/kept/{spec['token']}"
+        where = old
+        if link.host.ssh:
+            with contextlib.suppress(Gone):
+                q = shlex.quote
+                if link.run([*link.ssh(), link.host.ssh,
+                             f"mkdir -p {q(os.path.dirname(new))} && mv {q(old)} {q(new)} && touch {q(new)}"]).returncode == 0:
+                    where = new
+        else:
+            new = HOME / "kept" / spec["token"]
+            new.parent.mkdir(parents=True, exist_ok=True)
+            if subprocess.run(["cp", "-a", "--sparse=always", old, str(new)]).returncode == 0:
+                os.utime(new)
+                shutil.rmtree(old, ignore_errors=True)
+                where = new
+        say(f"more than {fetch_max() >> 20} MB used: {', '.join(stays[:4])}{' and more' if len(stays) > 4 else ''} "
+            f"not brought back; they stay on {link.host.name} in {where}/build")
 
     def drop(self, link, spec):
         if "tree" not in spec:
@@ -1123,7 +1429,8 @@ def cmd_log():
     waiting = sum(1 for c in claims() if c["state"] != "running")
     now = int(time.time())
     rows = []
-    for h, st, why in gather():
+    seen = gather()
+    for h, st, why in seen:
         if why == "off":
             continue
         if st is None:
@@ -1134,6 +1441,14 @@ def cmd_log():
                          st["mem"], st["disk"], st["cpu_psi"], st["mem_psi"], st["io_psi"], waiting])
     log = HOME / "log.csv"
     with locked(HOME / "lock"):
+        new = not (HOME / "disks.csv").exists()
+        with open(HOME / "disks.csv", "a", newline="") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(["time", "computer", "disk", "written", "busy_ms"])
+            for h, st, why in seen:
+                for mount, (written, busy) in ((st or {}).get("disks") or {}).items():
+                    w.writerow([now, h.name, mount, written, busy])
         new = not log.exists()
         with open(log, "a", newline="") as f:
             w = csv.writer(f)
@@ -1211,6 +1526,8 @@ def cmd_report(hours):
         except OSError:
             return []
     print("\n".join(report(read("log.csv"), read("jobs.csv"), hours)))
+    for (name, mount), (gb, busy) in sorted(write_rates(disk_log(since)).items()):
+        print(f"{name} disk {mount}: {gb:.1f} GB written per hour, busy {100 * busy:.0f} % of the time")
 
 
 def main(argv):
@@ -1235,7 +1552,8 @@ def main(argv):
     if cmd == "_exec":
         execute(rest[0], rest[1], rest[2:])
     if cmd == "_status":
-        print(json.dumps(status(Path(rest[0]).expanduser(), SHEET)))
+        root = Path(rest[0]).expanduser()
+        print(json.dumps(with_kept(status(root, SHEET), [root / "kept"])))
     elif cmd == "_prepare":
         remote_prepare(Path(rest[0]).resolve(), rest[1], rest[2], int(rest[3]))
     elif cmd == "_putimg":

@@ -1593,12 +1593,44 @@ U0 SdButton()
   else ShutDown(SD_OFF,-1,"the power button");
 }
 
+I64 SdFileSet(U8 *name,I64 dft)
+{//A setting of one digit from the file itself, before Settings/Settings.HC is loaded
+  U8 *txt=NULL,*s;
+  I64 res=dft,n=StrLen(name);
+  try {
+    if (FileFind("::/etc/Settings.TXT")) txt=FileRead("::/etc/Settings.TXT");
+    for (s=txt;s && *s;) {
+      if (!StrNCmp(s,name,n)) {
+	if (s[n]=='=' && '0'<=s[n+1]<='9' && !('0'<=s[n+2]<='9')) res=s[n+1]-'0';
+      }
+      while (*s && *s!='\n') s++;
+      if (*s) s++;
+    }
+  } catch
+    Fs->catch_except=TRUE;
+  Free(txt);
+  return res;
+}
+
 U0 SdWatchTask(I64)
 {//Five times a second: was Ctrl-Alt-Del pressed, or the power button? And how long has nobody
 //touched anything?
   I64 *key=SdKernel("shut_key"),min,i,have=0;
-  Bool btn=FALSE,tried=FALSE,moved;
-  for (i=0;i<100 && !desktop_drawn;i++) Sleep(200);	//The settings are loaded by then
+  Bool btn=FALSE,tried=FALSE,moved,desk=sys_boot_blk!=2 && sys_boot_blk!=3;
+  if (sys_boot_blk==2) {//No desktop comes, and the settings only in some seconds. The hardware keeps a press until
+    //then. The press that switched the computer on is forgotten here, before anyone can have meant another one
+    if (SdFileSet("power_button",0)!=3) {
+      tried=TRUE;
+      btn=PowerButtonOn;
+      LogPut(LP_START,LL_DETAIL,"Power: %s, button watched: %d",acpi.how,btn);
+    }
+  }
+  for (i=0;i<100 && !desktop_drawn;i++) {	//The settings are loaded by then
+    if (!desk) {
+      if (SdFun("SetNum")) break;
+    }
+    Sleep(200);
+  }
   Sleep(1000);
   sd_idle_at=cnts.jiffies;
   while (TRUE) {
@@ -1606,7 +1638,7 @@ U0 SdWatchTask(I64)
     try {
       //The power button. Safe mode leaves ACPI alone until something is switched off, and so
       //does the setting "do nothing": the way to keep CalicOS from the power hardware
-      //And nothing before the settings are loaded (never, in the text-only start): until
+      //And nothing before the settings are loaded (StartUp/CmdStart does it without a desktop): until
       //then nobody knows whether "do nothing" is set. They are there a moment after SetNum is
       if (!tried && sys_boot_blk!=3) {
 	if (SdFun("SetNum")) {

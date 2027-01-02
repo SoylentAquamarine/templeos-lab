@@ -421,7 +421,7 @@ class Queue(unittest.TestCase):
                    "    sys.exit('missing: xorriso (see docs/BUILD.md)')\nprint('passed here')\n")
         self.commit()
         (self.t / "img.raw").write_text("IMAGE")
-        blocker = self.occupy("run", 3)
+        blocker = self.occupy("run", 15)
         (self.t / "sheet/places").write_text("1\n")
         out = self.fleet("run", "--mem", "1", str(self.repo), str(self.t / "img.raw"), "tools/tests/t.py")
         self.assertIn("box has no xorriso", out)
@@ -448,8 +448,34 @@ class Queue(unittest.TestCase):
         self.assertEqual(fleet.memory("tools/tests/kern_vm.py"), 1200)
         self.assertEqual(gate.unlisted(TOOLS.parent), sorted(gate.unlisted(TOOLS.parent)))
         self.assertNotIn("vbox_vm", gate.unlisted(TOOLS.parent))
+        self.assertEqual(gate.unlisted(TOOLS.parent), [], "a file in tools/tests that is on no list in gate.py")
         for name, script, _ in gate.jobs_of("full", TOOLS.parent):
             self.assertTrue(script, name)
+
+    def test_what_is_written_and_a_disk_that_is_too_busy(self):
+        import fleet
+        import fleetq
+        rows = [{"time": t, "computer": "a", "disk": "/x", "written": w, "busy_ms": b}
+                for t, w, b in ((0, 0, 0), (1800, 2e9, 900000), (3600, 4e9, 1800000))]
+        gb, busy = fleet.write_rates(rows)["a", "/x"]
+        self.assertEqual((round(gb), round(busy, 2)), (4, 0.5))
+        told = []
+
+        class S(fleetq.Service):
+            def __init__(self):
+                self.busy, self.mem = {}, {"said": []}
+
+            def once(self, key, text):
+                if key not in self.mem["said"]:
+                    self.mem["said"].append(key)
+                    told.append(text)
+        s = S()
+        st = {"entries": [], "disks": {"/x": [0, 0]}}
+        for now in range(0, 601, 60):
+            s.states = {"a": (None, dict(st, now=now, disks={"/x": [0, now * 950]}))}
+            s.busy_disks(now >= 360)
+        self.assertEqual(len(told), 1, told)
+        self.assertIn("95 % busy for 5 minutes", told[0])
 
     def test_a_key_stays_here(self):
         self.occupy("run", 3)

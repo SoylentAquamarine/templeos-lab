@@ -75,7 +75,7 @@ U0 PutChars(U64 ch)
 {//Output chars. Up to 8 chars in a single U64.
 //Don't use this.  $LK,"See Print() shortcut.",A="FF:::/System/Help/HolyC.DD,DemoHolyC"$
   while (ch) {
-    PutKey(ch&255,0);
+    if (ch&255) PutKey(ch&255,SCF_PRINTED);
     ch>>=8;
   }
 }
@@ -100,7 +100,7 @@ U0 PutS(U8 *st)
       } else {
 	ptr=st;
 	while (ch=*ptr++)
-	  if ((*tmpk->put_key)(ch,0))
+	  if ((*tmpk->put_key)(ch,SCF_PRINTED))
 	    cont=FALSE;
       }
       tmpk=tmpk->next;
@@ -210,10 +210,16 @@ Bool KDRawPutS(U8 *st)
     return FALSE;
 }
 
+Bool KDInputFilter()
+{//What In, InStr and InFile print is meant as keys. Not what a program behind walls says there, or an error with
+//a name in it: as keys it would be typed into a command line. That is only shown
+  return Bt(&Fs->task_flags,TASKf_INPUT_FILTER_TASK) && !Fs->r3_proc && !Bt(&Fs->display_flags,DISPLAYf_WALLED);
+}
+
 Bool KDInputFilterPutKey(I64 ch,I64 scan_code)
 {
-  if (Bt(&Fs->task_flags,TASKf_INPUT_FILTER_TASK)) {
-    Msg(MSG_KEY_DOWN,ch,scan_code);
+  if (KDInputFilter || Bt(&Fs->task_flags,TASKf_INPUT_FILTER_TASK) && !(scan_code&SCF_PRINTED)) {
+    Msg(MSG_KEY_DOWN,ch,scan_code&~SCF_PRINTED);
     return TRUE;
   } else
     return FALSE;
@@ -222,7 +228,7 @@ Bool KDInputFilterPutKey(I64 ch,I64 scan_code)
 Bool KDInputFilterPutS(U8 *st)
 {
   I64 ch;
-  if (Bt(&Fs->task_flags,TASKf_INPUT_FILTER_TASK)) {
+  if (KDInputFilter) {
     while (ch=*st++)
       Msg(MSG_KEY_DOWN,ch,0);
     return TRUE;

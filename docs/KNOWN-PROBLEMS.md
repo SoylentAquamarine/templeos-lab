@@ -210,14 +210,29 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 
 **126. Beside Linux, one of the two systems starts with the wrong time.** Medium.
 - *Seen:* 2 January, HP 17 laptop. CalicOS keeps local time in the computer's clock, Linux keeps UTC. Each corrects itself from the network after its start
-- *Until repaired:* `timedatectl set-local-rtc 1` in the Linux. Being worked on: a setting in CalicOS
+- *Until repaired:* `timedatectl set-local-rtc 1` in the Linux. Not needed any more from build 15 on
+- *Repaired for build 15:* CalicOS can keep UTC in the clock. The tool that installs it beside Linux sets that, and Date and Time shows it. Not tried on the laptop yet
 
 **127. The file check names 82 problems on a partition that install_beside_linux.py made.** Low.
 - *Seen:* 2 January, HP 17 laptop. Each folder's entry for itself holds 0 instead of its place. mtools wrote it so. Files aren't affected
-- *Being worked on*
+- *Repaired for build 15:* the tool writes the right place now. Not tried on the laptop yet
 
 **128. CalicOS shows only one of the HP 17 laptop's two disks.** Medium.
-- *Seen:* 2 January. Both hang on the same controller in RAID mode. The one with CalicOS is there, the small one with Linux isn't. Cause unknown, being worked on
+- *Seen:* 2 January. Both hang on the same controller in RAID mode. The one with CalicOS is there, the small one with Linux isn't
+- *Cause, as far as we know:* the disk sleeps, and its port says "nothing here" until it is woken
+- *Repaired for build 15:* ports without a link are woken once at the start. Passed in QEMU; not tried on the laptop yet
+
+**130. A computer that starts by BIOS gives up the update record when one of its two copies can't be read.** Medium.
+- *Found:* 2 January, writing tests for BIOS start-up. The menu then starts the boot sector's own kernel, also when B is the active system and A is half overwritten
+- *Repaired on a branch, for the build after 15.* A new installation brings it; the updater doesn't replace the menu
+
+**131. A computer that starts by BIOS can start a system that has just failed or is half written.** High.
+- *Found:* the same tests. When the active B has no usable map, the menu starts A, whatever the record says about A. Nothing writes such records on a BIOS computer today (the updater refuses), so it needs one from a test or from UEFI
+- *Repaired on a branch, for the build after 15:* a message instead
+
+**132. A computer that starts by BIOS doesn't start B when A's map is unusable.** Low.
+- *Found:* the same tests. It starts the boot sector's own kernel although the record is settled and knows B
+- *Repaired on a branch, for the build after 15*
 
 ### Seen once
 
@@ -339,4 +354,7 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 124 | The check of a disk found two names for the same clusters on FAT, but could not repair them. Deleting one of the two then destroyed what was behind the other | 2 Jan, a test that makes such names on purpose | 622f9f4c, for build 13. Not tried on a large drive or with little memory | `dir_cut_vm.py`, parts `two-fix`, `two-part` |
 | 12 | A click on a macro or link in a document from elsewhere ran it with full rights, and a damaged or hostile document could reach into memory | 31 Dec, and 2 Jan, a review of every way in which a document starts something | For build 15. Such a click runs behind walls now, or asks first with the whole text. [How](PROTECTION.md#documents-that-start-something). Not tried on a real computer yet | `macros_vm.py`, `doc_vm.py` |
 | 129 | A damaged or hostile picture or song in a document could stop the whole screen | 2 Jan, a look at every kind of picture and song | For build 15. A picture is checked whole before it is drawn or edited. One that is damaged, or would take too long, shows a small sign and stays in the document. A song always waits between its notes. Not tried on a real computer yet | `pictures_vm.py` |
+| 133 | Text that a program behind walls printed went the way of typed keys. A line end or a space could press the link or button under the cursor, with full rights. An entry of such a program's menu could do that too, and could start the system's keys. From TempleOS: printed text was always typed text | 2 Jan, random calls, then a review | For build 15. Printed text presses nothing, and a program's menu entries reach only that program. Not tried on a real computer yet | `press_vm.py`, `esc_vm.py` |
+| 134 | A mark at a menu entry without a name was written behind the menu, into memory of something else, and the computer could stop much later. From TempleOS | 2 Jan, random calls: 5 of 6 runs stopped | For build 15. 6 of 6 pass | `ring3_vm.py` (Window.HC), `calls_fuzz_vm.py` |
+| 135 | Without the desktop (safe mode), any question in a window restarted the computer or stopped it in the debugger. Since the test worker came in | 2 Jan, tests of the Command Prompt | For build 15. Ten kinds of question in eight kinds of start | `popup_vm.py` |
 | 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10, 12 and 13 passed on all seven machines |

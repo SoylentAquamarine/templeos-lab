@@ -162,11 +162,13 @@ static void splash(CALICOS_EFI_INFO *f) {
 }
 
 static void puts_(const char *s) {
-  CHAR16 b[256]; UINTN i = 0;
-  while (*s && i < 254) { if (*s == '\n') b[i++] = '\r'; b[i++] = (CHAR16)*s++; }
-  b[i] = 0;
-  for (i = 0; b[i] && logn < sizeof(logbuf); i++) logbuf[logn++] = (char)b[i];
-  if (!covered && !selecting_video) ST->ConOut->OutputString(ST->ConOut, b);
+  CHAR16 b[256]; UINTN i;
+  while (*s) {  // in pieces: the start menu is longer than one
+    for (i = 0; *s && i < 254;) { if (*s == '\n') b[i++] = '\r'; b[i++] = (CHAR16)*s++; }
+    b[i] = 0;
+    for (i = 0; b[i] && logn < sizeof(logbuf); i++) logbuf[logn++] = (char)b[i];
+    if (!covered && !selecting_video) ST->ConOut->OutputString(ST->ConOut, b);
+  }
 }
 static void putdec(UINT64 v) {
   char b[21]; int i = 20;

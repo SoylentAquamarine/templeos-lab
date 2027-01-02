@@ -78,6 +78,19 @@ Bool DocUnsaved(CDoc *doc)
   return res;
 }
 
+Bool DocSame(CDoc *doc,U8 *was,I64 size)
+{//Esc: is it still what it was when it was opened? Then its file stays as it is, and whoever only reads changes
+//nothing. Written with Ctrl-S and changed back, or a new file: no
+  I64 size2;
+  U8 *buf;
+  Bool res;
+  if (!was || doc->flags&DOCF_WRITTEN || !FileFind(doc->filename.name,,FUF_JUST_FILES)) return FALSE;
+  buf=DocSaveText(doc,&size2);
+  res=size==size2 && !MemCmp(was,buf,size);
+  Free(buf);
+  return res;
+}
+
 I64 DocSaveAsk(CDoc *doc)
 {//1: save. 0: don't. Below 0: go on editing
   U8 *name=StrLastOcc(doc->filename.name,"/"),*st;
@@ -98,7 +111,8 @@ Bool DocFileEd(I64 _type,U8 *filename,
   CDoc *doc;
   Bool old_silent=Bt(&Fs->display_flags,DISPLAYf_SILENT),
 	res=FALSE,other_found=FALSE;
-  U8 *st1,*st2;
+  U8 *st1,*st2,*was=NULL;
+  I64 was_size;
   try {
     switch (type) {
       case LK_PLAIN:
@@ -180,6 +194,10 @@ Bool DocFileEd(I64 _type,U8 *filename,
 	else
 	  doc->filename.dirc=NULL;
 	if (wt_keep_fp && !(LK_DOC<=_type<=LK_DOC_LINE)) (*wt_keep_fp)(doc,FALSE);
+	if (!(LK_DOC<=_type<=LK_DOC_LINE)) {
+	  doc->flags&=~DOCF_WRITTEN;
+	  was=DocSaveText(doc,&was_size);
+	}
 dfe_again:
 	if (DocEd(doc,edf_dof_flags|DOF_DONT_HOME)) {
 	  DocLock(doc);
@@ -188,7 +206,7 @@ dfe_again:
 	    DocEntryRun(doc,doc_e,TRUE);
 	  DocUnlock(doc);
 	  if (!(LK_DOC<=_type<=LK_DOC_LINE)) {
-	    DocWrite(doc);
+	    if (!DocSame(doc,was,was_size)) DocWrite(doc);
 	    if (edf_dof_flags&EDF_WAS_WRITE)
 	      res=TRUE;
 	  }
@@ -209,6 +227,7 @@ dfe_again:
     if (Fs->except_ch=='Compress') PrintErr("This file is damaged and can't be opened:\n%Q\n",filename);	//FileRead was silent
     res=FALSE;
   }
+  Free(was);
   Fs->border_src=old_border_src;
   return res;
 }

@@ -569,8 +569,12 @@ def window(g, say):
             break
         g.ask('Del("C:/Home/big2.dat");rb="";', seconds=60)
     stopped = "Stopped: 0 of 1 files were copied." in t
-    say(stopped and not there(g, "C:/Home/big2.dat") and g.num("DrvUnused('C')") == free,
-        "Ctrl-C in the middle of one big file: stopped, said, and its room is free again", t[-400:])
+    # Not to the byte: the system's own log goes on growing, and may take one more cluster meanwhile
+    now = g.num("DrvUnused('C')")
+    left = there(g, "C:/Home/big2.dat")
+    say(stopped and not left and now >= free - (64 << 10),
+        "Ctrl-C in the middle of one big file: stopped, said, and its room is free again",
+        f"file left: {left}, free {free} before, {now} after\n{t[-400:]}")
 
 
 def change(g, say):
@@ -742,6 +746,12 @@ def change(g, say):
     say("Stopped: 0 of 1 files were copied." in r and "^C" in r and gone(home + "big2.dat") and "CalicOS Command Prompt, version" in r,
         "broken off in the middle of a file: said, and the prompt goes on", r)
     say(g.num("DrvUnused('C')") >= free - (1 << 20), "and the room of the unfinished file is free again")
+
+    # A packed copy is written in one piece: a Ctrl-C then is acted on when it is whole, and it counts
+    g.ask('U8 *mm=CAlloc(4<<20);FileWrite("C:/Home/mid.dat",mm,4<<20);Free(mm);rb="";', seconds=100)
+    r = g.ask(f'Spawn(&Brk,Fs,"Brk",,Fs);Free(rb);rb=CmdpRun({lit(chr(10).join(["copy mid.dat mid2.dat.Z", "ver"]))});', seconds=120)
+    say("1 file copied." in r and "Stopped" not in r and there(g, home + "mid2.dat.Z") and "CalicOS Command Prompt, version" in r,
+        "Ctrl-C that comes when the file is already whole: said as copied, not as stopped", r)
 
 
 STICK_MB = 200

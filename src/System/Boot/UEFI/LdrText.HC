@@ -2,27 +2,30 @@
 
 U0 LdrPuts(CHAR16 *s)
 {//Show text and add it to the log. A line feed gets its carriage return here.
- //At most 254 units per call; the log just stops when it is full.
+ //In pieces of 255 units at most: the start menu is longer. The log just stops when it is full.
   CLdr *l=LDR;
   CEfiTextOut *out=l->st->ConOut;
   CHAR16 b[256];
-  U64i i=0;
-  while (*s && i<254) {
-    if (*s=='\n') {
-      b[i]='\r';
+  U64i i;
+  while (*s) {
+    i=0;
+    while (*s && i<254) {
+      if (*s=='\n') {
+        b[i]='\r';
+        i++;
+      }
+      b[i]=*s;
       i++;
+      s++;
     }
-    b[i]=*s;
-    i++;
-    s++;
+    b[i]=0;
+    for (i=0;b[i] && l->log_len<LDR_LOG_SIZE;i++) {
+      l->log[l->log_len]=b[i];
+      l->log_len++;
+    }
+    if (!l->covered && !l->quiet)
+      (*out->OutputString)(out,b);
   }
-  b[i]=0;
-  for (i=0;b[i] && l->log_len<LDR_LOG_SIZE;i++) {
-    l->log[l->log_len]=b[i];
-    l->log_len++;
-  }
-  if (!l->covered && !l->quiet)
-    (*out->OutputString)(out,b);
 }
 
 U0 LdrPutDec(U64i v)
@@ -59,10 +62,14 @@ U0 LdrPutAscii(U8 *s)
 {
   CHAR16 b[64];
   U64i i;
-  for (i=0;i<63 && s[i];i++)
-    b[i]=s[i];
-  b[i]=0;
-  LdrPuts(b);
+  while (*s) {
+    for (i=0;i<63 && *s;i++) {
+      b[i]=*s;
+      s++;
+    }
+    b[i]=0;
+    LdrPuts(b);
+  }
 }
 
 U0 LdrReveal()

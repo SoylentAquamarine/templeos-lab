@@ -23,6 +23,9 @@ Not a version yet. Our two computers run **build 14 of 0.1.4** since 2 January 2
 - A background task that meets a disk error or a damaged file and doesn't deal with it no longer stops the computer. Only that task ends, the log says so, and a window tells you if it was a part of the system. In QEMU, comes with build 14
 - The window that shows the network's traffic runs behind walls (ring 3) and asks before it shows anything. In QEMU, comes with build 14
 - A test job never opens a question on the screen: every question gets No, and the job's output says how many there were. In QEMU, comes with build 14
+- The Command Prompt, for files and programs without programming: `dir`, `copy`, `move`, `del`, `help` and more, in a window or without the desktop. In QEMU, comes with build 15
+- The start menu has the Command Prompt (2), and safe mode with it (3) or with the Calico C terminal (4). In QEMU, comes with build 15
+- The computer's clock can keep UTC, as Linux does. See Date and Time. In QEMU, comes with build 15
 
 - The help was checked from beginning to end: about 45 pages corrected, and new ones about the desktop, programs and developing
 - The licence notices come with the system, in `C:/System`
@@ -36,6 +39,16 @@ Not a version yet. Our two computers run **build 14 of 0.1.4** since 2 January 2
 - In lists, Enter chooses and Esc chooses nothing. Esc used to take the marked line
 
 **Fixed since 0.1.4**
+- On some computers only about 2 GB of the memory was used. From build 15 on all of it is, after the new loader is installed
+- Disks that sleep when CalicOS starts are woken and found. In QEMU, comes with build 15
+- A link, macro, picture or song in a document from elsewhere can no longer do harm by itself: what it starts runs behind walls, or you are asked first. In QEMU, comes with build 15
+- Text that a program prints can no longer press a link or button. In QEMU, comes with build 15
+- A help page or text that you only read is not written again when you close it with Esc. In QEMU, comes with build 15
+- A question in safe mode, without the desktop, no longer restarts the computer. In QEMU, comes with build 15
+- A program that is ended while it writes a file no longer leaves lost space on the disk. In QEMU, comes with build 15
+- SSH, disk warnings, sound and the display trial go on after an error. In QEMU, comes with build 15
+- One wrong reading of the clock no longer holds the computer up for 43 seconds, and no longer upsets the time, the log or a wait. In QEMU, comes with build 15
+- Plugging in a gamepad no longer disturbs a USB tablet. Comes with build 15
 - A copy that is stopped in the middle gives its room on the disk back. In QEMU
 - `DskChk('C',TRUE);` separates two files or folders that share the same room on a FAT disk. In QEMU
 - Programs that start many tasks on a second processor no longer use up the memory. In QEMU
