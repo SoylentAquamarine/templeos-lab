@@ -188,7 +188,7 @@ def install(image, kind, menu=None, cancel=()):
             vm.monitor("sendkey ret")
             time.sleep(8)
             seen = len(vm.text())
-            type_("OutU8(0x3F8,'A'+(nvi_busy|nvi_erased));\n")
+            type_("OutU8(0x3F8,'A'+nvi_busy+nvi_erased);\n")
             done = vm.wait(60, lambda: re.search("[AB]", vm.text()[seen:]))
             desktop(vm)
             shutil.copy(vm.dir / "screen.ppm", WORK / f"cancel-{stop}.ppm")
