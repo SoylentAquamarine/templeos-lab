@@ -344,15 +344,39 @@ U0 FixSet(U8 *filename,I64 line)
   Free(st);
 }
 
+U8 *FixGet()
+{//A copy of where the last err is, or NULL. No memory is asked for with the lock: nobody would open it again
+  U8 *res=NULL;
+  I64 len,room=0;
+  Bool done=FALSE;
+  while (!done) {
+    while (LBts(&sys_semas[SEMA_FIX],0))
+      Yield;
+    len=0;
+    if (dbg.fix_file_line) len=StrLen(dbg.fix_file_line)+1;
+    if (len<=room) {
+      if (len) StrCpy(res,dbg.fix_file_line);
+      done=TRUE;
+    }
+    LBtr(&sys_semas[SEMA_FIX],0);
+    if (!done) {
+      Free(res);
+      res=NULL;
+      res=MAlloc(len);
+      room=len;
+    }
+  }
+  if (!len) {
+    Free(res);
+    return NULL;
+  }
+  return res;
+}
+
 Bool Fix(I64 edf_dof_flags=0)
 {//Jump to last err src code to fix it.
-  U8 *st;
+  U8 *st=FixGet;
   Bool res=FALSE;
-
-  while (LBts(&sys_semas[SEMA_FIX],0))
-    Yield;
-  st=StrNew(dbg.fix_file_line);
-  LBtr(&sys_semas[SEMA_FIX],0);
 
   if (st) {
     if (IsRaw)

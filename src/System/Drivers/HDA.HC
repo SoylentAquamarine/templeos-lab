@@ -213,15 +213,22 @@ Bool HdaCodec()
 
 U0 HdaFeeder(I64)
 {//Refill the half the controller has just finished playing.
-  I64 last=0,h;
+  I64 last=0,h,err[2];
+  err[0]=err[1]=0;
   while (TRUE) {
-    h=((*(hda_sd+SD_LPIB)(U32 *))/HDA_HALF)&1;
-    if (h!=last) {
-      SoundFill(hda_buf+last*HDA_HALF,HDA_FRAMES);
-      HdaFlush(hda_buf+last*HDA_HALF,HDA_HALF);
-      last=h;
-    }
-    Sleep(5);
+    try
+      while (TRUE) {
+	h=((*(hda_sd+SD_LPIB)(U32 *))/HDA_HALF)&1;
+	if (h!=last) {
+	  SoundFill(hda_buf+last*HDA_HALF,HDA_FRAMES);
+	  HdaFlush(hda_buf+last*HDA_HALF,HDA_HALF);
+	  last=h;
+	}
+	Sleep(5);
+      }
+    catch
+      GoesOn("Sound",err);
+    Sleep(1000);
   }
 }
 

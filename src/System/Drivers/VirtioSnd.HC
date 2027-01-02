@@ -69,23 +69,31 @@ U0 VsnQueue(I64 b)
 
 U0 VsnFeeder(I64)
 {//Refill each block the device has finished playing.
-  I64 id;
+  I64 id,err[2];
   Bool any;
+  err[0]=err[1]=0;
   while (TRUE) {
-    any=FALSE;
-    while (vsn_tused[1]!=vsn_tused_last) {
-      id=*(vsn_tused(U8 *)+4+8*(vsn_tused_last%VSN_QN))(U32 *);
-      vsn_tused_last=(vsn_tused_last+1)&0xFFFF;
-      if (id<3*VSN_NB && !(id%3)) {
-	SoundFill(vsn_pcm+id/3*VSN_BLK,VSN_FRAMES);
-	VsnQueue(id/3);
-	vsn_blocks++;
-	any=TRUE;
+    try
+      while (TRUE) {
+	any=FALSE;
+	while (vsn_tused[1]!=vsn_tused_last) {
+	  id=*(vsn_tused(U8 *)+4+8*(vsn_tused_last%VSN_QN))(U32 *);
+	  if (id<3*VSN_NB && !(id%3)) {
+	    SoundFill(vsn_pcm+id/3*VSN_BLK,VSN_FRAMES);
+	    vsn_tused_last=(vsn_tused_last+1)&0xFFFF;	//Only now: after an exception this block comes again. Lost, it would be missing for good
+	    VsnQueue(id/3);
+	    vsn_blocks++;
+	    any=TRUE;
+	  } else
+	    vsn_tused_last=(vsn_tused_last+1)&0xFFFF;
+	}
+	if (any)
+	  VioNotify(&vsn_v,2);
+	Sleep(5);
       }
-    }
-    if (any)
-      VioNotify(&vsn_v,2);
-    Sleep(5);
+    catch
+      GoesOn("Sound",err);
+    Sleep(1000);
   }
 }
 

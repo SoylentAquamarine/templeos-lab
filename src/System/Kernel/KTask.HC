@@ -508,10 +508,12 @@ CTask *User(U8 *fmt=NULL,...)
 //an older kernel.
 Bool (*fs_shut)()=NULL;
 I64 fs_writes=0,fs_cut=0;
+U0 (*files_back)()=NULL;	//FGiveBackAll (DskCFile.HC)
 
 I64 TaskEnd()
 {//Called with irq's off.
   CTask *task=Fs,*tmpt,*tmpt1;
+  Bool files;
   if (task==usb_lock_task) {
 //In the middle of a USB transfer. Ended now, it would leave the lock and half a transfer behind, and no USB
 //disk would work until the next start. It goes on until UsbUnlock. Every wait in there has an end.
@@ -554,6 +556,7 @@ I64 TaskEnd()
   DrvsRelease;
   BlkDevsRelease;
   tmpt1=(&task->next_child_task)(U8 *)-offset(CTask.next_sibling_task);
+  files=FOpenOf(task)!=NULL;
   TaskLinksLock;
   tmpt=tmpt1->next_sibling_task;
   if (tmpt!=tmpt1) {
@@ -563,6 +566,15 @@ I64 TaskEnd()
     } while (tmpt!=tmpt1);
     TaskLinksUnlock;
     return task->next_task;
+  }
+  if (files) {	//Its children are gone, so nobody uses them now. It goes on once more and comes back here without files
+    TaskLinksUnlock;
+    task->wake_jiffy=0;
+    LBtr(&task->task_flags,TASKf_KILL_TASK);
+    TaskRstAwaitingMsg(task);
+    Suspend(task,FALSE);
+    task->rip=files_back;
+    return task;
   }
   LBts(&task->task_flags,TASKf_ENDING);	//From here it ends for certain. No child comes any more: TaskQueInsChild
   TaskLinksUnlock;

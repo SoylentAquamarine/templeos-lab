@@ -50,6 +50,52 @@ Bool FDrvGone(CFile *f)
   return FDrvId(dv)!=f->drv_id;
 }
 
+CFile *f_open=NULL;	//All files that are open for writing. When a task ends, TaskEnd gives back what its own hold
+I64 f_open_lock=0;	//For a moment only, with interrupts off, and nothing else is taken inside
+
+U0 FOpenAdd(CFile *f)
+{
+  f->open_task=Fs;
+  f->old_size=f->de.size;
+  PUSHFD
+  CLI
+  while (LBts(&f_open_lock,0)) PAUSE
+  f->next_open=f_open;
+  f_open=f;
+  LBtr(&f_open_lock,0);
+  POPFD
+}
+
+Bool FOpenRem(CFile *f)
+{//Before it is closed or dropped. Whatever happens in there, nobody does it again
+  CFile **p=&f_open;
+  Bool res=FALSE;
+  PUSHFD
+  CLI
+  while (LBts(&f_open_lock,0)) PAUSE
+  while (*p && *p!=f) p=&(*p)->next_open;
+  if (*p) {
+    *p=f->next_open;
+    res=TRUE;
+  }
+  LBtr(&f_open_lock,0);
+  POPFD
+  return res;
+}
+
+CFile *FOpenOf(CTask *task)
+{//A file that this task left open, or NULL
+  CFile *f;
+  PUSHFD
+  CLI
+  while (LBts(&f_open_lock,0)) PAUSE
+  f=f_open;
+  while (f && f->open_task!=task) f=f->next_open;
+  LBtr(&f_open_lock,0);
+  POPFD
+  return f;
+}
+
 CFile *FOpen1(U8 *filename,U8 *flags,I64 cnt)
 {//Allows flags "r","w","w+". "c" for contiguous.
 //"s" with "w": safe. A file of that name stays until FClose puts the new one in its
@@ -165,7 +211,7 @@ CFile *FOpen1(U8 *filename,U8 *flags,I64 cnt)
 
 CFile *FOpen(U8 *filename,U8 *flags,I64 cnt=0)
 {//Opens a file for blocks, see FOpen1. A task isn't ended in the middle of making one: see DskOpIn. Later it can be,
-//between two blocks: then the room of a file that was never closed stays marked, and no name leads there.
+//between two blocks: then FGiveBackAll gives back the room of what was never closed.
   CFile *f=NULL;
   Bool in=FALSE;
   if (!StrOcc(flags,'w')) return FOpen1(filename,flags,cnt);
@@ -173,6 +219,7 @@ CFile *FOpen(U8 *filename,U8 *flags,I64 cnt=0)
     DskOpIn;
     in=TRUE;
     f=FOpen1(filename,flags,cnt);
+    if (f) FOpenAdd(f);
   } catch
     if (in) {
       in=FALSE;
@@ -219,6 +266,7 @@ U0 FDiscard(CFile *f)
   try {
     DskOpIn;
     in=TRUE;
+    if (f) FOpenRem(f);
     FDiscard1(f);
   } catch
     if (in) {
@@ -298,6 +346,7 @@ U0 FClose(CFile *f)
   try {
     DskOpIn;
     in=TRUE;
+    FOpenRem(f);
     FClose1(f);
   } catch
     if (in) {
@@ -541,13 +590,14 @@ U0 FRedSeaGrow(CFile *f,I64 blocks)
       RedSeaFreeClus(dv,i,blocks);
     }
   }
-  if (f->flags&FF_NEW_FILE && n) RedSeaFreeClus(dv,old,n);
+  if (!(f->flags&FF_NEW_FILE)) n=0;	//The published one stays
   f->flags|=FF_NEW_FILE;
   f->de.clus=c;
   f->de.size=blocks*BLK_SIZE;
+  if (n) RedSeaFreeClus(dv,old,n);	//Last: if this fails, nobody takes the old one for the file's
 }
 
-Bool FBlkWrite(CFile *f,U8 *buf,I64 blk=FFB_NEXT_BLK,I64 cnt=1)
+Bool FBlkWrite1(CFile *f,U8 *buf,I64 blk,I64 cnt)
 {//Fill a gap through the same cache as the caller's data. The old last
 //sector may have a live prefix, even when no whole blocks are skipped.
   I64 first,left;
@@ -577,6 +627,82 @@ Bool FBlkWrite(CFile *f,U8 *buf,I64 blk=FFB_NEXT_BLK,I64 cnt=1)
     }
   }
   return FWriteBlocks(f,buf,blk,cnt);
+}
+
+Bool FBlkWrite(CFile *f,U8 *buf,I64 blk=FFB_NEXT_BLK,I64 cnt=1)
+{//Write [blk,blk+cnt) blks of a file. A task isn't ended in the middle of it (see DskOpIn): the file may just get new
+//room, and who gives that back must know which it is.
+  Bool res=FALSE,in=FALSE;
+  if (!f || !f->dv || !(f->flags&FF_WRITE)) return FALSE;
+  try {
+    DskOpIn;
+    in=TRUE;
+    f->flags|=FF_BUSY;
+    res=FBlkWrite1(f,buf,blk,cnt);
+    f->flags&=~FF_BUSY;
+  } catch
+    if (in) {
+      in=FALSE;
+      f->flags&=~FF_BUSY;
+      DskOpOut;
+    }
+  DskOpOut;
+  return res;
+}
+
+U0 FGiveBack(CFile *f)
+{//Of a file that its task left open: the room that no name leads to
+  CDrv *dv=f->dv;
+  CDirEntry de;
+  I64 old=f->old_size,clus=dv->spc<<BLK_SIZE_BITS;
+  Bool unlock;
+  if (f->flags&FF_NEW_FILE) {
+    FDiscard1(f);
+    return;
+  }
+  //Opened with "w+" and longer now, but its name still says the old size. Only if it is the same file still
+  if (dv->fs_type!=FSt_FAT32 || !f->de.full_name || !old || f->de.size<=old || FDrvGone(f)) return;
+  unlock=DrvLock(dv);
+  try
+    if (!FDrvGone(f) && FileFind(f->de.full_name,&de,FUF_JUST_FILES)) {
+      Free(de.full_name);
+      if (de.clus==f->de.clus && de.size==old) FAT32ShortenClus(dv,de.clus,(old+clus-1)/clus);
+    }
+  catch
+    if (unlock) DrvUnlock(dv);
+  if (unlock) DrvUnlock(dv);
+}
+
+U0 FGiveBackAll()
+{//The last thing a task does that ended with files open for writing. TaskEnd sends it here, as to a task_end_cb: in its own
+//task, with interrupts on. It is not ended in here (the ending was taken back), and each file is tried once. Nothing
+//is written once the shutdown has shut the gate (fs_shut), and a file that was cut in the middle of a write is left as it is.
+  CFile *f;
+  Bool shut;
+  BreakLock;
+  while (f=FOpenOf(Fs)) {
+    FOpenRem(f);
+    Fs->fs_wr_end=0;
+    Fs->fs_wr++;	//Counted, as in DskOpIn, but this one doesn't wait at the gate
+    lock fs_writes++;
+    shut=FALSE;
+    if (fs_shut) shut=(*fs_shut)();
+    if (shut || f->flags&FF_BUSY)
+      LogPut(LP_FILES,LL_WARNING,"This task ended with a file open for writing. Some room on the disk may stay marked");
+    else
+      try {
+	LogPut(LP_FILES,LL_NOTE,"This task ended with a file open for writing. What had no name yet is given back");
+	FGiveBack(f);
+      } catch {
+	Fs->catch_except=TRUE;
+	LogPut(LP_FILES,LL_WARNING,"The room of an open file couldn't be given back: %c",Fs->except_ch);
+      }
+    if (Fs->fs_wr>0) {
+      Fs->fs_wr--;
+      lock fs_writes--;
+    }
+  }
+  Exit;
 }
 
 I64 FCloseAll(CFile **a,I64 n)

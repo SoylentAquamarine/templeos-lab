@@ -39,15 +39,22 @@ U0 EnsMixer(I64 r,I64 v)
 
 U0 EnsFeeder(I64)
 {//Refill the half the card has just finished playing.
-  I64 last=0,h;
+  I64 last=0,h,err[2];
+  err[0]=err[1]=0;
   while (TRUE) {
-    OutU32(es_io+ES_MEMPAGE,0x0C);
-    h=((InU32(es_io+ES_DAC2_SIZE)>>16)/ES_FRAMES)&1;	//Position in 4-byte frames
-    if (h!=last) {
-      SoundFill(es_buf+last*ES_HALF,ES_FRAMES);
-      last=h;
-    }
-    Sleep(5);
+    try
+      while (TRUE) {
+	OutU32(es_io+ES_MEMPAGE,0x0C);
+	h=((InU32(es_io+ES_DAC2_SIZE)>>16)/ES_FRAMES)&1;	//Position in 4-byte frames
+	if (h!=last) {
+	  SoundFill(es_buf+last*ES_HALF,ES_FRAMES);
+	  last=h;
+	}
+	Sleep(5);
+      }
+    catch
+      GoesOn("Sound",err);
+    Sleep(1000);
   }
 }
 

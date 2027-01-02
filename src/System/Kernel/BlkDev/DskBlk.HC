@@ -159,7 +159,7 @@ I64 DrvsFlushAll(F64 secs=3)
 //secs for disks that are in use. Returns how many disks are not safe, 0: all are. Not from an interrupt.
 //A drive that is pulled out while this waits for it counts as not safe: it was in use.
   I64 i,j,id,bad=0;
-  F64 end=tS+secs;
+  F64 end=DskNow+secs;	//Not tS: one odd value of it, and this waits far too long or not at all
   U8 let;
   CDrv *dv;
   CBlkDev *bd,*lk,*lost[DRVS_NUM];
@@ -171,7 +171,7 @@ I64 DrvsFlushAll(F64 secs=3)
       let=Drv2Let(dv);	//Now: it throws when the drive is gone
       lk=bd;
       while (lk->lock_fwding) lk=lk->lock_fwding;
-      while (tS<end && (Bt(&dv->locked_flags,DVlf_LOCKED) && dv->owning_task!=Fs ||
+      while (DskNow<end && (Bt(&dv->locked_flags,DVlf_LOCKED) && dv->owning_task!=Fs ||
 	    Bt(&lk->locked_flags,BDlf_LOCKED) && lk->owning_task!=Fs))
 	Sleep(10);
       ok=FALSE;

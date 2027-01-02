@@ -140,12 +140,6 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **20. At most four SATA disks and CD drives together.** Low.
 - Also: a disc image that can't be opened keeps its place in the list of 26 drives until the next start
 
-**123. A program that is ended while it has a file open for writing can leave it behind unfinished.** Medium, rare. All builds.
-- *Seen:* 2 January, in QEMU, by ending a program after each single transfer
-- *What is left:* a new file is missing, and its room stays marked until the disk is checked. A file that was given its size at the start looks whole, with zeros at its end
-- *Not concerned, since build 13:* saving a document, copying, renaming, moving and deleting. They are done to the end or taken back
-- *Cause:* the system keeps no list of open files, so nobody closes them. See [SHUTDOWN.md](SHUTDOWN.md)
-
 **118. If `C:/StartOS.HC.Z` is damaged, neither of the two systems starts.** High, but rare. All builds.
 - *Seen:* 1 January, in QEMU, with the file damaged on purpose. The screen names it since build 12
 - *Cause:* both systems use the same file in the root of C. An update never changes it: the updater refuses such a version, so an update can't cause this
@@ -341,6 +335,7 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 120 | The system could stop for lack of memory when many short tasks ended on the other processors, as with thousands of texts sent to one window. Their memory was only given back when a new job came there, and then the whole system stopped, where only one task should have ended. All builds before 13 | 2 Jan, `kern_vm.py`, part `texts`; then 6 of 6 longer runs | 9f66b7fc and 8de9a599, for build 13. Two runs with about 290,000 texts each passed | `kern_vm.py`, parts `dyingap`, `nospawn`, `notext`, `shortmem` |
 | 121 | A program that was ended while it made, deleted, renamed or moved a file or folder could leave space that nobody can use, or two names for the same file on FAT. Shutting down with "Shut down anyway" did it too, all only on a slow disk or by bad luck | 2 Jan, a test that ends the program after each single transfer | 5f524807, for build 13. Still cut: a single operation that needs more than 5 seconds. Tried with SATA in QEMU |
 | 122 | Who sent a text, a message or a job to a task that ended at that moment could wait for ever, for a lock in memory that was already given away | 2 Jan, by reading; never seen to happen | 3cd8ca0d, for build 13 | `kern_vm.py`, part `gone` |
+| 123 | A program that was ended while it had a file open for writing left room on the disk that nobody could use. Still so: a file that was given its size when it was opened keeps it, with zeros where nothing was written. See [SHUTDOWN.md](SHUTDOWN.md#what-is-not-covered) | 2 Jan, a test that ends the program after each transfer | fe72d9ac | `dir_cut_vm.py`, parts `fat` and `red` (`opennew`, `openmore`, `openroom`); `kern_vm.py`, part `openfile` |
 | 124 | The check of a disk found two names for the same clusters on FAT, but could not repair them. Deleting one of the two then destroyed what was behind the other | 2 Jan, a test that makes such names on purpose | 622f9f4c, for build 13. Not tried on a large drive or with little memory | `dir_cut_vm.py`, parts `two-fix`, `two-part` |
 | 12 | A click on a macro or link in a document from elsewhere ran it with full rights, and a damaged or hostile document could reach into memory | 31 Dec, and 2 Jan, a review of every way in which a document starts something | For build 15. Such a click runs behind walls now, or asks first with the whole text. [How](PROTECTION.md#documents-that-start-something). Not tried on a real computer yet | `macros_vm.py`, `doc_vm.py` |
 | 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10, 12 and 13 passed on all seven machines |

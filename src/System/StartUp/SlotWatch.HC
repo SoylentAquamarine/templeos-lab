@@ -81,13 +81,28 @@ U0 SlotWatchTask(I64)
   ShutDown(SD_RESTART|SDF_MUST,0,"the updater (the new system failed its trial)");
 }
 
+U0 SlotDogOff()
+{//Until it is off: left on, it restarts a computer that works
+  I64 err[2];
+  Bool done=FALSE;
+  err[0]=err[1]=0;
+  while (!done) {
+    try {
+      SlotDogStop;
+      done=TRUE;
+    } catch
+      GoesOn("The watchdog of the start",err);
+    if (!done) Sleep(1000);
+  }
+}
+
 U0 StartDogTask(I64)
 {//STARTUP.TXT asked the loader for a watchdog: this start is good when the desktop has been there for a while.
   F64 end;
   while (sys_boot_blk!=2 && sys_boot_blk!=3 && !desktop_drawn && !slot_bad) Sleep(500);
   end=tS+15;
   while (tS<end) Sleep(500);
-  SlotDogStop;
+  SlotDogOff;
   LogPut(LP_START,LL_NOTE,"The start was good, the watchdog is off");
 }
 

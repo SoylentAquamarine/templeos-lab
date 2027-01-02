@@ -35,6 +35,7 @@ U0 SysGlblsInit()
 
   ext=CAlloc(EXT_EXTS_NUM*sizeof(U8 *));
   fp_getstr2=&SysGetStr2;
+  files_back=&FGiveBackAll;
   KeyDevInit;
 
   #exe {
