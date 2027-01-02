@@ -96,3 +96,16 @@ extern U0 WinScrollsInit(CTask *task);
 extern I64 WinToTop(CTask *task=NULL,Bool update_z_buf=TRUE);
 extern Bool WinVert(I64 top,I64 bottom,CTask *task=NULL);
 extern CWinMgrGlbls winmgr;
+
+public U0 GoesOn(U8 *what,I64 *err)
+{//In the catch of a task of the system that goes on after an exception. what: which part it is, for the log. err: two
+//numbers of the task's own, 0 at first. The 1st, 2nd, 4th, 8th.. exception gets a line, so a fault that stays doesn't
+//fill the log. An hour without one, and it counts from the start again. The task waits before it tries again.
+  Fs->catch_except=TRUE;
+  if (cnts.jiffies-err[1]>3600*JIFFY_FREQ) err[0]=0;
+  err[1]=cnts.jiffies;
+  err[0]++;
+  if (!(err[0]&(err[0]-1)))	//A power of two
+    LogPut(LP_KERNEL,LL_WARNING,"%s: an exception, %c, from %p %p. It goes on. Number %d in a row",what,Fs->except_ch,
+	  Fs->except_callers[0],Fs->except_callers[1],err[0]);
+}

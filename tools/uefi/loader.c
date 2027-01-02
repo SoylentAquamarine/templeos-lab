@@ -81,6 +81,7 @@ void *memset(void *d, int v, UINTN n) { memset_(d, v, n); return d; }
 
 #include "splash.h"
 #define SPLASH_VISIBLE 4
+#define SHELL_MODE 512  // Safe mode with the Calico C Shell (LDRm_SHELL)
 static volatile int covered;
 static int selecting_video;
 static EFI_EVENT splash_timer;
@@ -161,11 +162,13 @@ static void splash(CALICOS_EFI_INFO *f) {
 }
 
 static void puts_(const char *s) {
-  CHAR16 b[256]; UINTN i = 0;
-  while (*s && i < 254) { if (*s == '\n') b[i++] = '\r'; b[i++] = (CHAR16)*s++; }
-  b[i] = 0;
-  for (i = 0; b[i] && logn < sizeof(logbuf); i++) logbuf[logn++] = (char)b[i];
-  if (!covered && !selecting_video) ST->ConOut->OutputString(ST->ConOut, b);
+  CHAR16 b[256]; UINTN i;
+  while (*s) {  // in pieces: the start menu is longer than one
+    for (i = 0; *s && i < 254;) { if (*s == '\n') b[i++] = '\r'; b[i++] = (CHAR16)*s++; }
+    b[i] = 0;
+    for (i = 0; b[i] && logn < sizeof(logbuf); i++) logbuf[logn++] = (char)b[i];
+    if (!covered && !selecting_video) ST->ConOut->OutputString(ST->ConOut, b);
+  }
 }
 static void putdec(UINT64 v) {
   char b[21]; int i = 20;
@@ -636,12 +639,12 @@ static void mark(CALICOS_EFI_INFO *f, UINT32 slot, UINT32 rgb) {
 
 static UINT32 menu(void) {
   EFI_INPUT_KEY key; int t;
-  puts_("\nCalicOS (UEFI)\n\n  1. Start CalicOS\n  2. Command line, for experts\n  3. Safe mode, if CalicOS doesn't start\n"
-        "  4. Safe mode, simple screen\n  5. Simple screen, if the picture is wrong\n\n"
+  puts_("\nCalicOS (UEFI)\n\n  1. Start CalicOS\n  2. Command Prompt, no desktop\n  3. Safe mode with Command Prompt, if CalicOS doesn't start\n"
+        "  4. Safe mode with Calico C Shell\n  5. Simple screen, if the picture is wrong\n  6. Safe mode, simple screen\n\n"
         "Selection (Enter = 1, 1 in 5 s): ");
   for (t = 0; t < 500; t++) {
     if (!ST->ConIn->ReadKeyStroke(ST->ConIn, &key)) {
-      if (key.UnicodeChar >= '1' && key.UnicodeChar <= '5') return key.UnicodeChar - '0';
+      if (key.UnicodeChar >= '1' && key.UnicodeChar <= '6') return key.UnicodeChar - '0';
       if (key.UnicodeChar == '\r') return 1;
     }
     BS->Stall(10000);
@@ -651,7 +654,7 @@ static UINT32 menu(void) {
 
 EFI_STATUS EFIAPI efi_main(EFI_HANDLE img, EFI_SYSTEM_TABLE *st) {
   UINT64 ksz, mapbuf, gdt; UINTN msz, key, dsz, cap; UINT32 ver, mode, entry, i;
-  UINT8 *k = (UINT8 *)KLOAD; EFI_STATUS s; CALICOS_EFI_INFO inf; int trying;
+  UINT8 *k = (UINT8 *)KLOAD; EFI_STATUS s; CALICOS_EFI_INFO inf; int trying, shell;
   ST = st; BS = st->BootServices; img_h = img;
   BS->SetWatchdogTimer(0, 0, 0, 0);
   {
@@ -671,10 +674,13 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE img, EFI_SYSTEM_TABLE *st) {
   apple_clear();
   uefi_bootorder(img);
   mode = menu();
-  if (mode >= 4) {  // 640x480 drawing, whatever \VIDEO.TXT says; 4 is safe mode, 5 standard
+  // The kernel only knows 1, 2 and 3: what else was chosen goes in the mode word
+  shell = mode == 4;
+  if (shell) mode = 3;
+  if (mode >= 5) {  // 640x480 drawing, whatever \VIDEO.TXT says; 6 is safe mode, 5 standard
     want_scaled = 1;
     video_forced = 1;
-    mode = mode == 4 ? 3 : 1;
+    mode = mode == 6 ? 3 : 1;
   }
   {
     EFI_FILE_PROTOCOL *r = open_root(img);
@@ -752,6 +758,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE img, EFI_SYSTEM_TABLE *st) {
   if (splash_timer) BS->CloseEvent(splash_timer);
   splash_poll(0, 0);
   if (covered) inf.mode |= SPLASH_VISIBLE;
+  if (shell) inf.mode |= SHELL_MODE;
   for (i = 0; i < 4; i++) {
     msz = cap;
     if ((s = BS->GetMemoryMap(&msz, (EFI_MEMORY_DESCRIPTOR *)mapbuf, &key, &dsz, &ver))) fail("memory map", s);

@@ -392,7 +392,7 @@ U0 DispStatus(U8 *st,I64)
 }
 
 //************************************ A size on trial
-I64 DwKeep()
+I64 DwKeep1()
 {//"Keep this screen size?" with a countdown. 1: keep. Click a line, or press Y or N.
   I64 msg,a1,a2,i,row;
   F64 end=tS+20;
@@ -425,17 +425,45 @@ I64 DwKeep()
   return 0;
 }
 
+I64 DwKeep()
+{//A question that can't be shown is a no: perhaps nobody can see this screen
+  I64 res=0;
+  try {
+    WinTallNew;
+    WinTitle("Display");
+    res=DwKeep1;
+  } catch {
+    Fs->catch_except=TRUE;
+    res=0;
+  }
+  return res;
+}
+
+U0 DwTrialBack()
+{//Nobody said yes. Also when this task or its question ends in any other way: see DwTrialTask
+  Fs->task_end_cb=NULL;
+  if (!Bt(&sd_busy,0)) {	//Else it restarts or switches off already, and takes the old size then
+    LogPut(LP_SCREEN,LL_NOTE,"The new screen size wasn't kept. Back to the old one, with a restart");
+    ShutDown(SD_RESTART|SDF_MUST,0,"Display settings (back to the old size)");
+  }
+  Exit;
+}
+
 U0 DwTrialTask(I64)
 {
   U8 st[32],path[32];
+  Bool saved=FALSE;
+  Fs->task_end_cb=&DwTrialBack;	//If the question's window is closed or ends by an error, this task ends with it
   Sleep(4000); //Let the desktop come up first
-  if (PopUp("WinTallNew;WinTitle(\"Display\");DwKeep;",Fs)==1) {
+  if (PopUp("DwKeep;",Fs)!=1) DwTrialBack;
+  Fs->task_end_cb=NULL;
+  try {
     DwSize(st);
     BootFilePath(path,'C',"VIDEO.TXT");
-    if (!FileWrite(path,st,StrLen(st)))
-      PopUpOk("Could not save the screen size.");
-  } else
-    ShutDown(SD_RESTART|SDF_MUST,0,"Display settings (back to the old size)");
+    saved=FileWrite(path,st,StrLen(st))!=0;
+  } catch
+    Fs->catch_except=TRUE;
+  if (!saved) PopUpOk("Could not save the screen size.");
 }
 
 U0 DispTrialCheck()

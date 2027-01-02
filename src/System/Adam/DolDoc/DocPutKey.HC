@@ -10,8 +10,16 @@ public U0 DocPutKey(CDoc *doc,I64 ch=0,I64 sc=0)
 
   if (!doc && !(doc=DocPut) || doc->doc_signature!=DOC_SIGNATURE_VAL)
     return;
+  if (sc&SCF_FROM_PROG) {//An entry of a ring 3 program's menu. It types what a letter types, and is no other key
+    if (sc&(SCF_CTRL|SCF_ALT) || ch<CH_SHIFT_SPACE && ch!='\t' && ch!='\n' && ch!=CH_BACKSPACE) return;
+    sc|=SCF_PRINTED;
+  }
+//Printed text isn't typed: as keys, these are Save As, Paste, File Manager and so on
+  if (sc&SCF_PRINTED && ch<CH_SHIFT_SPACE && ch!='\t' && ch!='\n' && ch!='\r' && ch!=CH_BACKSPACE)
+    ch='.';
   if (doc->user_put_key && (*doc->user_put_key)(doc,doc->user_put_data,ch,sc))
     return;
+  if (sc&SCF_PRINTED && ch=='\r') return;	//The other half of a line end. As a key it is Ctrl-M
   unlock=DocLock(doc);
   if (!Bt(doldoc.clean_scan_codes,sc.u8[0]))
     doc->flags|=DOCF_UNDO_DIRTY;
@@ -315,8 +323,11 @@ public U0 DocPutKey(CDoc *doc,I64 ch=0,I64 sc=0)
 			  Free(st2);
 		      }
 		      if (st) {
-			if (sc&SCF_SHIFT)
-			  AdamFile(st);
+			if (sc&SCF_SHIFT) {
+			  st2=MStrPrint("Load into the system: %s",st);
+			  if (ProgSystem(st) || FullRightsAsk(st2)) AdamFile(st);
+			  Free(st2);
+			}
 			else if (!wt_run_fp || !(*wt_run_fp)(st))
 			  PopUpFile(st);
 			Free(st);

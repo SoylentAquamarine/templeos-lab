@@ -640,7 +640,8 @@ Bool UpdShared()
       to=MStrPrint("C:/%s",r->path);
       if (UpdSame(to,r)) upd.kept++;
       else {
-	ok=UpdPut(NULL,"C:/Temp/Update.NEW",r) && UpdPut("C:/Temp/Update.NEW",to,r);
+	ok=UpdPut(NULL,"C:/Temp/Update.NEW",r);
+	if (ok) ok=UpdPut("C:/Temp/Update.NEW",to,r);	//Not with &&: as a value, both sides run
 	upd.fetched++;
       }
       Free(to);

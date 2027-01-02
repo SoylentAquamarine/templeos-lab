@@ -189,6 +189,38 @@ Built on 2 January 2027 as designed here. Change what you like. The code is `Rin
 
 **Checked before it counts as done:** a program without the line, without a yes, or with a wrong address gets nothing; the list is empty after the window was closed or its program ended; a damaged saved file ends at most the viewer; each function of today's viewer works.
 
+### Documents that start something
+
+Designed and built on 2 January 2027. Change what you like. The code is in `Adam/DolDoc/DocRun.HC` (the click), `DocPlain.HC` (the mark), `DocPopUp.HC` (the question) and `Ring3/Macro.HC` (behind walls), the test `tools/tests/macros_vm.py`.
+
+A document can hold buttons, links and macros: text that runs when somebody clicks it. The help and the personal menu are made of them. But a document can also come from a stranger.
+
+**Who wrote it decides**
+
+| Where the document is | A click in it |
+|---|---|
+| `C:/System`, `C:/Programs/Examples`, and the personal menu and start files in `C:/Home` | Works as always, without a question. Programs in ring 3 can't write there |
+| Anywhere else: the rest of `C:/Programs` and `C:/Games`, where people put what they got elsewhere, the rest of `C:/Home`, `C:/Documents`, a stick, another drive | Is looked at first, see below |
+| Written by a program in ring 3 | It opens as plain text, as before |
+
+One's own documents are in the second row. Nobody can tell a letter that the person wrote from one that was copied off a stick.
+
+**What a click in a document from elsewhere does**
+
+1. A link opens the page, as always. The page that opens counts by its own place
+2. Opening a folder, a list, a report, the key map or a window of the system works at once. So does a game or program that runs in ring 3 anyway
+3. Any other text is compiled as a program of its own and runs in ring 3, in its own window. It gets what every such program gets, and asks for more like one
+4. What can't work there needs full rights. The person is asked, each time. The whole text is shown, as plain text and never as a document; No is ready under Enter and Esc. A long text has no Yes until all of it was shown
+5. Text that a macro types into a window needs the same yes, except at the usual command line: what is typed there runs behind walls
+
+**Opening, looking and closing start nothing.** Neither does the Esc key with the cursor on a button.
+
+**The mark goes along.** Each button from elsewhere carries it: into the clipboard, into another document, through undo, and through plain text and back. It isn't saved in the file. Who puts such a button into the personal menu and saves that has made it part of their own menu.
+
+**What a file can't bring along:** an address in memory, for a function, for data or for another document. Only running programs of the system can make such entries.
+
+**In a test job** nobody is asked, and nothing starts.
+
 ### Check later
 
 Some processors have flaws that let ring 3 read kernel memory in spite of all this (Meltdown and its relatives). Check both machines, the 2009 MacBook Pro above all, before relying on ring 3 there against hostile programs.

@@ -1,7 +1,7 @@
 // CalicOS loader: the start menu, drawn on the start-up picture's background so
 // that nothing flashes when the picture follows. Arrow keys and Enter, or a
 // number. Without a screen it can draw on: the plain text menu in LdrText.HC.
-#define MENU_N          5
+#define MENU_N          6
 #define MENU_PAPER      0xFFF6E7 //The picture's background
 #define MENU_INK        0x2B2B2E
 #define MENU_SOFT       0x7A7068
@@ -14,12 +14,14 @@ CHAR16 *LdrMenuName(U64i i)
   if (i==1)
     return L"1  Start CalicOS";
   if (i==2)
-    return L"2  Command line";
+    return L"2  Command Prompt";
   if (i==3)
     return L"3  Safe mode";
   if (i==4)
-    return L"4  Safe mode, simple screen";
-  return L"5  Simple screen";
+    return L"4  Safe mode, C Shell";
+  if (i==5)
+    return L"5  Simple screen";
+  return L"6  Safe mode, simple screen";
 }
 
 CHAR16 *LdrMenuHelp(U64i i)
@@ -27,12 +29,14 @@ CHAR16 *LdrMenuHelp(U64i i)
   if (i==1)
     return L"The desktop";
   if (i==2)
-    return L"For experts";
+    return L"No desktop";
   if (i==3)
-    return L"If CalicOS doesn't start";
+    return L"Command Prompt, if CalicOS doesn't start";
   if (i==4)
-    return L"If safe mode has no good picture either";
-  return L"If the picture is wrong";
+    return L"For repairs by experts";
+  if (i==5)
+    return L"If the picture is wrong";
+  return L"If safe mode has no good picture either";
 }
 
 U0 LdrBox(U64i x,U64i y,U64i w,U64i h,U64i rgb)
@@ -129,7 +133,7 @@ U0 LdrMenuCount(U64i left,U64i scale)
 }
 
 U64i LdrMenu()
-{//Returns 1 to 5. Enter: the marked one. Five seconds without a key: 1.
+{//Returns 1 to 6. Enter: the marked one. Five seconds without a key: 1.
   CLdr *l=LDR;
   CEfiTextIn *in=l->st->ConIn;
   CEfiInputKey key;
@@ -152,7 +156,7 @@ U64i LdrMenu()
       LdrMenuCount(5-t/100,big-1);
     }
     if (!(*in->ReadKeyStroke)(in,&key)) {
-      if ('1'<=key.UnicodeChar && key.UnicodeChar<='5')
+      if ('1'<=key.UnicodeChar && key.UnicodeChar<='6')
         return key.UnicodeChar-'0';
       if (key.UnicodeChar=='\r')
         return at;

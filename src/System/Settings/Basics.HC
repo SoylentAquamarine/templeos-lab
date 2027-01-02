@@ -119,7 +119,8 @@ U0 SetKbdOpen(I64)
 //================================ Clock
 
 //CalicOS always shows the time of the computer's own clock chip. So changing the time means
-//setting that chip. It keeps running when the computer is off. A virtual machine has its own copy,
+//setting that chip. It holds local time, or UTC when "clock_utc" is 1: Linux on the same computer
+//keeps UTC in it. The kernel does the sum when it reads the chip (KDate.HC). It keeps running when the computer is off. A virtual machine has its own copy,
 //which starts from the real time again at every power-on.
 
 I64 Bin2Bcd(I64 n)
@@ -133,13 +134,38 @@ U0 RTCWrite(I64 num,I64 val)
   OutU8(0x71,val);
 }
 
-public Bool ClockSet(CDateStruct *ds)
-{//Set the computer's clock. Years 2000 to 2099. FALSE if the time makes no sense.
+U0 ClockSetsUse()
+{//Tell the kernel
+  PUSHFD
+  CLI
+  clock_zone=SetNum("time_zone",-300,-720,840);
+  clock_summer=SetNum("summer_time",1,0,1);
+  clock_utc=SetNum("clock_utc",0,0,1);
+  POPFD
+}
+ClockSetsUse;
+
+public Bool ClockSet(CDateStruct *_ds,Bool utc=FALSE)
+{//Set the computer's clock. Years 2000 to 2099. FALSE if the time makes no sense. utc: it is UTC, for a chip that holds that.
 //NowDateTimeStruct() in ::/System/Kernel/KDate.HC is the matching reader.
   I64 b,v[6],i;
+  CDateStruct ds2,*ds=&ds2;
+  CDate cdt;
+  MemCpy(ds,_ds,sizeof(CDateStruct));
   if (!(2000<=ds->year<=2099) || !(1<=ds->mon<=12) || !(1<=ds->day_of_mon<=31) ||
 	ds->hour>23 || ds->min>59 || ds->sec>59)
     return FALSE;
+  if (clock_utc && !utc) {
+    cdt=Struct2Date(ds);
+    i=ClockUTC(cdt.date*1440+ds->hour*60+ds->min);
+    cdt=0;
+    cdt.date=i/1440;
+    Date2Struct(ds,cdt);
+    ds->hour=i%1440/60;
+    ds->min=i%60;
+    ds->sec=_ds->sec;
+    if (!(2000<=ds->year<=2099)) return FALSE;
+  }
   v[0]=ds->sec;		v[1]=ds->min;	v[2]=ds->hour;
   v[3]=ds->day_of_mon;	v[4]=ds->mon;	v[5]=ds->year-2000;
   PUSHFD
@@ -232,15 +258,28 @@ U8 *SetTzSt(U8 *dst,I64 mins)
   return dst;
 }
 
+U0 SetClockUTC()
+{//Change what the chip holds. The time that is shown stays the same.
+  CDateStruct ds;
+  Date2Struct(&ds,Now+local_time_offset);
+  SetNumPut("clock_utc",!SetNum("clock_utc",0,0,1));
+  ClockSetsUse;
+  ClockSet(&ds);
+}
+
 U0 SetClockOpen(I64)
 {
   CDoc *doc;
   I64 choice,tz;
-  U8 st[16];
+  U8 st[16],*keeps;
   do {
     tz=SetNum("time_zone",-300,-720,840);
-    doc=SetMenu("Date and time","%D  %T\n\nThis sets the computer's own clock.\n"
-	  "Time zone %s, summer time %Z.\n",Now,Now,SetTzSt(st,tz),
+    if (SetNum("clock_utc",0,0,1))
+      keeps="It keeps world time (UTC), as Linux on the same\ncomputer expects.";
+    else
+      keeps="It keeps local time. If Linux on the same\ncomputer shows a wrong time, change that here.";
+    doc=SetMenu("Date and time","%D  %T\n\nThis sets the computer's own clock.\n%s\n\n"
+	  "Time zone %s, summer time %Z.\n",Now,Now,keeps,SetTzSt(st,tz),
 	  SetNum("summer_time",1,0,1),"ST_OFF_ON");
     if (set_clock_net)
       DocPrint(doc,"$$MU,\"Set from the network now\",LE=7$$\n");
@@ -248,7 +287,8 @@ U0 SetClockOpen(I64)
 	  "$$MU,\"One minute later\",LE=3$$\n$$MU,\"One minute earlier\",LE=4$$\n"
 	  "$$MU,\"One day later\",LE=5$$\n$$MU,\"One day earlier\",LE=6$$\n"
 	  "$$MU,\"Time zone one hour east\",LE=8$$\n$$MU,\"Time zone one hour west\",LE=9$$\n"
-	  "$$MU,\"Summer time on or off\",LE=10$$\n");
+	  "$$MU,\"Summer time on or off\",LE=10$$\n"
+	  "$$MU,\"Clock keeps world time (UTC): on or off\",LE=11$$\n");
     choice=SetMenuRun(doc);
     switch (choice) {
       case 1: ClockAdd(60); break;
@@ -261,7 +301,9 @@ U0 SetClockOpen(I64)
       case 8: SetNumPut("time_zone",MinI64(840,tz+60)); break;
       case 9: SetNumPut("time_zone",MaxI64(-720,tz-60)); break;
       case 10: SetNumPut("summer_time",!SetNum("summer_time",1,0,1)); break;
+      case 11: SetClockUTC; break;
     }
+    ClockSetsUse;
   } while (choice);
 }
 

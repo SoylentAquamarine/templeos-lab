@@ -55,6 +55,11 @@ public U8 *DocEntryLink(CDoc *doc,CDocEntry *doc_e)
   return NULL;
 }
 
+Bool DocLinkMem(U8 *st)
+{//Does this link lead to a document in memory, by its address? A file can't know one
+  return StrLen(st)>3 && st[2]==':' && ToUpper(*st)=='A' && StrOcc("IAFL",ToUpper(st[1]));
+}
+
 extern I64 PopUp2(U8 *b1,I64 n1,U8 *b2,I64 n2,U8 *header=NULL,U8 *footer=NULL);
 
 Bool DocUnsaved(CDoc *doc)
@@ -69,6 +74,19 @@ Bool DocUnsaved(CDoc *doc)
     if (size==size2 && !MemCmp(buf,old,size)) res=FALSE;
     Free(old);
   }
+  Free(buf);
+  return res;
+}
+
+Bool DocSame(CDoc *doc,U8 *was,I64 size)
+{//Esc: is it still what it was when it was opened? Then its file stays as it is, and whoever only reads changes
+//nothing. Written with Ctrl-S and changed back, or a new file: no
+  I64 size2;
+  U8 *buf;
+  Bool res;
+  if (!was || doc->flags&DOCF_WRITTEN || !FileFind(doc->filename.name,,FUF_JUST_FILES)) return FALSE;
+  buf=DocSaveText(doc,&size2);
+  res=size==size2 && !MemCmp(was,buf,size);
   Free(buf);
   return res;
 }
@@ -93,7 +111,8 @@ Bool DocFileEd(I64 _type,U8 *filename,
   CDoc *doc;
   Bool old_silent=Bt(&Fs->display_flags,DISPLAYf_SILENT),
 	res=FALSE,other_found=FALSE;
-  U8 *st1,*st2;
+  U8 *st1,*st2,*was=NULL;
+  I64 was_size;
   try {
     switch (type) {
       case LK_PLAIN:
@@ -175,15 +194,19 @@ Bool DocFileEd(I64 _type,U8 *filename,
 	else
 	  doc->filename.dirc=NULL;
 	if (wt_keep_fp && !(LK_DOC<=_type<=LK_DOC_LINE)) (*wt_keep_fp)(doc,FALSE);
+	if (!(LK_DOC<=_type<=LK_DOC_LINE)) {
+	  doc->flags&=~DOCF_WRITTEN;
+	  was=DocSaveText(doc,&was_size);
+	}
 dfe_again:
 	if (DocEd(doc,edf_dof_flags|DOF_DONT_HOME)) {
 	  DocLock(doc);
 	  doc_e=doc->cur_entry;
-	  if (doc_e!=doc)
+	  if (doc_e!=doc && DocChosen(doc,doc_e))
 	    DocEntryRun(doc,doc_e,TRUE);
 	  DocUnlock(doc);
 	  if (!(LK_DOC<=_type<=LK_DOC_LINE)) {
-	    DocWrite(doc);
+	    if (!DocSame(doc,was,was_size)) DocWrite(doc);
 	    if (edf_dof_flags&EDF_WAS_WRITE)
 	      res=TRUE;
 	  }
@@ -204,6 +227,7 @@ dfe_again:
     if (Fs->except_ch=='Compress') PrintErr("This file is damaged and can't be opened:\n%Q\n",filename);	//FileRead was silent
     res=FALSE;
   }
+  Free(was);
   Fs->border_src=old_border_src;
   return res;
 }

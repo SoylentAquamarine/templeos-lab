@@ -194,7 +194,7 @@ U8 *DocGetStr2(I64 flags=0)
 	if (doc->doc_signature==DOC_SIGNATURE_VAL && doc->cur_entry!=doc) {
 	  doc_e=DocEntryCopy(doc,doc->cur_entry);
 	  DocBottom(doc);
-	  DocEntryRun(doc,doc_e,TRUE);
+	  if (!(sc&SCF_FROM_PROG) && DocChosen(doc,doc_e)) DocEntryRun(doc,doc_e,TRUE);
 	  DocEntryDel(doc,doc_e);
 	}
 	DocUnlock(doc);

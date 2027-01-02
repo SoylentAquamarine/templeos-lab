@@ -67,9 +67,6 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - They run in ring 0, the part of the system without walls. Everything in Start > Programs and Games runs behind walls now
 - **So don't compile or run programs from people you don't trust.** The advice stays until the attack rounds have been clean for a while
 
-**12. A click on a macro in a document runs it with full rights.** High.
-- Opening a document is safe since 31 December (number 66). Clicking on a button inside a stranger's document isn't
-
 **13. A program without walls that goes in circles stops the whole system.** Medium.
 - *Seen:* 30 December, in the development window. Programs in ring 3 can be ended with Ctrl-Alt-C
 
@@ -143,12 +140,6 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **20. At most four SATA disks and CD drives together.** Low.
 - Also: a disc image that can't be opened keeps its place in the list of 26 drives until the next start
 
-**123. A program that is ended while it has a file open for writing can leave it behind unfinished.** Medium, rare. All builds.
-- *Seen:* 2 January, in QEMU, by ending a program after each single transfer
-- *What is left:* a new file is missing, and its room stays marked until the disk is checked. A file that was given its size at the start looks whole, with zeros at its end
-- *Not concerned, since build 13:* saving a document, copying, renaming, moving and deleting. They are done to the end or taken back
-- *Cause:* the system keeps no list of open files, so nobody closes them. See [SHUTDOWN.md](SHUTDOWN.md)
-
 **118. If `C:/StartOS.HC.Z` is damaged, neither of the two systems starts.** High, but rare. All builds.
 - *Seen:* 1 January, in QEMU, with the file damaged on purpose. The screen names it since build 12
 - *Cause:* both systems use the same file in the root of C. An update never changes it: the updater refuses such a version, so an update can't cause this
@@ -217,16 +208,22 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - *Repaired for build 15:* the pieces are joined while they are read. 2 January, 04:58, on the laptop: 17 ranges, 7880 MB in use. All loader tests passed, and the new one fails with the old loader (43 pieces lost, as on the laptop)
 - *Open:* computers that have CalicOS already get the new loader only by a new installation or by hand; the updater doesn't replace it
 
-**126. Beside Linux, one of the two systems starts with the wrong time.** Medium.
-- *Seen:* 2 January, HP 17 laptop. CalicOS keeps local time in the computer's clock, Linux keeps UTC. Each corrects itself from the network after its start
-- *Until repaired:* `timedatectl set-local-rtc 1` in the Linux. Being worked on: a setting in CalicOS
+**130. A computer that starts by BIOS gives up the update record when one of its two copies can't be read.** Medium.
+- *Found:* 2 January, writing tests for BIOS start-up. The menu then starts the boot sector's own kernel, also when B is the active system and A is half overwritten
+- *Repaired on a branch, for the build after 15.* A new installation brings it; the updater doesn't replace the menu
 
-**127. The file check names 82 problems on a partition that install_beside_linux.py made.** Low.
-- *Seen:* 2 January, HP 17 laptop. Each folder's entry for itself holds 0 instead of its place. mtools wrote it so. Files aren't affected
-- *Being worked on*
+**131. A computer that starts by BIOS can start a system that has just failed or is half written.** High.
+- *Found:* the same tests. When the active B has no usable map, the menu starts A, whatever the record says about A. Nothing writes such records on a BIOS computer today (the updater refuses), so it needs one from a test or from UEFI
+- *Repaired on a branch, for the build after 15:* a message instead
 
-**128. CalicOS shows only one of the HP 17 laptop's two disks.** Medium.
-- *Seen:* 2 January. Both hang on the same controller in RAID mode. The one with CalicOS is there, the small one with Linux isn't. Cause unknown, being worked on
+**132. A computer that starts by BIOS doesn't start B when A's map is unusable.** Low.
+- *Found:* the same tests. It starts the boot sector's own kernel although the record is settled and knows B
+- *Repaired on a branch, for the build after 15*
+
+**140. Without a usable picture from UEFI, number 4 of the start menu starts the Command Prompt instead of the Calico C Shell.** Low.
+- *Course:* the loader can only hand over the choice together with the picture
+- *Found:* 2 January, a review by Codex. Read in the source, not seen on a computer
+- *State:* open
 
 ### Seen once
 
@@ -344,5 +341,18 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 120 | The system could stop for lack of memory when many short tasks ended on the other processors, as with thousands of texts sent to one window. Their memory was only given back when a new job came there, and then the whole system stopped, where only one task should have ended. All builds before 13 | 2 Jan, `kern_vm.py`, part `texts`; then 6 of 6 longer runs | 9f66b7fc and 8de9a599, for build 13. Two runs with about 290,000 texts each passed | `kern_vm.py`, parts `dyingap`, `nospawn`, `notext`, `shortmem` |
 | 121 | A program that was ended while it made, deleted, renamed or moved a file or folder could leave space that nobody can use, or two names for the same file on FAT. Shutting down with "Shut down anyway" did it too, all only on a slow disk or by bad luck | 2 Jan, a test that ends the program after each single transfer | 5f524807, for build 13. Still cut: a single operation that needs more than 5 seconds. Tried with SATA in QEMU |
 | 122 | Who sent a text, a message or a job to a task that ended at that moment could wait for ever, for a lock in memory that was already given away | 2 Jan, by reading; never seen to happen | 3cd8ca0d, for build 13 | `kern_vm.py`, part `gone` |
+| 123 | A program that was ended while it had a file open for writing left room on the disk that nobody could use. Still so: a file that was given its size when it was opened keeps it, with zeros where nothing was written. See [SHUTDOWN.md](SHUTDOWN.md#what-is-not-covered) | 2 Jan, a test that ends the program after each transfer | fe72d9ac | `dir_cut_vm.py`, parts `fat` and `red` (`opennew`, `openmore`, `openroom`); `kern_vm.py`, part `openfile` |
 | 124 | The check of a disk found two names for the same clusters on FAT, but could not repair them. Deleting one of the two then destroyed what was behind the other | 2 Jan, a test that makes such names on purpose | 622f9f4c, for build 13. Not tried on a large drive or with little memory | `dir_cut_vm.py`, parts `two-fix`, `two-part` |
-| 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10, 12 and 13 passed on all seven machines |
+| 12 | A click on a macro or link in a document from elsewhere ran it with full rights, and a damaged or hostile document could reach into memory | 31 Dec, and 2 Jan, a review of every way in which a document starts something | For build 15. Such a click runs behind walls now, or asks first with the whole text. [How](PROTECTION.md#documents-that-start-something). Not tried on a real computer yet | `macros_vm.py`, `doc_vm.py` |
+| 129 | A damaged or hostile picture or song in a document could stop the whole screen | 2 Jan, a look at every kind of picture and song | For build 15. A picture is checked whole before it is drawn or edited. One that is damaged, or would take too long, shows a small sign and stays in the document. A song always waits between its notes. Not tried on a real computer yet | `pictures_vm.py` |
+| 133 | Text that a program behind walls printed went the way of typed keys. A line end or a space could press the link or button under the cursor, with full rights. An entry of such a program's menu could do that too, and could start the system's keys. From TempleOS: printed text was always typed text | 2 Jan, random calls, then a review | For build 15. Printed text presses nothing, and a program's menu entries reach only that program. Not tried on a real computer yet | `press_vm.py`, `esc_vm.py` |
+| 134 | A mark at a menu entry without a name was written behind the menu, into memory of something else, and the computer could stop much later. From TempleOS | 2 Jan, random calls: 5 of 6 runs stopped | For build 15. 6 of 6 pass | `ring3_vm.py` (Window.HC), `calls_fuzz_vm.py` |
+| 135 | Without the desktop (safe mode), any question in a window restarted the computer or stopped it in the debugger. Since the test worker came in | 2 Jan, tests of the Command Prompt | For build 15. Ten kinds of question in eight kinds of start | `popup_vm.py` |
+| 136 | A disk that the firmware had left asleep was woken and could come before the disk of the start: on a computer started by BIOS it could become C, and with four of them the system's own disk wasn't used at all. Since the waking came in, on a branch | 2 Jan, a review by Codex | For build 15. Woken disks come last. With four of them the old kernel doesn't start, the new one does | `raid_mode_vm.py first`, with a pretended controller |
+| 137 | Saved with Ctrl-S, undone with Alt-Backspace, closed with Esc: the file kept what had been undone. On a branch | 2 Jan, a review by Codex | For build 15 | `esc_vm.py` |
+| 138 | The Command Prompt or the simple screen chosen while an update waited for its first try: the try was made without a desktop, and a good update was thrown away | 2 Jan, a review by Codex | For build 15. The try waits for a normal start | `efi_slot.py` and `bios_slot.py`, prompt |
+| 139 | Without a desktop, the power button set to "ask" switched off without a question, and one set to "restart" could switch off when the settings loaded late. On a branch | 2 Jan, a review by Codex | For build 15. Set to ask, nothing happens there. The late settings weren't tried | `shutdown_vm.py textonly` |
+| 126 | Beside Linux, one of the two systems started with the wrong time | 2 Jan, HP 17 laptop | For build 15. CalicOS can keep UTC in the clock, and the tool that installs it beside Linux sets that. On the laptop both systems were right to the second | `rtc_utc_vm.py` |
+| 127 | The file check named 82 problems on a partition that install_beside_linux.py had made | 2 Jan, HP 17 laptop | For build 15. On the laptop: 0 problems | `hw_test.py`, storage |
+| 128 | CalicOS showed only one of the HP 17 laptop's two disks: the other one slept | 2 Jan, HP 17 laptop | For build 15. Ports without a link are woken once. On the laptop: 4 ports without a link, and the second disk came after the reset | `raid_mode_vm.py` |
+| 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10 and 12 to 15 passed on all six machines that VirtualBox can start |

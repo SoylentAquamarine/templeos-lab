@@ -106,6 +106,7 @@ Note: This delivers messages from parent down to pop-up.
 */
   I64 res,sc,old_flags;
   CJob *tmpc;
+  Bool other;
   if (!task) task=Fs;
   old_flags=GetRFlags;
   if (task==Fs && Bt(&Fs->task_flags,TASKf_BREAK_TO_SHIFT_ESC) &&
@@ -124,8 +125,9 @@ Note: This delivers messages from parent down to pop-up.
     sc=tmpc->aux2;
     if (_arg2)
       *_arg2=sc;
+    other=Bt(&tmpc->flags,JOBf_FROM_PROG) && !Fs->r3_proc;	//The program has ended, or a pop-up of the system's asks here
     JobDel(tmpc);
-    if ((res!=MSG_KEY_DOWN || !(sc&SCF_KEY_DESC) ||
+    if (!other && 0<=res<64 && (res!=MSG_KEY_DOWN || !(sc&SCF_KEY_DESC) ||
 	  !Bt(&task->win_inhibit,WIf_SELF_KEY_DESC)) && Bt(&mask,res))
       goto sm_done;
   }

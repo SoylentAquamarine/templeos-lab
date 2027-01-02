@@ -11,6 +11,26 @@ CTask *MenuTask()
 
 CMenuEntry *sys_cur_submenu_entry=NULL;
 
+U0 MenuSend(CTask *task,I64 msg_code,I64 arg1,I64 arg2,Bool walled)
+{//Somebody chose this in the menu of task. walled: it is a ring 3 program's menu. Then only the program gets it,
+//and a key types there, but is none of the system's. See ScanMsg and DocPutKey
+  I64 flags=0;
+  if (walled) {
+    flags=1<<JOBf_FROM_PROG|1<<JOBf_DONT_FILTER;
+    if (msg_code==MSG_KEY_DOWN || msg_code==MSG_KEY_DOWN_UP || msg_code==MSG_KEY_UP) arg2|=SCF_FROM_PROG;
+  }
+  TaskMsg(task,0,msg_code,arg1,arg2,flags);
+}
+
+U0 MenuSendCur()
+{//The entry under the pointer, in the menu at the top of the screen. That can be the menu of a window behind the
+//one in front: a program's goes to the program
+  CMenuEntry *e=sys_cur_submenu_entry;
+  CTask *task=sys_focus_task;
+  if (e->walled) task=MenuTask;
+  MenuSend(task,e->msg_code,e->arg1,e->arg2,e->walled);
+}
+
 public CMenuEntry *MenuSubEntryFind(
 	CMenuEntry *haystack_first,U8 *needle_entry_name)
 {//You probably don't need this. Use dir / and $LK,"MenuEntryFind",A="MN:MenuEntryFind"$().
@@ -27,7 +47,7 @@ public CMenuEntry *MenuEntryFind(CMenu *haystack_menu,U8 *needle_full_name)
 //Just 2 levels -- across top and down are valid, currently.
   U8 *st,*st2;
   CMenuEntry *tmpse;
-  if (!haystack_menu || !needle_full_name)
+  if (!haystack_menu || !needle_full_name || !*needle_full_name)	//"" gave the menu itself, which is no entry
     return NULL;
   st=StrNew(needle_full_name);
   st2=StrNew(needle_full_name);

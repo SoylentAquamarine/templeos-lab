@@ -292,7 +292,7 @@ U0 ACTask(I64)
     doc=DocPut;
     DocLock(doc);
     if (doc->cur_entry->de_flags & DOCEF_LINK) {
-      '' CH_SPACE;
+      PutKey(CH_SPACE);	//As a key: it opens the link
       doc->cur_entry=doc;
     }
     DocUnlock(doc);

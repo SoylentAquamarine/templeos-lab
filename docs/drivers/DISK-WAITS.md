@@ -11,6 +11,16 @@ IDE (DskATA.HC) and USB (DskUsb.HC, DskUsbL.HC) give the end of a wait in second
 its steps too, for when interrupts are off. USB counts steps instead of time until the desktop runs. A key that is held
 down still repeats by `tS`: nothing is lost there.
 
+`Busy()` worked out its end once from the clock. One reading that was too high at that moment made it wait 43 s (2^32 steps
+at 100 MHz), also in the first 2 ms of a disk wait. Now it adds up the steps from one reading to the next. A step back, or
+one of more than 10 ms, isn't counted. A reading that is less than 10 ms too high can still end it that much too early.
+virtio-blk and `DrvsFlushAll` (shutdown) count the timer's ticks. `clock_vm.py busy virtio` tests it.
+
+`tS` and `LogTime` take their time from `HPETSure()`: a reading that is more than 1/16 s away from where the ticks say it is
+is read again, up to 8 times. When none fits, the ticks are wrong (interrupts were off, a virtual machine stood still), and two
+readings that agree are believed. It costs 17 ns; the chip itself takes a microsecond or more. Without ticks and with more
+than 7 wrong readings in a row it can still be wrong, until the next good one. `clock_vm.py time hz` tests it.
+
 A task can be ended in the middle of a flush. The next command waits for the one that it left behind (`AhciIdle`, `NVKIdle`).
 `clock_vm.py ended endednvme` tests it.
 

@@ -116,8 +116,9 @@ CASES = {
     "menu-wait": Case("", disk="removable", picture=True),
     "menu-2": Case("2", disk="removable"),
     "menu-3": Case("3", disk="removable"),
-    "menu-4": Case("4", {V: b"1024x768"}, "removable", want=["Using 640x480"]),
+    "menu-4": Case("4", {V: b"1024x768"}, "removable", want=["Using 1024x768"]),
     "menu-5": Case("5", {V: b"1024x768"}, "removable", picture=True, want=["Using 640x480"]),
+    "menu-6": Case("6", {V: b"1024x768"}, "removable", want=["Using 640x480"]),
     "menu-other-key": Case("x2", disk="removable"),
     "text-asked": Case("1x", disk="removable"),
     "second-start": Case("2", starts=2, want=["Boot0080: already CalicOS",
@@ -214,6 +215,10 @@ CASES = {
     "key-later": Case("1", disk="removable", mock=(SLOW, b""), later="x"),
     "time-out": Case("1", disk="removable", mock=(SLOW, b"")),
 }
+# The start menu's number -> what the kernel gets: its own number, 640x480 drawing, the Calico C Shell
+CHOSEN = {"menu-1": (1, None, False), "menu-enter": (1, None, False), "menu-wait": (1, None, False),
+          "menu-2": (2, None, False), "menu-3": (3, None, False), "menu-4": (3, None, True),
+          "menu-5": (1, True, False), "menu-6": (3, True, False), "menu-other-key": (2, None, False)}
 # What each start of the two-start cases must have in its log.
 FIRST = {"second-start": ["Boot0080: saved CalicOS", "BootOrder: 0080 first"],
          "video-new": ["Using 800x600"], "try-new": ["TRYNEW: booting"]}
@@ -561,6 +566,12 @@ def expect(name, case, ours):
         want = case.want if n == case.starts else FIRST[name]
         bad += [f"start {n}: {w!r} not in the log {text!r}" for w in want if w not in text]
         bad += [f"start {n}: {w!r} in the log" for w in case.not_want if w in text]
+    if name in CHOSEN:
+        menu, scaled, shell = CHOSEN[name]
+        got, _, info = ours[-1].get("handoff") or (0, 0, bytes(8))
+        bits, = struct.unpack_from("<I", info, 4)
+        if got != menu or bool(bits & 512) != shell or scaled is not None and bool(bits & 1) != scaled:
+            bad.append(f"the kernel got number {got} with bits {bits:#x}")
     files = ours[-1]["files"]
     names = {f.split("/")[0] for f in files}
     bad += [f"{f} is still there" for f in case.gone if f in names]

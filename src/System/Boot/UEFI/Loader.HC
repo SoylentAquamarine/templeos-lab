@@ -34,7 +34,7 @@ EFI_STATUS efiapi efi_main(EFI_HANDLE image,CEfiSystem *st)
   CEfiLoadedImage *self;
   CHAR16 *bad;
   CLdrCpu cpu;
-  U64i mode,trying,top;
+  U64i mode,trying,top,shell;
   l->st=st;
   l->bs=st->BootServices;
   l->rt=st->RuntimeServices;
@@ -57,10 +57,14 @@ EFI_STATUS efiapi efi_main(EFI_HANDLE image,CEfiSystem *st)
   LdrBootList;
   LdrNextBoot; //Another system, once? Then it restarts here
   mode=LdrMenu;
-  if (mode>=4) { //640x480 drawing, whatever \VIDEO.TXT says
+  //The kernel only knows 1, 2 and 3: what else was chosen goes in the mode word
+  shell=mode==4;
+  if (shell)
+    mode=3;
+  if (mode>=5) { //640x480 drawing, whatever \VIDEO.TXT says
     l->want_scaled=1;
     l->video_forced=1;
-    if (mode==4)
+    if (mode==6)
       mode=3;
     else
       mode=1;
@@ -118,6 +122,8 @@ EFI_STATUS efiapi efi_main(EFI_HANDLE image,CEfiSystem *st)
   LdrPuts(L"\nMap buffer ");
   LdrPutHex(l->map);
   LdrPuts(L", exiting boot services.\n");
+  if (shell)
+    l->inf.mode|=LDRm_SHELL;
   LdrLogSave;
   LdrSplashEnd;
   LdrExit;

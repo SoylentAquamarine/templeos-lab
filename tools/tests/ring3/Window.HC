@@ -45,6 +45,11 @@ U0 Test()
   Must("the nearest of 16",Gr32Near(0xAA0000),RED);
   for (i=0;i<TH_NUM;i++)
     if (th_rgb[i]>0xFFFFFF) "BAD theme colour %d\n",i;
+  MenuPush("File { New(,'a'); }");
+  Must("a mark at an entry",MenuMark("File/New",TRUE),TRUE);
+  Must("a mark at no entry",MenuMark("File/Old",TRUE),FALSE);
+  Must("a mark at no name",MenuMark("",TRUE),FALSE);	//It was set behind the menu itself, in the kernel's memory
+  MenuPop;
   WinSize(-5,900,70000,-1);	//Nonsense, but the window stays on the screen
   //A page's name gets into a line that the system runs
 if (R3Sys(R3S_WIN,R3W_HELP,"C:/Games/\");Beep;(\".DD")) "BAD help\n";

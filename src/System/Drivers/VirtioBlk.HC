@@ -40,7 +40,8 @@ I64 vb_cnt=0;
 
 Bool VirtioBlkRW(CVbDisk *b,I64 blk,I64 n,I64 type)
 {//Move n blocks between the disk and b->bounce. type: 0 a read, 1 a write, VB_T_FLUSH without data.
-  F64 end=tS+30;			//As for other disks: a flush can take long
+  I64 steps=0,began=cnts.jiffies;	//30 s, as for other disks: a flush can take long. Not by tS: one odd value of that
+//clock gave up a good disk. The steps count for when interrupts are off: there are no ticks then
   if (b->dead) return FALSE;
   MemSet(b->hdr,0,16);
   b->hdr[0]=type;
@@ -63,8 +64,10 @@ Bool VirtioBlkRW(CVbDisk *b,I64 blk,I64 n,I64 type)
   b->avail[2+(b->avail[1]%VB_QN)]=0;	//The chain starts at descriptor 0
   b->avail[1]=b->avail[1]+1;
   VioNotify(&b->v,0);
-  while (b->used[1]==b->last_used && tS<end)
+  while (b->used[1]==b->last_used && steps<30000000 && cnts.jiffies-began<30*JIFFY_FREQ) {
     Busy(1);
+    steps++;
+  }
   if (b->used[1]==b->last_used) {
     b->dead=TRUE;
     ScsiNote("virtio-blk: no answer (status %X)",VioStatusGet(&b->v));

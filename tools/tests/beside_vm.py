@@ -296,7 +296,7 @@ def part_install(a):
     code, text = install("install", source, "--disk", BIG, "--shrink", 1, "--size", "4G", *more)
     say(code == 0 and "Nothing has been changed" in text and linux_state() == was, "without --yes it only says what it would do", text)
     print(text)
-    code, text = install("install", source, "--disk", BIG, "--shrink", 1, "--size", "4G", "--yes", *more)
+    code, text = install("install", source, "--disk", BIG, "--shrink", 1, "--size", "4G", "--yes", "--clock", "utc", *more)
     say(code == 0 and "written and compared" in text, "installed on the large disk", text)
     code, text = install("install", source, "--disk", BIG, "--shrink", 1, "--size", "4G", "--yes", *more)
     say(code == 1 and "already" in text, "not a second time", text)
@@ -322,6 +322,8 @@ def part_start(a):
         esp = tool.Disk(SMALL).parts[1]["start"]
         say(not re.search(rf"DRV . {esp} {SMALL.stat().st_size // 512 - 1} type 3", drives) and "DRV D" not in drives,
             "Linux's EFI partition has no letter", drives)
+        check = ssh(port, '"problems %d\\n",DiskCheck(\'C\');', 120)
+        say("problems 0\n" in check, "CalicOS's own check finds nothing wrong on its partition", check)
         say("4 processors" in ssh(port, '"%d processors\\n",mp_cnt;'), "4 processors run")
         ssh(port, 'FileWrite("C:/Home/Beside.TXT","still here",10);')
         end = time.time() + 60
@@ -388,6 +390,33 @@ def part_again(a):
     state_kept(was, "an update")
 
 
+BROKEN = 3
+
+
+def spoil(path, at):
+    """Zeros where folders name themselves and the one above, as mcopy -b leaves them. In two folders below /System"""
+    with open(path, "r+b") as f:
+        def get(where, size):
+            f.seek(at + where)
+            return f.read(size)
+        b = get(0, 512)
+        size = b[13] * 512
+        data = (int.from_bytes(b[14:16], "little") + b[16] * int.from_bytes(b[36:40], "little")) * 512
+
+        def folder(c, name):
+            b = get(data + (c - 2) * size, size)
+            for i in range(0, size, 32):
+                if b[i+11] & 16 and b[i+11] != 15 and (b[i:i+11] == name or not name and b[i] not in b"\0.\xe5"):
+                    return int.from_bytes(b[i+20:i+22], "little") << 16 | int.from_bytes(b[i+26:i+28], "little")
+            raise RuntimeError(f"no folder {name}")
+        system = folder(int.from_bytes(b[44:48], "little"), b"SYSTEM     ")
+        below = folder(system, b"")
+        for c, i in ((system, 0), (below, 0), (below, 32)):
+            for off in (20, 26):
+                f.seek(at + data + (c - 2) * size + i + off)
+                f.write(b"\0\0")
+
+
 def part_renew(a):
     """Another build on the same partition: here the same one. Settings and Home stay."""
     was, first = linux_state(), order()
@@ -402,10 +431,20 @@ def part_renew(a):
     say(code == 0 and run("sfdisk", "--dump", BIG) == table, "another build is on the partition, the table is the same", text)
     say(run("mtype", "-i", d.fat(n), "::/etc/ssh/Keys.HC") == key and run("mtype", "-i", d.fat(n), "::/Home/Kept.TXT") == b"kept"
         and b"Gone" not in run("mdir", "-b", "-i", d.fat(n), "::/System"), "its key and its Home are still there, the rest is new")
+    say(b"clock_utc=1" in run("mtype", "-i", d.fat(n), "::/etc/Settings.TXT"), "what the clock holds is still in the settings")
+    at = d.parts[n]["start"] * 512
+    say(tool.dots(BIG, at) == 0, "every folder names its own place")
+    spoil(BIG, at)
+    say(tool.dots(BIG, at) == BROKEN, "three entries are wrong now, for CalicOS's check")
     once(BIG)
     port = free_port()
     with Vm(port) as vm:
         say(up(vm, port), "it starts", vm.text()[-500:])
+        say("problems 0\n" not in (bad := ssh(port, '"problems %d\\n",DiskCheck(\'C\');', 120)) and "problems" in bad, "CalicOS's check sees folders that name the wrong place", bad)
+        fixed = ssh(port, '"problems %d\\n",DiskCheck(\'C\',TRUE);', 120)
+        say("problems 0\n" in fixed and f"{BROKEN} entries put right" in fixed, "and puts them right", fixed)
+        again = ssh(port, '"problems %d\\n",DiskCheck(\'C\');', 120)
+        say("problems 0\n" in again, "then it finds nothing", again)
         ssh(port, 'Spawn(&Reboot,NULL,"Reboot");', 15)
         say(vm.linux(150), "the restart leads back to Linux", vm.text()[-500:])
     order_kept(first)

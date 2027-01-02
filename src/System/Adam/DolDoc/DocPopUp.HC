@@ -314,6 +314,50 @@ public Bool FullRightsAsk(U8 *what)
   return res==1;
 }
 
+#define FRT_WIDTH	70
+#define FRT_LINES	9
+public Bool FullRightsText(U8 *what,U8 *text)
+{//As FullRightsAsk, and shows the whole of the text that would run, never as a document: a stranger wrote it. Yes
+//is there only when all of it was shown
+  CDoc *doc,*all;
+  U8 *st=MStrPrint("%Q",text),*s,buf[FRT_WIDTH+1];	//No dollar sign and no control character is left in it
+  I64 i,res,t0,n=(StrLen(st)+FRT_WIDTH-1)/FRT_WIDTH;
+  Bool again,seen=n<=FRT_LINES;
+  do {
+    doc=DocNew;
+    all=DocNew;
+    doc->flags|=DOCF_ESC_CANCELS;
+    StrCpy(doc->filename.name,"Full rights");
+    DocPrint(doc,"\n %Q:\n\n",what);
+    for (s=st,i=0;*s;i++) {
+      StrCpy(buf,"");
+      MemCpy(buf,s,MinI64(FRT_WIDTH,StrLen(s)));
+      buf[MinI64(FRT_WIDTH,StrLen(s))]=0;
+      s+=StrLen(buf);
+      if (i<FRT_LINES) DocPrint(doc," $$RED$$%s$$FG$$\n",buf);
+      DocPrint(all," %s\n",buf);
+    }
+    if (n>FRT_LINES) DocPrint(doc," It goes on: %d lines in all.\n",n);
+    DocPrint(doc,"\n It would have full rights, without walls: it could read, change\n"
+	  " and delete everything on this computer, and stop it.\n\n Do you want that?\n");
+    DocPrint(doc,"\n$$CM,2,0$$$$BT,\"No\",LE=0,RE=0$$");	//First, so Enter and Space mean no
+    if (n>FRT_LINES) DocPrint(doc,"$$CM,4,0$$$$BT,\"Show all of it\",LE=2,RE=2$$");
+    if (seen) DocPrint(doc,"$$CM,4,0$$$$BT,\"Yes, with full rights\",LE=1,RE=1$$");
+    DocPrint(doc,"\n\n");
+    t0=cnts.jiffies;
+    res=PopUpMenu(doc);
+    again=res>0 && cnts.jiffies-t0<JIFFY_FREQ*7/10;	//That key was meant for something else
+    if (res==2 && !again) {
+      PopUpPrint("WinTallNew;WinTitle(\"All of it: Esc closes\");DocInsDoc(DocPut,0x%X);ViewOnly;",all);
+      seen=again=TRUE;
+    }
+    DocDel(doc);
+    DocDel(all);
+  } while (again);
+  Free(st);
+  return res==1;
+}
+
 #define PW_PROGS	"Budget\0GrModels\0Vocabulary\0Eyes\0Logic\0Span\0Strut\0TimeClock\0MusicPlayer\0OldDisks\0CalicoMusic\0"	//Of C:/Programs
 public Bool ProgWalled(U8 *filename)
 {//Does this program run in ring 3, behind walls? All games do. A few programs still need parts of the system that a program there doesn't have.
@@ -350,7 +394,7 @@ pw_done:
 }
 
 //Of C:/Programs/Examples: those that do the same behind walls. Why the others don't: docs/ring3/STILL-RING-0.md
-#define PW_EXAMPLES	"Asm/BuzzFizz\0Asm/DivByHand\0Asm/MulByHand\0Asm/PutDec\0DateTime\0Define\0Exceptions\0Graphics/3DPoly\0Graphics/BSpline\0Graphics/Bounce\0Graphics/Box\0Graphics/Collision\0Graphics/CommonAncestor\0Graphics/Elephant\0Graphics/Extents\0Graphics/Life\0Graphics/Lines\0Graphics/LowPassFilter\0Graphics/MathAudioDemo\0Graphics/MouseDemo\0Graphics/NetOfDots\0Graphics/Pick\0Graphics/Pick3D\0Graphics/PredatorPrey\0Graphics/RotateTank\0Graphics/ScrollBars\0Graphics/Shadow\0Graphics/Slider\0Graphics/SpritePlot\0Graphics/SpritePlot3D\0Graphics/Symmetry\0KeyBitMap\0NullCase\0Print\0RadixSort\0ScrnCodes\0Snd/OhGreat\0SubIntAccess\0SubSwitch\0Templates/Game1\0Templates/Registry1\0"
+#define PW_EXAMPLES	"Asm/BuzzFizz\0Asm/DivByHand\0Asm/MulByHand\0Asm/PutDec\0DateTime\0Define\0Exceptions\0Graphics/3DPoly\0Graphics/BSpline\0Graphics/Bounce\0Graphics/Box\0Graphics/Collision\0Graphics/CommonAncestor\0Graphics/Elephant\0Graphics/Extents\0Graphics/Life\0Graphics/Lines\0Graphics/LowPassFilter\0Graphics/MathAudioDemo\0Graphics/MouseDemo\0Graphics/NetOfDots\0Graphics/Pick\0Graphics/Pick3D\0Graphics/PredatorPrey\0Graphics/RotateTank\0Graphics/ScrollBars\0Graphics/Shadow\0Graphics/Slider\0Graphics/SpritePlot\0Graphics/SpritePlot3D\0Graphics/Symmetry\0KeyBitMap\0MsgLoop\0NullCase\0Print\0RadixSort\0RandDemo\0ScrnCodes\0Snd/OhGreat\0SubIntAccess\0SubSwitch\0Templates/Game1\0Templates/Registry1\0"
 Bool ProgExample(U8 *st)
 {//Is this example, a name in C:/Programs/Examples, one for ring 3? st is cut
   if (IsDotZ(st)) st[StrLen(st)-2]=0;

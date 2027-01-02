@@ -35,6 +35,7 @@ U0 SysGlblsInit()
 
   ext=CAlloc(EXT_EXTS_NUM*sizeof(U8 *));
   fp_getstr2=&SysGetStr2;
+  files_back=&FGiveBackAll;
   KeyDevInit;
 
   #exe {
@@ -109,14 +110,20 @@ I64 TscHz()
 {//How often the time stamp counter counts in a second. By the HPET, by what the processor says of itself, or by
 //a second of the clock chip. 0: nobody knows. Interrupts are off.
   CRAXRBCRCXRDX r;
-  I64 i,s,t,a,b,c;
-  if (cnts.HPET_freq) {
-    i=HPET;
-    t=GetTSC;
-    while (HPET-i<cnts.HPET_freq/50);
-    s=HPET-i;
-    t=GetTSC-t;
-    return (t*cnts.HPET_freq)/s;
+  I64 i,j,s,t,a,b,c,hz[5];
+  if (cnts.HPET_freq) {//Five times 10 ms, and the middle one: a wrong reading spoils one of them, or two
+    for (i=0;i<5;i++) {
+      s=HPET;
+      t=GetTSC;
+      Busy(10000);
+      s=HPET-s;
+      t=GetTSC-t;
+      a=0;
+      if (0<s<cnts.HPET_freq) a=(t*cnts.HPET_freq)/s;
+      for (j=i;j>0 && hz[j-1]>a;j--) hz[j]=hz[j-1];	//In order
+      hz[j]=a;
+    }
+    return hz[2];
   }
   CPUId(0,&r);
   if (r.rax&0xFFFFFFFF>=0x15) {
@@ -187,7 +194,7 @@ U0 TimersInit()
     cnts.HPET_kHz_freq=1000000000000/i.u32[1];
     _q=dev.uncached_alias+HPET_GEN_CONF;
     *_q|=1; //Enable counting
-    cnts.HPET_initial=HPET;
+    cnts.HPET_initial=HPETSure;
   } else {
     cnts.HPET_freq=0;
     cnts.HPET_kHz_freq=0;
@@ -245,6 +252,29 @@ U0 BootBarRead()
   }
 }
 
+I64 ClockNum(U8 *txt,U8 *name,I64 dft,I64 lo,I64 hi)
+{
+  U8 *s=StrFind(name,txt);
+  I64 n;
+  if (!s) return dft;
+  s+=StrLen(name);
+  if (*s=='-') n=-Str2I64(s+1);
+  else n=Str2I64(s);
+  if (lo<=n<=hi) return n;
+  return dft;
+}
+
+U0 ClockRead()
+{//Once, when drive C is there: what the clock chip holds, from the saved settings (Settings/Settings.HC loads
+//them much later). So files and the log have the right time from here on.
+  U8 *txt;
+  if (!FileFind("::/etc/Settings.TXT") || !(txt=FileRead("::/etc/Settings.TXT"))) return;
+  clock_zone=ClockNum(txt,"time_zone=",-300,-720,840);
+  clock_summer=ClockNum(txt,"summer_time=",1,0,1);
+  clock_utc=ClockNum(txt,"clock_utc=",0,0,1);
+  Free(txt);
+}
+
 U0 KMain()
 {//Continued from $LK,"KStart64.HC",A="FF:::/System/Kernel/KStart64.HC,I32 &KMain"$
   CBlkDev *bd;
@@ -291,6 +321,7 @@ U0 KMain()
   "DskChg(':');\n";
   DskChg(':');
   SlotStart;
+  ClockRead;
   BootBarRead;
   #exe {
     StreamPrint("HomeSet(\"%s\");\n"

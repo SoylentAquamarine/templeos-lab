@@ -1220,6 +1220,12 @@ U0 EdSpriteEd(CDoc *doc)
   Bool unlock=DocLock(doc);
   doc_ce=doc->cur_entry;
   tmpb=doc_ce->bin_data;
+  if (!tmpb || DocBinPic(tmpb)<=0) {
+    if (unlock)
+      DocUnlock(doc);
+    PopUpOk("\n This picture is damaged, or too much to draw.\n It stays in the document as it is.\n\n");
+    return;
+  }
   old_size=tmpb->size;
   old_csprite=tmpb->data;
   tmpb->data=MAllocIdent(old_csprite,doc->mem_task);
@@ -1229,6 +1235,7 @@ U0 EdSpriteEd(CDoc *doc)
     Free(tmpb->data);
     tmpb->data=old_csprite;
     tmpb->size=old_size;
+    tmpb->pic=0;
   } else {
     SpriteSelAll(tmpb->data,FALSE);
     Free(old_csprite);

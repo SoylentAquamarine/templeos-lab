@@ -327,6 +327,11 @@ I64 WinMgrSleep(Bool flush_msgs=FALSE)
       Free(music.cur_song);
       music.cur_song=NULL;
     }
+    if (music.song_new && music.cur_song_task) {
+      Kill(music.cur_song_task);
+      music.cur_song_task=NULL;
+    }
+    music.song_new=FALSE;
     if (music.cur_song) {
       if (!music.cur_song_task)
 	music.cur_song_task=Spawn(&CurSongTask,NULL,"Song");
@@ -1150,8 +1155,7 @@ Bool WinKeyNavMenu()
 	ms.pos.y=new_pos.y=0;
     }
     if (sys_cur_submenu_entry)
-      TaskMsg(sys_focus_task,0,sys_cur_submenu_entry->msg_code,
-	    sys_cur_submenu_entry->arg1,sys_cur_submenu_entry->arg2,0);
+      MenuSendCur;
     winmgr.show_menu=FALSE;
     ms.pos.x=old_pos.x; ms.pos.y=old_pos.y;
     return TRUE;
@@ -1204,7 +1208,7 @@ class CWMDrop
 {
   U8	name[48],key[32];
   I64	kind,msg_code,arg1,arg2;
-  Bool	checked,pad[7];
+  Bool	checked,walled,pad[6];
 };
 CWMDrop wmDrop[WM_DROP_MAX];
 I64 wmDropX,wmDropY,wmDropW,wmDropRow=WM_DROP_ROW;	//wmDropRow: height of a line
@@ -1347,6 +1351,7 @@ U0 WMDropGroup(CMenuEntry *g)
       d->arg1=e->arg1;
       d->arg2=e->arg2;
       d->checked=e->checked;
+      d->walled=e->walled;
       if (d->msg_code==MSG_KEY_DOWN || d->msg_code==MSG_KEY_DOWN_UP) {
 	if (!d->arg2) d->arg2=Char2ScanCode(d->arg1);
 	st=ScanCode2KeyName(d->arg2);
@@ -1509,7 +1514,7 @@ U0 WinFrameMenu(CTask *task,I64 row)
   wmDropTask=NULL;
   if (res<0 || !TaskValidate(task) || task->task_num!=num) return;
   d=&wmDrop[res];
-  if (d->kind==WMD_MSG) TaskMsg(task,0,d->msg_code,d->arg1,d->arg2,0);
+  if (d->kind==WMD_MSG) MenuSend(task,d->msg_code,d->arg1,d->arg2,d->walled);
   else if (d->kind==WMD_CLOSE) WinFrameClick(task,WFH_CLOSE);
   else if (d->kind==WMD_HELP) {
     if (st=WFHelpFile(task)) Spawn(&WFHelpOpen,AStrNew(st),"Help");
@@ -1753,10 +1758,7 @@ wmt_start:
 	    while (ms.lb)
 	      WinMgrSleep(TRUE);
 	    if (sys_cur_submenu_entry)
-	      TaskMsg(sys_focus_task,0,
-		    sys_cur_submenu_entry->msg_code,
-		    sys_cur_submenu_entry->arg1,
-		    sys_cur_submenu_entry->arg2,0);
+	      MenuSendCur;
 	    winmgr.show_menu=FALSE;
 	    old_ms.lb=FALSE;
 	    goto wmt_start;

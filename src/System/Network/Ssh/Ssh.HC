@@ -827,15 +827,15 @@ U0 SshServe(I64 h)
   s->read=&SshReadN;
   s->call_t=s->last_t=cnts.jiffies;
   s->ip=tcp_conns[h&0xFF].ip;
-  s->ib=MAlloc(SSH_MAX_PKT+64);
-  s->ob=MAlloc(SSH_MAX_PKT+64);
-  s->mb=MAlloc(SSH_MAX_PKT);
-  s->i_s=MAlloc(1024);
   SshLog("call from %s",NetIPSt(st,s->ip));
   ssh_cur=s;
-  try
+  try {
+    s->ib=MAlloc(SSH_MAX_PKT+64);
+    s->ob=MAlloc(SSH_MAX_PKT+64);
+    s->mb=MAlloc(SSH_MAX_PKT);
+    s->i_s=MAlloc(1024);
     SshSession(s);
-  catch {
+  } catch {
     Fs->catch_except=TRUE;
     SshLog("crashed");
   }
@@ -850,17 +850,29 @@ U0 SshServe(I64 h)
 
 U0 SshTask(I64 dummy=0)
 {
-  I64 h;
+  I64 h=-1,err[2];
   no_warn dummy;
+  err[0]=err[1]=0;
   TCPListen(SSH_PORT);
   SshLog("listening on port %d",SSH_PORT);
   while (ssh_on) {
-    if ((h=TCPAccept(5000))<0) {
-      if (!net.up)
-	Sleep(1000);
-      TCPListen(SSH_PORT);	//Again, in case the network was restarted
-    } else
-      SshServe(h);
+    try
+      while (ssh_on) {
+	if ((h=TCPAccept(5000))<0) {
+	  if (!net.up)
+	    Sleep(1000);
+	  TCPListen(SSH_PORT);	//Again, in case the network was restarted
+	} else {
+	  SshServe(h);
+	  h=-1;
+	}
+      }
+    catch {//It never got to serve this call, for lack of memory most likely
+      GoesOn("SSH logins to this computer",err);
+      if (h>=0) TCPClose(h);
+      h=-1;
+    }
+    if (ssh_on) Sleep(1000);
   }
   TCPListen(0);
   ssh_task=NULL;
