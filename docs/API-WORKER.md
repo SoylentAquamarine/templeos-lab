@@ -239,3 +239,11 @@ It stops until somebody has looked (`resume`) when: a model has no known price, 
 5. [ ] The key, one small real job of each kind, and a look at the cost
 6. [ ] Run on. After a week: what was it worth?
 7. [ ] Part 3, CalicOS asks itself
+
+## What Steve answered
+
+Steve, 2 January 2027, on the questions in the roadmap.
+
+- **The local AI model (Ajax): install the program Odysseus for it now?** *Suggestion:* wait for the computer with the Tesla card. **Answer:** Wait. "Let's just be in archival mode for now until we are able to run them for real." He keeps the model so that it can't be taken back, and wants to gather a few more. *So: keep the files safe with their licence and a checksum, install nothing for them until the computer with the Tesla card runs.*
+- **May Claude Code use the CalicOS computers as tools of its own (MCP)?** It is ready and has to be switched on once. *Suggestion:* yes. **Answer:** **Yes, switch it on.** "For developer mode, absolutely it needs to be on by default and use all the tools you can." And: "We need to have a control panel section to enable and disable that type of stuff." *So a part of the Control Panel for remote control, each kind with its own switch. Suggested: off for everybody who isn't in developer mode.*
+- **May helpers use the cheaper model Sonnet by default?** It is one setting. Until then the model is named for each helper. *Suggestion:* yes. **Answer:** **Yes.** "Save allowance, please. We're going to switch into a mode where we're going to run out of tokens, so we need multiple angles on how to save tokens." *The angles are in note 66.*

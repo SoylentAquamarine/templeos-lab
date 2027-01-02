@@ -173,25 +173,40 @@ class Made(unittest.TestCase):
         self.assertEqual(r, 0, err)
         self.assertIn("FAIL    something on box", out)
         self.assertIn("passed on here", out)
-        self.assertIn("once more here", err)
+        self.assertIn("once more on another computer", err)
         self.assertIn("box exit 3, here exit 0", err)
         self.assertEqual((self.t / "work/build/res.on-box/where").read_text(), "box")
         self.assertEqual((self.t / "work/build/res/where").read_text(), "here")
         self.assertEqual((self.t / "work/build/res/earlier").read_text(), "someone's")
         self.assertFalse((self.t / "work/build/res.on-box/earlier").exists())
 
-    def test_repeated_elsewhere_while_all_holds_this_computer(self):
+    def test_repeated_elsewhere_while_this_computer_is_taken(self):
+        self.hosts(box=1, other=1)
+        blocker = self.occupy(12)
+        r, out, err = self.run_("fail-on=box")
+        self.assertIn("passed on other", out)                          # the repeat didn't wait for this computer
+        self.assertIn("once more on here, which decides", err)
+        self.assertIn("box exit 3, other exit 0, here exit 0", err)
+        self.assertEqual(r, 0, err)
+        blocker.wait()
+
+    def test_two_failures_elsewhere_never_wait_for_this_computer(self):
         self.hosts(box=1, other=1)
         p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", str(PATIENCE)], env=dict(self.env, VMSLOT_TRIAL="1"))
         self.started.append(p)
         self.wait_for(lambda: any(e["state"] == "all" for e in fleet.sheet_entries(self.t / "sheet")))
         p.communicate = lambda timeout=None: p.wait(timeout)
-        r, out, err = self.run_("fail-on=box")
-        self.assertEqual(r, 0, err)
-        self.assertIn("passed on other", out)
-        self.assertIn('"all" holds here: repeating on other', err)
-        self.assertIn("box exit 3, other exit 0", err)
-        self.assertIsNone(p.poll())                                      # it didn't wait for "all" to end
+        r, out, err = self.run_("fail-on=all")
+        self.assertEqual((r, out.count("running on")), (3, 2), err)
+        self.assertIsNone(p.poll())
+
+    def test_the_list_says_why_a_run_waits_here(self):
+        self.occupy(15)
+        p = self.start("sleep=0", opts=("--here",))
+        self.wait_for(lambda: "[--here] " in subprocess.run(
+            [sys.executable, "-B", str(TOOLS / "fleet.py"), "list"], env=self.env, capture_output=True,
+            text=True).stdout)
+        self.assertEqual(self.end(p)[0], 0)
 
     def test_what_comes_back_stays_sparse_and_within_the_limit(self):
         src, dst = self.t / "left", self.t / "back"
@@ -330,6 +345,47 @@ class Made(unittest.TestCase):
                             base64.b64encode(json.dumps(spec).encode()).decode()], env=self.env, input="",
                            capture_output=True, text=True, timeout=60)
         self.assertNotIn("Traceback", p.stderr)
+
+    def alive(self, pid):
+        try:
+            return Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1][0] != "Z"
+        except OSError:
+            return False
+
+    def test_what_a_run_leaves_behind_is_ended(self):
+        (self.t / "work/left.py").write_text(
+            "import subprocess, sys\n"
+            "p = subprocess.Popen(['sleep', '60'], start_new_session=True, stdin=subprocess.DEVNULL,\n"
+            "                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+            "open(sys.argv[2], 'w').write(str(p.pid))\n"
+            "raise RuntimeError('the test breaks and forgets its machine')\n")
+        for name, opts in (("here", ("--here",)), ("box", ())):
+            if name == "box":
+                self.occupy(15)
+            p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", *opts,
+                                str(self.t / "work"), "build/i.raw", "left.py", str(self.t / f"pid-{name}")],
+                               env=self.env, capture_output=True, text=True, timeout=90)
+            self.assertIn("ended what the run left behind here: sleep", p.stdout + p.stderr)
+            self.assertFalse(self.alive(int((self.t / f"pid-{name}").read_text())), name)
+
+    def test_only_our_machines_without_a_run_are_ended(self):
+        def machine(*args):
+            p = subprocess.Popen(["qemu-system-x86_64", "-c", "import time; time.sleep(60)", *args],
+                                 executable=sys.executable)
+            self.started.append(p)
+            return p
+        stray = machine(f"file={self.t}/fake/box/calicos/j/123-456/build/x/disk.raw")
+        looked_after = machine(f"file={self.t}/fake/box/calicos/j/77-88/build/x/disk.raw")
+        other = machine("file=/data/vms/windows/disk.qcow2", f"{self.t}/elsewhere/j/1-2/x")
+        job = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "_job",
+                                base64.b64encode(json.dumps({"token": "77-88"}).encode()).decode()])
+        self.started.append(job)
+        time.sleep(0.5)
+        ended = fleet.reap(fleet.our_places(self.t / "fake/box/calicos", "/dev/shm/calicos"))
+        self.assertEqual(ended, [(stray.pid, "123-456")])
+        self.assertEqual(stray.wait(timeout=10), -9)
+        self.assertIsNone(looked_after.poll())
+        self.assertIsNone(other.poll())
 
     def test_failing_on_both_computers_ends_there(self):
         self.hosts(box=1, other=1)

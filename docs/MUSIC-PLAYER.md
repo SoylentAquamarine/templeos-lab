@@ -2,7 +2,7 @@
 
 Steve, 30 December 2026: people should be able to bring their own MP3 files, play them and watch visualizers from day one, and the screen savers could work together with the player. "Don't get us in trouble, but make it interesting." **State, 30 December 2026:** MOD songs play in QEMU (`src/Programs/MusicPlayer`). MP3 and pictures come next.
 
-**The name is open.** Steve likes FTWamp; WAMP was considered too. Use "Music" until he chooses.
+**It is called Calico Amp** (Steve, 2 January 2027).
 
 ## What it does
 

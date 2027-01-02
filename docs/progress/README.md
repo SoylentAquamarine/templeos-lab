@@ -5,6 +5,7 @@ A running record of how the work goes, kept for looking at the process later, al
 | Project | File | Branch |
 |---|---|---|
 | Main roadmap work | [MAIN.md](MAIN.md) | `main` |
+| The same, older days | `LOG-YEAR-MONTH-DAY.md` | `main` |
 | ARM64 port | [ARM64.md](ARM64.md) | `arm64/start` |
 | SQLite in Calico C | [SQLITE.md](SQLITE.md) | `sqlite/calico-c` |
 

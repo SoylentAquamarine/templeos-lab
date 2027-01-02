@@ -302,6 +302,7 @@ A week of running, on the HP in debug, comes before it counts as finished.
 3. **Network addresses of other computers,** for example who logged in over SSH: may they be in the log? *Suggestion: yes, a break-in can't be understood without them. `LogReport` hides them*
 4. **How much is kept?** *Suggestion: 16 MB and 90 days, in debug 64 MB*
 5. **May the old `C:/Logs` be deleted** on both computers when the new logs work? The old file can hold text you typed. *Suggestion: yes, after you have looked whether you want anything from it*
+   **Steve, 2 January 2027: yes, they may be deleted** on the HP and the MacBook. "I don't care about those. Those are two developer systems that are up to the whims of the gods." *Not done yet: step 5 is still to come, so the new logs are written into this same folder. The question in the roadmap said wrongly that the old folder was out of use. It is deleted when `LOG_DIR` has moved to `C:/System/Logs` on that computer.*
 
 ## Left out on purpose
 

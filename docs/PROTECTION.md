@@ -46,7 +46,7 @@ The processor has levels, called rings. Ring 0 can do anything. Ring 3 can only 
 
 **A test done for this design:** a small C program that uses memory, writes a file and prints, built with musl as static-PIE, needed only ten different system calls. So the first set can be small. A few simple Linux programs built this way may even run unchanged. Most won't, and that isn't a goal.
 
-**It helps multitasking.** A program in ring 3 never holds the system's locks while running its own code. So it can be interrupted safely at any moment. See [Preemptive multitasking](../ROADMAP.md#preemptive-multitasking).
+**It helps multitasking.** A program in ring 3 never holds the system's locks while running its own code. So it can be interrupted safely at any moment. See [Preemptive multitasking](../docs/ROADMAP-BACKGROUND.md#preemptive-multitasking).
 
 ### Steps
 
@@ -449,7 +449,7 @@ Each can be tested and merged alone. Until step 4 nobody sees anything of it.
 - Logging out, locking or switching off wipes the key from memory. While you are logged in, a ring 0 program can still read the vault.
 - **Wrong passwords** make you wait longer each time: three are free, then 2 seconds, 4, 8 and so on, 5 minutes at most. A wait ends by itself, but somebody who goes on typing wrong passwords keeps it going, and the right one is refused meanwhile. The count is in the file, so switching off and on doesn't help: then the wait begins again. If the disk can't be written, only the memory has it. It is for each person, so nobody else has to wait, and a new password ends it.
 - **A forgotten password means the vault is lost**, unless you have the recovery code. It is shown once when the account is made, to write on paper.
-- The vault is the protected place that an API key could later be kept in, once the programs that run beside it are in ring 3. See [Developer platform and AI](../ROADMAP.md#developer-platform-and-ai).
+- The vault is the protected place that an API key could later be kept in, once the programs that run beside it are in ring 3. See [Developer platform and AI](../docs/ROADMAP-BACKGROUND.md#developer-platform-and-ai).
 
 **What the vault needs before it can be built**
 

@@ -112,3 +112,15 @@ Steve, 31 December 2026, 15:13: "For version 0.2. Let's plan 0.2 things. And let
 
 - [ ] The number is typed in about ten places. Keep it in one: `calicos_ver` in the kernel, and let the others read it
 - [ ] `HomeSys.HC` has it too. The updater refuses a version that changes this file, because both systems on the disk start with it. So it has to read the number from the kernel first
+
+## No upload until Steve says so
+
+Steve, 2 January 2027, on the questions in the roadmap.
+
+- **May the image of 0.1.5 be uploaded to GitHub's Releases page** when all its tests have passed? Nobody is told about it until you say so. *Suggestion:* yes, after the check for keys and private things. **Answer:** **No, not yet.** "I want to make it more of an official presence rather than limp into existence. I want to unveil a little bit, so let's stay private, prepare for that, but we have to prepare for a couple of things to be in place before we hit the go button." *So nothing is uploaded, not even quietly. Everything is made ready: the image and its check for private things, the download page, the change log. Before it: a new video with pictures from the screen and descriptions, which he makes with another session. He gives the word himself.*
+
+## A clean history before the public release
+
+Steve, 2 January 2027, on the questions in the roadmap. A condition for the release. The plan is written first, and nothing is rewritten before he has read it and named the day (note 68).
+
+- **The old dictionary with the slurs is gone from the next build, but GitHub still has it in the history.** Taking it out means rewriting the whole history: every commit gets a new number, and every copy has to be fetched again. *Suggestion:* leave it. **Answer:** **Take it out, as the one exception to "never rewrite history".** "We have to have a sanitized code base, and that's one of the reasons I don't want to release until we're ready. That's one of the requirements for public release is to make sure that we have a start to finish sanitized code base." *How: note 68. Not before he has seen the plan and given the day.*
