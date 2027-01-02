@@ -62,7 +62,7 @@ def runs(raw, name):
 def tagged(image, raw):
     """A copy of the image whose kernels say SATA, as after an install. They stay where they are.
     The screen is 640x480: the tests look at places on it. Otherwise it would be QEMU's own size."""
-    shutil.copyfile(image, raw)
+    run("cp", "--sparse=always", image, raw)      # its holes stay holes: 60 MB used, not 350
     mark = b"CALICOS-DEV-USB!"
     data = raw.read_bytes()
     with raw.open("r+b") as f:

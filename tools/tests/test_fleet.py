@@ -172,6 +172,94 @@ class Made(unittest.TestCase):
         self.assertIn("box exit 3, other exit 0", err)
         self.assertIsNone(p.poll())                                      # it didn't wait for "all" to end
 
+    def test_what_comes_back_stays_sparse_and_within_the_limit(self):
+        src, dst = self.t / "left", self.t / "back"
+        (src / "d").mkdir(parents=True)
+        with open(src / "d/disk.bin", "wb") as f:           # 1 GB long, 4 KB used
+            f.write(b"x")
+            f.truncate(1 << 30)
+        (src / "log").write_text("log")
+        (src / "big").write_bytes(b"y" * (3 << 20))
+        os.environ["FLEET_FETCH_MAX"] = "2"
+        try:
+            self.assertEqual(fleet.sparse_copy(src, dst), ["big"])
+        finally:
+            del os.environ["FLEET_FETCH_MAX"]
+        self.assertEqual((dst / "log").read_text(), "log")
+        self.assertEqual((dst / "d/disk.bin").stat().st_size, 1 << 30)
+        self.assertLess((dst / "d/disk.bin").stat().st_blocks * 512, 1 << 20)
+        self.assertFalse((dst / "big").exists())
+
+    def test_what_is_too_big_stays_on_the_other_computer(self):
+        (self.t / "work/big.py").write_text(
+            "import sys\nfrom pathlib import Path\nd = Path(__file__).parent / 'build/left'\n"
+            "d.mkdir(parents=True, exist_ok=True)\n(d / 'log').write_text('log')\n"
+            "(d / 'big').write_bytes(b'y' * (3 << 20))\n"
+            "sys.exit(Path.home().name == 'box')\n")
+        self.occupy(15)
+        p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", str(self.t / "work"),
+                            "build/i.raw", "big.py"], env=dict(self.env, FLEET_FETCH_MAX="2"), capture_output=True,
+                           text=True, timeout=60)
+        self.assertIn("left/big not brought back", p.stdout + p.stderr)
+        back = self.t / "work/build/left.on-box"
+        self.assertEqual(sorted(f.name for f in back.iterdir()), ["log"])
+        self.assertEqual(len(list((self.t / "fake/box/calicos/kept").glob("*/build/left/big"))), 1)
+
+    def in_memory(self, *a, **env):
+        """A test with a working folder of its own. It writes a log and a disk into build/left."""
+        (self.t / "work/tools/w.py").write_text(
+            "import sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\n"
+            "d = ROOT / 'build/left'\nd.mkdir(parents=True)\n(d / 'log').write_text('log')\n"
+            "(d / 'disk.raw').write_bytes(b'x' * 4096)\nimport time\n(d / 'gone').write_bytes(b'x' * (5 << 20))\n"
+            "time.sleep(1)\n(d / 'gone').unlink()\nprint('IN', ROOT)\nprint((ROOT / 'src/s').read_text())\n"
+            "sys.exit(int(sys.argv[2]))\n")
+        (self.t / "work/src").mkdir(exist_ok=True)
+        (self.t / "work/src/s").write_text("source")
+        (self.t / "hosts.json").write_text(json.dumps([{"name": "here", "places": 1, "ram": str(self.t / "ram")}]))
+        p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", str(self.t / "work"),
+                            "build/i.raw", "tools/w.py", *a],
+                           env=dict(self.env, FLEET_RAMKEEP="1", FLEET_RAMFIRST="1", FLEET_MEASURE="0.2", **env), capture_output=True,
+                           text=True, timeout=60)
+        self.assertEqual(list((self.t / "ram").glob("jobs/*")), [], p.stderr)
+        self.assertEqual(list((self.t / "ram").glob("reserved/*")), [])
+        self.assertEqual(list((self.t / "home/work").iterdir()), [])
+        return p
+
+    def test_a_test_works_in_memory_and_brings_back_only_the_small_things(self):
+        p = self.in_memory("0")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn(f"IN {self.t / 'ram/jobs'}", p.stdout)
+        self.assertIn("source", p.stdout)
+        self.assertEqual([f.name for f in (self.t / "work/build/left").iterdir()], ["log"])
+        self.assertFalse((self.t / "home/failed").exists())
+
+    def test_what_a_failed_test_left_moves_to_the_large_disk(self):
+        p = self.in_memory("3")
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        kept = next((self.t / "home/failed").iterdir())
+        self.assertEqual(sorted(f.name for f in (kept / "left").iterdir()), ["disk.raw", "log"])
+        self.assertIn(str(kept), p.stderr)
+        self.assertEqual([f.name for f in (self.t / "work/build/left").iterdir()], ["log"])
+
+    def test_without_room_in_memory_a_test_works_on_the_large_disk(self):
+        p = self.in_memory("0", FLEET_RAMMAX="0")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn(f"IN {self.t / 'home/work'}", p.stdout)
+        self.assertGreaterEqual(json.loads((self.t / "home/sizes.json").read_text())["tools/w.py"], 5)   # the most
+
+    def test_what_failures_left_has_an_age_and_a_size_limit(self):
+        top = self.t / "failed"
+        for name, mb, age in (("new", 2, 0), ("older", 2, 1), ("ancient", 0, 5)):
+            (top / name).mkdir(parents=True)
+            (top / name / "f").write_bytes(b"x" * (mb << 20))
+            then = time.time() - age * 86400
+            os.utime(top / name, (then, then))
+        mb, removed = fleet.prune(top, days=3, gb=3 / 1024)
+        self.assertEqual([d.name for d in top.iterdir()], ["new"])
+        self.assertEqual(mb, 2)
+        self.assertEqual(len(removed), 2, removed)
+        self.assertEqual(fleet.prune(top, days=3, gb=0)[0], 2)           # the newest stays
+
     def test_failing_on_both_computers_ends_there(self):
         self.hosts(box=1, other=1)
         p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", "40"], env=dict(self.env, VMSLOT_TRIAL="1"))
