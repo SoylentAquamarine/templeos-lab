@@ -210,7 +210,7 @@ def lang(g, say):
     r = run(g, 'type "letter.txt', '"', 'dir "', "", "   ", "ver")
     say(r.count("A quote isn't closed.") == 3 and "version" in r, "quotes that aren't closed, and empty lines", r)
     r = run(g, "dir " + "a " * 40, "x" * 900, "type " + "y" * 900, "cd " + "z\\" * 400, "dir " + "*" * 900 + "q", "ver")
-    say("too many words" in r and "can't be used here" in r and r.rstrip().endswith("version " + r.rstrip().split()[-1]), "very long lines", r[-900:])
+    say("too many words" in r and "can't be used here" in r and re.search(r">ver\nCalicOS Command Prompt, version [^\n]+\s*$", r), "very long lines", r[-900:])
     r = run(g, "q" * 5000, "ver")
     say("That line is too long." in r and "version" in r, "longer than can be typed", r[-300:])
     made = ['FileWrite("C:/Home/RAN.TXT","x",1);', 'dir;FileWrite("C:/Home/RAN.TXT","x",1);', '"x";FileWrite("C:/Home/RAN.TXT","x",1);',
