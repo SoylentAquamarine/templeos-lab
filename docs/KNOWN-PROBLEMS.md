@@ -67,9 +67,6 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - They run in ring 0, the part of the system without walls. Everything in Start > Programs and Games runs behind walls now
 - **So don't compile or run programs from people you don't trust.** The advice stays until the attack rounds have been clean for a while
 
-**12. A click on a macro in a document runs it with full rights.** High.
-- Opening a document is safe since 31 December (number 66). Clicking on a button inside a stranger's document isn't
-
 **13. A program without walls that goes in circles stops the whole system.** Medium.
 - *Seen:* 30 December, in the development window. Programs in ring 3 can be ended with Ctrl-Alt-C
 
@@ -329,4 +326,5 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 121 | A program that was ended while it made, deleted, renamed or moved a file or folder could leave space that nobody can use, or two names for the same file on FAT. Shutting down with "Shut down anyway" did it too, all only on a slow disk or by bad luck | 2 Jan, a test that ends the program after each single transfer | 5f524807, for build 13. Still cut: a single operation that needs more than 5 seconds. Tried with SATA in QEMU |
 | 122 | Who sent a text, a message or a job to a task that ended at that moment could wait for ever, for a lock in memory that was already given away | 2 Jan, by reading; never seen to happen | 3cd8ca0d, for build 13 | `kern_vm.py`, part `gone` |
 | 124 | The check of a disk found two names for the same clusters on FAT, but could not repair them. Deleting one of the two then destroyed what was behind the other | 2 Jan, a test that makes such names on purpose | 622f9f4c, for build 13. Not tried on a large drive or with little memory | `dir_cut_vm.py`, parts `two-fix`, `two-part` |
+| 12 | A click on a macro or link in a document from elsewhere ran it with full rights, and a damaged or hostile document could reach into memory | 31 Dec, and 2 Jan, a review of every way in which a document starts something | For build 14. Such a click runs behind walls now, or asks first with the whole text. [How](PROTECTION.md#documents-that-start-something). Not tried on a real computer yet | `macros_vm.py`, `doc_vm.py` |
 | 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10, 12 and 13 passed on all seven machines |

@@ -85,8 +85,9 @@ Bool DocWallAdd(U8 *name)
 Bool DocSystem(U8 *name)
 {//Did this document come with the system? name: whole. Programs in ring 3 can't write any of those. Anyone may
 //have written the rest, also what is in C:/Home: nobody can tell a letter of one's own from one off a stick
-  return !StrNICmp(name,"C:/",3) && !DocWalled(name) && (!StrNICmp(name+3,"Programs/",9) || !StrNICmp(name+3,"Games/",6) ||
-	StrOcc(name+3,'/') && ProgSystem(name) || !StrNICmp(name+3,"PersonalMenu.DD",15));
+  if (StrNCmp(name+1,":/",2) || *name!='C' && *name!=blkdev.boot_drv_let || DocWalled(name)) return FALSE;
+  return !StrNICmp(name+3,"System/",7) || !StrNICmp(name+3,"Programs/",9) || !StrNICmp(name+3,"Games/",6) ||
+	StrOcc(name+3,'/') && ProgSystem(name) || !StrNICmp(name+3,"PersonalMenu.DD",15);
 }
 
 public CDoc *DocRead(U8 *name=NULL,I64 flags=0)
