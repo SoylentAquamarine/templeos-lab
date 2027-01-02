@@ -1033,6 +1033,7 @@ public class CHashGlblVar:CHashSrcSym
 #define DOCEF_DONT_DRAW		0x800000000000000 //only works on sprites
 #define DOCEF_DFT_LEN		0x1000000000000000
 #define DOCEF_DFT_RAW_TYPE	0x2000000000000000
+#define DOCEF_STRANGE		0x4000000000000000 //A link or macro that didn't come with the system: see DocStrangeRun
 
 #define DOCEG_HAS_ALLOC		(DOCEF_TAG|DOCEF_AUX_STR|DOCEF_DEFINE|\
   DOCEF_HTML_LINK|DOCEF_LEFT_MACRO|DOCEF_RIGHT_MACRO|DOCEF_BIN_PTR_LINK|\
@@ -1310,6 +1311,7 @@ class CEdFileName
 #define DOCF_UNDO_DIRTY		0x1000000000
 #define DOCF_WALLED		0x4000000000 //Not trusted: its commands may only hold numbers and texts
 #define DOCF_CMD_WALLED		0x8000000000 //The command that is begun (DOCF_IN_DOLLAR) isn't trusted, whoever ends it
+#define DOCF_STRANGE		0x10000000000 //This document didn't come with the system
 #define DOCF_ESC_CANCELS	0x2000000000 //A question: the Esc key means no, see View
 #define DOCF_PLACED		0x4000000000000000 //A pop-up that is in its place, see DocPopUpPlace
 

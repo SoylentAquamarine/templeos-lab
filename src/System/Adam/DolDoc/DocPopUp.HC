@@ -314,6 +314,50 @@ public Bool FullRightsAsk(U8 *what)
   return res==1;
 }
 
+#define FRT_WIDTH	70
+#define FRT_LINES	12
+public Bool FullRightsText(U8 *what,U8 *text)
+{//As FullRightsAsk, and shows the whole of the text that would run, never as a document: a stranger wrote it. Yes
+//is there only when all of it was shown
+  CDoc *doc,*all;
+  U8 *st=MStrPrint("%Q",text),*s,buf[FRT_WIDTH+1];	//No dollar sign and no control character is left in it
+  I64 i,res,t0,n=(StrLen(st)+FRT_WIDTH-1)/FRT_WIDTH;
+  Bool again,seen=n<=FRT_LINES;
+  do {
+    doc=DocNew;
+    all=DocNew;
+    doc->flags|=DOCF_ESC_CANCELS;
+    StrCpy(doc->filename.name,"Full rights");
+    DocPrint(doc,"\n %Q:\n\n",what);
+    for (s=st,i=0;*s;i++) {
+      StrCpy(buf,"");
+      MemCpy(buf,s,MinI64(FRT_WIDTH,StrLen(s)));
+      buf[MinI64(FRT_WIDTH,StrLen(s))]=0;
+      s+=StrLen(buf);
+      if (i<FRT_LINES) DocPrint(doc," $$RED$$%s$$FG$$\n",buf);
+      DocPrint(all," %s\n",buf);
+    }
+    if (n>FRT_LINES) DocPrint(doc," It goes on: %d lines in all.\n",n);
+    DocPrint(doc,"\n It would have full rights, without walls: it could read, change\n"
+	  " and delete everything on this computer, and stop it.\n\n Do you want that?\n");
+    DocPrint(doc,"\n$$CM,2,0$$$$BT,\"No\",LE=0,RE=0$$");	//First, so Enter and Space mean no
+    if (n>FRT_LINES) DocPrint(doc,"$$CM,4,0$$$$BT,\"Show all of it\",LE=2,RE=2$$");
+    if (seen) DocPrint(doc,"$$CM,4,0$$$$BT,\"Yes, with full rights\",LE=1,RE=1$$");
+    DocPrint(doc,"\n\n");
+    t0=cnts.jiffies;
+    res=PopUpMenu(doc);
+    again=res>0 && cnts.jiffies-t0<JIFFY_FREQ*7/10;	//That key was meant for something else
+    if (res==2 && !again) {
+      PopUpPrint("WinTallNew;WinTitle(\"All of it: Esc closes\");DocInsDoc(DocPut,0x%X);ViewOnly;",all);
+      seen=again=TRUE;
+    }
+    DocDel(doc);
+    DocDel(all);
+  } while (again);
+  Free(st);
+  return res==1;
+}
+
 #define PW_PROGS	"Budget\0GrModels\0Vocabulary\0Eyes\0Logic\0Span\0Strut\0TimeClock\0MusicPlayer\0OldDisks\0CalicoMusic\0"	//Of C:/Programs
 public Bool ProgWalled(U8 *filename)
 {//Does this program run in ring 3, behind walls? All games do. A few programs still need parts of the system that a program there doesn't have.
