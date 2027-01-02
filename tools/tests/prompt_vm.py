@@ -127,7 +127,7 @@ def lang(g, say):
     say("Type:     dir [name] [/w] [/p]" in r and "Example:  dir *.txt /p" in r and r.count("Goes to a folder") == 2
         and r.count("Goes to another drive") == 2 and "Also:     chdir" in r, "help name and name /?", r)
     r = run(g, "help copy", "help dri", "help a b")
-    say('There is no help for "copy"' in r and "Did you mean help dir?" in r and "one command at a time" in r, "help for what isn't there", r)
+    say('There is no help for "copy"' in r and "Did you mean help dir?" in r and "one command at a time" in r.replace("\n", " "), "help for what isn't there", r)
     r = run(g, "dri", "DIT", "tpye x", "hepl", "ls", "quit", "copy a b", "zzzzzz")
     say(all(f'There is no command called "{w}". Did you mean {m}?' in r for w, m in
             (("dri", "dir"), ("DIT", "dir"), ("tpye", "type"), ("hepl", "help"), ("ls", "dir"), ("quit", "exit"))),
@@ -135,7 +135,7 @@ def lang(g, say):
     say('There is no command called "copy".' in r and 'There is no command called "zzzzzz".\nType help for the list.' in r,
         "no suggestion: where the list is", r)
     r = run(g, 'Dir;', 'Copy("a","b");')
-    say("without brackets or semicolons" in r, "Calico C is not taken, and said so", r)
+    say("without brackets or semicolons" in r.replace("\n", " "), "Calico C is not taken, and said so", r)
 
     r = run(g, "dir")
     say(re.search(r"^ Folder C:\\Home$", r, re.M) and re.search(r"\d\d/\d\d/\d{4}  \d\d:\d\d [AP]M    <DIR>          Notes$", r, re.M)
@@ -397,6 +397,16 @@ def window(g, say):
     b = (g.folder / "back.ppm").read_bytes()
     say(a != b, "PageUp looks back (see back.ppm)")
     g.key("shift-pgdn", "shift-pgdn", "pgdn", "pgdn")
+    w.shot("down")
+    # The wheel, with the mouse wherever it is: the window is the one in front
+    g.monitor("mouse_move 0 0 1")
+    time.sleep(.5)
+    g.monitor("mouse_move 0 0 1")
+    w.shot("wheel")
+    down, wheel = (g.folder / "down.ppm").read_bytes(), (g.folder / "wheel.ppm").read_bytes()
+    say(down != wheel, "the wheel moves the text (see wheel.ppm)")
+    g.monitor("mouse_move 0 0 -1")
+    g.monitor("mouse_move 0 0 -1")
     # A line longer than the window, and one longer than can be typed
     w.line("cls", ">", 10)
     w.type("rem " + "w" * 150)
@@ -406,7 +416,7 @@ def window(g, say):
     say('There is no command called "rem"' in t, "a line longer than the window", t)
     t = w.line('dri', "Did you mean dir?")
     say("Did you mean dir?" in t, "a wrong word, typed", t)
-    w.line('FileWrite("C:/Home/RAN.TXT","x",1);', "without brackets")
+    w.line('FileWrite("C:/Home/RAN.TXT","x",1);', "brackets or semicolons")
     say(not there(g, "C:/Home/RAN.TXT"), "Calico C typed into the window is not run")
     w.line("help", "help dir")
     w.shot("help")

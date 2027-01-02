@@ -149,7 +149,7 @@ CCmdpLine *CmdpParse(U8 *line,U8 **_why)
     } else if (!quoted && CmdpSwitch(a,w))
       Free(w);
     else if (a->argc==CMDP_ARGS) {
-      *_why="That line has too many words. A name with spaces goes in double quotes.";
+      *_why="That line has too many words.\nA name with spaces goes in double quotes.";
       Free(w);
     } else
       a->argv[a->argc++]=w;
@@ -205,7 +205,7 @@ U0 CmdpUnknown(CCmdp *c,U8 *word)
   if (meant) CmdpPrint(c," Did you mean %s?",meant);
   CmdpPut(c,"\n");
   if (StrOcc(word,'(') || StrOcc(word,';'))
-    CmdpPut(c,"This is the Command Prompt: a command and what it works on, without brackets or semicolons.\n");
+    CmdpPut(c,"This is the Command Prompt: type a command and what it works on,\nwithout brackets or semicolons.\n");
   if (!meant) CmdpPut(c,"Type help for the list.\n");
 }
 
@@ -244,7 +244,7 @@ U0 CmdpHelp(CCmdp *c,CCmdpLine *a)
     }
     return;
   }
-  CmdpPut(c,"These are the commands. For more about one, type help and its name, as in: help dir\n\n");
+  CmdpPut(c,"These are the commands. For more about one, type help and its name,\nas in: help dir\n\n");
   for (i=0;i<cmdp_cmds_n;i++) {
     StrCpy(name,cmdp_cmds[i].name);
     if (!StrCmp(name,"C:")) StrCpy(name,"C:  D:");
@@ -282,7 +282,7 @@ U0 CmdpRunLine(CCmdp *c,U8 *line)
     if (Fs->except_ch=='Break') c->stop=TRUE;
     else {
       c->paging=FALSE;
-      CmdpPut(c,"\nThat didn't work. Is the drive still there, and can the file be read?\n");
+      CmdpPut(c,"\nThat didn't work.\nIs the drive still there, and can the file be read?\n");
     }
   }
   c->paging=FALSE;

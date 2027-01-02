@@ -38,7 +38,7 @@ U0 CmdpRefused(CCmdp *c,U8 *name)
   if (name[1]==':' && 'A'<=ToUpper(*name)<='Z' && !Let2Drv(ToUpper(*name),FALSE))
     CmdpPrint(c,"There is no drive %c:.\n",ToUpper(*name));
   else
-    CmdpPrint(c,"\"%s\" can't be used here: it is not a name a file can have, or it is kept closed (keys, passwords, the log).\n",name);
+    CmdpPrint(c,"\"%s\" can't be used here.\nIt is not a name a file can have, or it is kept closed\n(keys, passwords, the log).\n",name);
 }
 
 Bool CmdpIsDir(U8 *path)
@@ -239,7 +239,7 @@ U0 CmdpDir(CCmdp *c,CCmdpLine *a)
   I64 n;
   Bool hidden=FALSE;
   if (a->argc>1) {
-    CmdpPut(c,"dir lists one folder or name at a time. A name with a space goes in double quotes.\n");
+    CmdpPut(c,"dir lists one folder or name at a time.\nA name with a space goes in double quotes.\n");
     return;
   }
   if (a->argc) name=a->argv[0];
@@ -314,7 +314,7 @@ U0 CmdpCd(CCmdp *c,CCmdpLine *a)
   }
   name=a->argv[0];
   if (a->argc>1) {
-    CmdpPut(c,"cd goes to one folder. A name with a space goes in double quotes, as in: cd \"My Notes\"\n");
+    CmdpPut(c,"cd goes to one folder. A name with a space goes in double quotes,\nas in: cd \"My Notes\"\n");
     return;
   }
   if (StrOcc(name,'*') || StrOcc(name,'?')) CmdpPut(c,"cd needs the whole name of the folder, without * or ?.\n");
@@ -409,7 +409,7 @@ U0 CmdpType(CCmdp *c,CCmdpLine *a)
     return;
   }
   if (a->argc>1) {
-    CmdpPut(c,"type shows one file. A name with a space goes in double quotes, as in: type \"my letter.txt\"\n");
+    CmdpPut(c,"type shows one file. A name with a space goes in double quotes,\nas in: type \"my letter.txt\"\n");
     return;
   }
   name=a->argv[0];

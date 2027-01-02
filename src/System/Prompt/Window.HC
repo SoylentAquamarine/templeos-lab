@@ -255,6 +255,18 @@ U0 CmdpKeyDo(CCmdp *c,I64 ch,I64 sc)
 
 //================================ The window
 
+U0 CmdpNoScrollBar()
+{//The frame's scroll bar is for a document: hide it, and keep it from taking the wheel
+  CCtrl *ctrl=Fs->next_ctrl;
+  while (ctrl!=&Fs->next_ctrl) {
+    if (ctrl->type==CTRLT_WIN_VSCROLL || ctrl->type==CTRLT_WIN_HSCROLL) {
+      ctrl->flags&=~CTRLF_SHOW;
+      ctrl->wheel_chg=NULL;
+    }
+    ctrl=ctrl->next;
+  }
+}
+
 U0 CmdpGreet(CCmdp *c)
 {
   CmdpVersion(c);
@@ -274,10 +286,11 @@ public U0 CmdPromptHere()
   cmdp_front=c;
   while (!c->quit) {
     try {
+      CmdpNoScrollBar;
       while (!c->quit && CmdpKey(c,&ch,&sc))
 	CmdpKeyDo(c,ch,sc);
       if (ms.pos.z!=z) {//The wheel looks back
-	if (Fs==sys_focus_task) c->back=MaxI64(0,c->back+3*(ms.pos.z-z));
+	if (Fs==sys_focus_task) c->back=MaxI64(0,c->back-3*(ms.pos.z-z));
 	z=ms.pos.z;
       }
       if (!c->quit) Sleep(10);
