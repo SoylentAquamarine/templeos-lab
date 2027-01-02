@@ -4,7 +4,8 @@
   python3 tools/tests/ccfix_vm.py build/calicos-REV.raw
 
 Decimal numbers, addresses in files made by Cmp, structures passed by value, short strings in
-arrays, zeros in gaps, casts after ++ and --, and division by powers of two.
+arrays, zeros in gaps, casts after ++ and --, and division by powers of two, and
+loops as long as a short jump reaches.
 The image's own kernel and compiler are tested, so it must be a finished
 two-stage build. Works on a copy in build/vm, one VM without network, time limit 150 s (it takes
 about 40). The numbers are compared bit by bit with Python's float(), which is exact.
@@ -24,7 +25,8 @@ sys.path.insert(0, str(ROOT))
 from tools.tests.efi_vm import C_DRIVE, qemu, run  # noqa: E402
 
 LITERALS, STRINGS = 12000, 14000
-SOURCES = ("CcFix.HC", "CcFixA.HC", "CcFixB.HC", "CcStep.HC", "CcReg.HC", "CcAsm.HC", "CcDiv.HC", "CcCatch.HC", "CcAndOr.HC")
+SOURCES = ("CcFix.HC", "CcFixA.HC", "CcFixB.HC", "CcStep.HC", "CcReg.HC", "CcAsm.HC", "CcDiv.HC", "CcCatch.HC", "CcAndOr.HC",
+           "CcJump.HC")
 
 GUEST = r'''
 U0 CfSerial(U8 *s)

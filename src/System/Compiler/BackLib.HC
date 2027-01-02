@@ -432,6 +432,30 @@ U0 ICTest(CIntermediateCode *tmpi,I64 r)
   ICU24(tmpi,i+r<<16+r<<19);
 }
 
+Bool ICShortJmp(CIntermediateCode *tmpi,I64 i,U8 *buf)
+{//Does the short form of this jump reach? i is its distance. Code can grow again between two
+//passes: a jump that was short and doesn't reach any more stays long then.
+  if (I8_MIN<=i<=I8_MAX) {
+    if (buf) return ToBool(tmpi->ic_flags&ICF_SHORT_JMP);
+    return !(tmpi->ic_flags&ICF_LONG_JMP);
+  }
+  if (tmpi->ic_flags&ICF_SHORT_JMP) {
+    if (buf) throw('Compiler'); //Never write a jump to a wrong place
+    tmpi->ic_flags=tmpi->ic_flags&~ICF_SHORT_JMP|ICF_LONG_JMP;
+  }
+  return FALSE;
+}
+
+Bool ICJmpToNext(CIntermediateCode *tmpi,CCodeMisc *lb)
+{//Is there no code between this jump and its label?
+  do {
+    tmpi=tmpi->next;
+    if (tmpi->ic_code==IC_LABEL && OptLabelFwd(tmpi->ic_data)==lb)
+      return TRUE;
+  } while (tmpi->ic_code && !tmpi->ic_cnt);
+  return FALSE;
+}
+
 I64 ICBuiltInFloatConst(F64 d)
 {//Returns 2-byte opcode for FLD const or zero
   if (!d)

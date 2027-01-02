@@ -1651,6 +1651,7 @@ public class CAutoCompleteDictGlbls
 #define ICF_DEL_PREV_INS		0x040000000
 #define ICF_PREV_DELETED		0x080000000
 #define ICF_DONT_RESTORE		0x100000000
+#define ICF_LONG_JMP			0x200000000 //Was short once and didn't reach
 #define ICG_NO_CVT_MASK			0x1FFFFFF00
 
 #define IC_BODY_SIZE			0x83

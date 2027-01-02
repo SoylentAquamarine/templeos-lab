@@ -188,6 +188,11 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **23. `&&` and `||` run both sides outside of conditions.** Medium, for programmers.
 - `return p && p->x;` reads `p->x` even when `p` is empty. As in TempleOS. Changing it could change old programs
 
+**142. The compiler: a jump to a wrong place in functions of an unlucky length.** High: the program crashes or hangs. Inherited from TempleOS.
+- *Found:* 2 January, by random expressions. `for (i=0;i<2;i++) x=x*3+ToI64((0.0+(0<=c<1))*F(1));` ended with an invalid opcode
+- *Cause:* a jump that reaches 127 bytes was chosen in an early pass and never checked again. Code with an F64 can grow back a little in a later pass. The jump then went backwards into other code
+- *Repaired* with Calico C 0.16 (branch claude/ccjump): the passes go on until nothing moves, and the compiler stops with an error before it writes such a jump. Test: `CcJump.HC`, loops and conditions of 96 lengths each
+
 **24. An address as a default argument crashes in compiled files.** Low, for programmers.
 - *Found:* 30 December. No repair found in git
 

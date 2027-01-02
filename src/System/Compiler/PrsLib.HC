@@ -256,11 +256,22 @@ U0 COCHeaderPut(CCmpCtrl *cc,I64 pass,Bool put)
   cc->pass=pass;
 }
 
+I64 COCLabels(CCmpCtrl *cc,I64 code_size)
+{//One number for where all labels are: another one when something moved
+  CCodeMisc *lb=cc->coc.coc_next_misc;
+  I64 res=code_size;
+  while (lb!=&cc->coc.coc_next_misc) {
+    res=res*31+lb->addr(I64);
+    lb=lb->next;
+  }
+  return res;
+}
+
 U8 *COCCompile(CCmpCtrl *cc,I64 *_code_size,CDbgInfo **_dbg,I64 *_type)
 {
   U8 *res;
   CCodeMisc *lb;
-  I64 i,code_size,last_code_size;
+  I64 i,code_size,labels,last_labels;
 
   COptReg reg_offsets[REG_REGS_NUM];
   if (_dbg) *_dbg=NULL;
@@ -295,15 +306,14 @@ U8 *COCCompile(CCmpCtrl *cc,I64 *_code_size,CDbgInfo **_dbg,I64 *_type)
   OptPass789A(cc,reg_offsets,NULL,NULL);
   COCHeaderPut(cc,9,FALSE);
   code_size=OptPass789A(cc,reg_offsets,NULL,NULL);
-  do {
-    last_code_size=code_size;
+  labels=COCLabels(cc,code_size);
+  i=0;
+  do {//Until nothing moves: the last pass has to find every label where this one left it
+    last_labels=labels;
     COCHeaderPut(cc,9,FALSE);
     code_size=OptPass789A(cc,reg_offsets,NULL,NULL);
-    if (code_size>last_code_size) {
-      "Pass:9 Code Size\n";
-      LexExcept(cc,"Compiler Optimization Error at ");
-    }
-  } while (code_size<last_code_size);
+    labels=COCLabels(cc,code_size);
+  } while (labels!=last_labels && i++<64);
 
   if (cc->flags&CCF_AOT_COMPILE)
     //The callers store whole I64s. Zeros after the end of the code, not what the heap had there,

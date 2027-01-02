@@ -644,18 +644,14 @@ U0 ICCmpAndBranch(CIntermediateCode *tmpi,Bool has_res,I64 rip,
 
   rip+=tmpi->ic_cnt;
   lb=OptLabelFwd(tmpi->ic_data);
-  short_jmp=ToBool(tmpi->ic_flags&ICF_SHORT_JMP);
-  if (!buf && lb->addr!=INVALID_PTR) {
-    i=lb->addr-(rip+2);
-    if (lb->flags&CMF_POP_CMP) {
-      if(tmpi->ic_flags&ICF_PUSH_CMP)
-	i+=4;
-      else
-	i+=8;
-    }
-    if (I8_MIN<=i<=I8_MAX)
-      short_jmp=TRUE;
+  i=lb->addr-(rip+2);
+  if (lb->flags&CMF_POP_CMP) {
+    if(tmpi->ic_flags&ICF_PUSH_CMP)
+      i+=4;
+    else
+      i+=8;
   }
+  short_jmp=ICShortJmp(tmpi,i,buf);
 
   if (short_jmp) {
     tmpi->ic_flags|=ICF_SHORT_JMP;
@@ -707,14 +703,10 @@ U0 ICTestAndBranch(CIntermediateCode *tmpi,I64 rip,I64 is,U8 *buf,I64 rip2)
 
   rip+=tmpi->ic_cnt;
   lb=OptLabelFwd(tmpi->ic_data);
-  short_jmp=ToBool(tmpi->ic_flags&ICF_SHORT_JMP);
-  if (!buf && lb->addr!=INVALID_PTR) {
-    i=lb->addr-(rip+2);
-    if (lb->flags&CMF_POP_CMP)
-      i+=8;
-    if (I8_MIN<=i<=I8_MAX)
-      short_jmp=TRUE;
-  }
+  i=lb->addr-(rip+2);
+  if (lb->flags&CMF_POP_CMP)
+    i+=8;
+  short_jmp=ICShortJmp(tmpi,i,buf);
 
   if (short_jmp) {
     tmpi->ic_flags|=ICF_SHORT_JMP;
@@ -740,14 +732,10 @@ U0 ICFlagBranch(CIntermediateCode *tmpi,I64 rip,I64 is,U8 *buf)
 
   rip+=tmpi->ic_cnt;
   lb=OptLabelFwd(tmpi->ic_data);
-  short_jmp=ToBool(tmpi->ic_flags&ICF_SHORT_JMP);
-  if (!buf && lb->addr!=INVALID_PTR) {
-    i=lb->addr-(rip+2);
-    if (lb->flags&CMF_POP_CMP)
-      i+=8;
-    if (I8_MIN<=i<=I8_MAX)
-      short_jmp=TRUE;
-  }
+  i=lb->addr-(rip+2);
+  if (lb->flags&CMF_POP_CMP)
+    i+=8;
+  short_jmp=ICShortJmp(tmpi,i,buf);
 
   if (short_jmp) {
     tmpi->ic_flags|=ICF_SHORT_JMP;

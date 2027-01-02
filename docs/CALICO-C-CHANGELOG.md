@@ -17,6 +17,14 @@ So `return p && (*p)();` calls address 0 when `p` is NULL. That restarted the co
 without the desktop. Write `if (!p) return FALSE; return (*p)();`. `OPTf_WARN_AND_OR_VALUE` shows such places.
 [Test](../tools/tests/ccfix/CcAndOr.HC), part of `tools/tests/ccfix_vm.py`.
 
+## Calico C 0.16 (2 Jan 2027): short jumps, and F64 as yes or no
+
+Older faults, all from TempleOS. They were found while `&&` and `||` were worked on.
+
+- **A short jump that no longer reached** its target went backwards into other code, in functions of an unlucky length with F64 in
+  them. The passes now repeat until no label moves, and the compiler stops with an error before it would write such a jump.
+  Test: [CcJump.HC](../tools/tests/ccfix/CcJump.HC).
+
 ## Calico C 0.15 (1 Jan 2027): bits, shifts, remainders and F64 results
 
 Faults that gave wrong results without a word, all from TempleOS. Tests: `tools/tests/codegen/bits.py`.
