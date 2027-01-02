@@ -70,6 +70,11 @@ U0 RtMain()
   for (i=0;i<90 && !FileFind("::/Logs/System.log");i++) Sleep(1000);	//Its first line must come before the clock is changed
   Sleep(7000);
   RtShow("start");
+  if (f=FileRead("::/Logs/System.log",&i)) {	//Here, not from the disk afterwards: QEMU may end in the middle of a later write
+    if (i>2000) f[2000]=0;
+    RtSay("LOG\n%s",f);
+    Free(f);
+  }
   if (clock_utc) {
     MemSet(&ds,0,sizeof(CDateStruct));
     for (i=2026;i<=2040;i++)
@@ -121,8 +126,7 @@ def start(image, name, base, utc, out):
                         lambda: sv.run("mtype", "-i", c, "::/Home/StOut.TXT", ok=False).decode("latin-1"))
         if (folder / "end.ppm").exists():
             shutil.copyfile(folder / "end.ppm", out / f"{name}.ppm")
-        log = sv.run("mtype", "-i", c, "::/Logs/System.log", ok=False).decode("latin-1")
-    return text, log
+    return text, text.partition("LOG\n")[2][:2000] or "no log at the start"
 
 
 def main():
