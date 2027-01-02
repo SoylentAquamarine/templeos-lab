@@ -4,7 +4,7 @@ Steve, 30 December 2026: each old computer is a subsystem that can be switched o
 
 ## Control Panel > Modules
 
-- [ ] One list with a switch for each: **Atari 800**, **Commodore 64**, **Commodore 128**, then the [others](#part-3-the-other-ones-people-miss). Off means not loaded at all, as in [Start simple, switch things on](../ROADMAP.md#start-simple-switch-things-on). Off on a new system
+- [ ] One list with a switch for each: **Atari 800**, **Commodore 64**, **Commodore 128**, then the [others](#part-3-the-other-ones-people-miss). Off means not loaded at all, as in [Start simple, switch things on](../docs/ROADMAP-BACKGROUND.md#start-simple-switch-things-on). Off on a new system
 - [ ] Each has its own [theme](THEMES.md#themes-of-the-old-computers), so the whole system can feel like it (Steve)
 - [ ] Each has **two switches: Disks and files, and The computer itself.** The files need no emulator and no system software from the old maker, so they can be ready much sooner
 
@@ -70,7 +70,7 @@ There are only three processors behind nearly all of them:
 |---|---|
 | **6502** | Atari 800, Commodore 64, VIC-20, Apple II, Atari 2600 |
 | **Z80** | ZX Spectrum, TRS-80 Model I, III and 4, Commodore 128 (its second one), Amstrad CPC, CP/M machines |
-| **8088** | Tandy 1000 and other early PCs. The same work as [old DOS games](../ROADMAP.md#later-steve-29-december-2026) |
+| **8088** | Tandy 1000 and other early PCs. The same work as [old DOS games](../docs/ROADMAP-BACKGROUND.md#later-steve-29-december-2026) |
 
 | Computer | Its files | The computer itself |
 |---|---|---|

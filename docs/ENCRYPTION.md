@@ -50,7 +50,7 @@ Sticks first, the start-up drive last, because a mistake there costs the whole s
 8. [ ] The TPM opens C, with the password always there as the second way
 9. [ ] Encrypt a drive that already has files on it, without losing them when the power goes. The hardest one, so last
 
-The HP and the MacBook stay unencrypted until step 7 has worked for a while on a spare disk. Before anyone trusts it with real data: the storage review in the [roadmap](../ROADMAP.md#file-system-review).
+The HP and the MacBook stay unencrypted until step 7 has worked for a while on a spare disk. Before anyone trusts it with real data: the storage review in the [roadmap](../docs/ROADMAP-BACKGROUND.md#file-system-review).
 
 ## Backing up the keys
 

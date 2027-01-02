@@ -1,6 +1,6 @@
 # VirtualBox hardware sweep: results
 
-Tested 27 December 2026 with VirtualBox 7.2.8, in a VM of its own (`CalicVideo`, 2 CPUs, 2 GB, UEFI unless noted). The image was the CalicOS build with the SATA-marked kernel. See the plan in [ROADMAP.md](../ROADMAP.md#virtualbox-hardware-sweep).
+Tested 27 December 2026 with VirtualBox 7.2.8, in a VM of its own (`CalicVideo`, 2 CPUs, 2 GB, UEFI unless noted). The image was the CalicOS build with the SATA-marked kernel. See the plan in [ROADMAP.md](../docs/ROADMAP-BACKGROUND.md#virtualbox-hardware-sweep).
 
 **Passing in VirtualBox doesn't prove a driver on a real card.**
 

@@ -59,7 +59,7 @@ Steve decided this on 27 December 2026. The three parts are built and tested in 
 - **Doesn't carry over:** the driver for VirtualBox's own video card. What carries over is the way of doing it: how a driver is found, started, tested, and dropped if it fails.
 - **Must still be checked on real machines:** which resolutions their firmware offers, speed, and colour order. A pass in VirtualBox doesn't count as a pass on the HP or the MacBook.
 
-This runs alongside the VirtualBox hardware sweep in [ROADMAP.md](../ROADMAP.md#virtualbox-hardware-sweep). VirtualBox's video cards are part of that sweep. Use a VM of its own, so the two don't disturb each other.
+This runs alongside the VirtualBox hardware sweep in [ROADMAP.md](../docs/ROADMAP-BACKGROUND.md#virtualbox-hardware-sweep). VirtualBox's video cards are part of that sweep. Use a VM of its own, so the two don't disturb each other.
 
 ## Steps, in order
 
