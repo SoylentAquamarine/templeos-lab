@@ -5,7 +5,7 @@
 **In short.** Build 17 of 0.1.4 passed its series and VirtualBox. It is in main, on the MacBook and on the HP 17 laptop, and passed the automatic tests on both. The HP still has build 15 and waits for Steve (Q26).
 
 **Next,** in the order of [the roadmap](../../ROADMAP.md#the-core-what-is-left), one line at a time
-1. Claude with the API key (19), part 3: everything with pretend answers, before the key comes about 4 January
+1. Claude with the API key (19), part 3: built, and works in QEMU with pretend answers (branch claude/claude-chat). The short series runs. Then main and the MacBook. The key comes about 4 January
 2. Running out by itself: the full series of `&&` and `||` stopping early (11a, Calico C 0.17, branch claude/and-or2). If it passes, it goes into the next build
 3. Logging (9c)
 
