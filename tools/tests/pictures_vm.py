@@ -409,7 +409,6 @@ class Test:
 
     def shipped(self):
         g = self.guest()
-        g.ask('Adam("#include \\"::/Home/Ps\\";");', 60)
         t = g.ask('F64 t0=tS,t1;CDoc *d=NULL;I64 i;for (i=0;i<20;i++) {DocDel(d);d=DocRead("C:/Programs/Examples/Graphics/SpriteText.HC.Z");}'
                   't1=tS;for (i=0;i<20;i++) DocRecalc(d);DocDel(d);'
                   'rb=MStrPrint("read %0.2f ms, worked out %0.2f ms",(t1-t0)*50,(tS-t1)*50);', 60)
@@ -417,7 +416,12 @@ class Test:
         t = g.ask('F64 t0;I64 i;xw=User("WinBorder(ON);Ed(\\"C:/System/Help/Boot.DD\\");\\n");Sleep(2500);'
                   't0=tS;for (i=0;i<100;i++) DocUpdateTaskDocs(xw);rb=MStrPrint("drawn in %0.3f ms",(tS-t0)*10);Kill(xw);', 60)
         print("     the help page Boot.DD:", t, flush=True)
+        t = g.ask('F64 t0=tS,t1;CDoc *d=NULL;I64 i;for (i=0;i<20;i++) {DocDel(d);d=DocRead("C:/Games/Titanium/Titanium.HC.Z");}'
+                  't1=tS;for (i=0;i<20;i++) DocRecalc(d);DocDel(d);'
+                  'rb=MStrPrint("read %0.2f ms, worked out %0.2f ms",(t1-t0)*50,(tS-t1)*50);', 60)
+        print("     a game with big pictures:", t, flush=True)
         try:
+            g.ask('Adam("#include \\"::/Home/Ps\\";");', 60)
             for top in ("System", "Programs", "Games"):
                 g.ask(f'if (!ps_list) ps_list=StrNew("");CDirEntry *de=FilesFind("C:/{top}/*",FUF_RECURSE);PsTree(de);DirTreeDel(de);', 150)
             got = [g.num(x) for x in ("ps_n", "ps_bad", "ps_cost", "ps_songs", "ToI64(ps_ms*1000)", "ps_doc", "PIC_DOC_MAX")]
