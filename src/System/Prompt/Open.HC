@@ -348,11 +348,6 @@ U0 CmdpFindCmd(CCmdp *c,CCmdpLine *a)
 
 //================================ Starting and ending
 
-Bool CmdpNoDesktop()
-{//Started by number 2 or 3 of the start menu
-  return sys_boot_blk==2 || sys_boot_blk==3;
-}
-
 U0 CmdpDesktop(CCmdp *c,CCmdpLine *a)
 {//Drivers aren't loaded without a desktop, and loading them late is a risk: the computer starts again
   if (!CmdpNoDesktop)

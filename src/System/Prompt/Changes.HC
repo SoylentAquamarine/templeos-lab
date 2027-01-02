@@ -10,6 +10,45 @@
 
 //================================ Checks
 
+Bool CmdpAsk(CCmdp *c,U8 *what,U8 *st,U8 *to)
+{//The question in the prompt's own window, for a start without a desktop: a window of its own can't be
+//opened there. Only the word yes and Enter do it: No is the answer to everything else. What was typed or
+//pasted ahead is thrown away first
+  I64 ch,sc,n=0;
+  U8 word[8],*line;
+  if (Unattended("a change to files") || Fs!=sys_focus_task) return FALSE;	//Nobody there to ask
+  CmdpPrint(c,"The command line wants to %s\n  %s\n",what,st);
+  if (to) {
+    CmdpPrint(c,"to\n  %s\n",to);
+    if (FileFind(to,,FUF_Z_OR_NOT_Z)) CmdpPut(c,"There is such a file already. It would be replaced.\n");
+  }
+  Sleep(300);
+  c->keys_n=0;
+  while (ScanKey(&ch,&sc));
+  word[0]=0;
+  while (TRUE) {
+    line=CmdpLineAt(c,c->lines-1);
+    StrPrint(line,"Type yes and press Enter to do it (No): %s",word);
+    c->col=StrLen(line);
+    while (!ScanKey(&ch,&sc))
+      Sleep(20);
+    if (ch=='\n' || ch==CH_ESC) break;
+    if (ch==CH_CTRLC || ch==CH_SHIFT_ESC) {
+      c->stop=TRUE;
+      if (ch==CH_SHIFT_ESC) c->quit=TRUE;
+      break;
+    }
+    if (ch==CH_BACKSPACE) {
+      if (n) word[--n]=0;
+    } else if (' '<=ch<127 && n<sizeof(word)-1) {
+      word[n++]=ch;
+      word[n]=0;
+    }
+  }
+  CmdpPut(c,"\n");
+  return ch=='\n' && !StrICmp(word,"yes");
+}
+
 Bool CmdpYes(CCmdp *c,U8 *what,U8 *st,U8 *to=NULL)
 {//The person says yes by hand, in a window of its own: nothing typed or pasted ahead can answer. Without a
 //window (tests) the question is written down, and the answer is the one that was given to CmdpRun
@@ -18,6 +57,8 @@ Bool CmdpYes(CCmdp *c,U8 *what,U8 *st,U8 *to=NULL)
     else CmdpPrint(c,"[asks: %s | %s]\n",what,st);
     return c->yes;
   }
+  if (CmdpNoDesktop)
+    return CmdpAsk(c,what,st,to);
   return R3ShellAsk(what,st,to);
 }
 

@@ -68,6 +68,11 @@ U0 CmdpNewLine(CCmdp *c)
   c->col=0;
 }
 
+Bool CmdpNoDesktop()
+{//Started by number 2 or 3 of the start menu
+  return sys_boot_blk==2 || sys_boot_blk==3;
+}
+
 Bool CmdpStopped(CCmdp *c)
 {//Did the person press Ctrl-C, or close the window, while a command runs? Other keys are kept for later
   I64 ch,sc;

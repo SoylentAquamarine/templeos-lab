@@ -50,6 +50,10 @@ class Boot(safe_vm.Safe):
                 return True
         return False
 
+    def has(self, name):
+        """A file in C:/Home."""
+        return bool(sv.run("mdir", "-b", "-i", f"{self.raw}@@{sv.C*512}", "::/Home/" + name, ok=False))
+
     def choose(self, digit):
         if not self.until(self.menu, 60):
             return False
@@ -96,6 +100,11 @@ def test(image, case):
     vm = Boot(image, f"{kind}-plain")
     bad = []
     try:
+        if case == "ends":  # Two files to delete: that asks
+            c = f"{vm.raw}@@{sv.C*512}"
+            sv.run("mmd", "-i", c, "::/Home/Q", ok=False)
+            for name in ("a.txt", "b.txt"):
+                sv.run("mcopy", "-o", "-i", c, "-", "::/Home/Q/" + name, data=b"x")
         if not vm.choose(digit):
             return ["the start menu didn't come"]
         time.sleep(12)
@@ -114,12 +123,22 @@ def test(image, case):
                 bad.append("after exit there is no command line")
             vm.type("CmdPrompt;\n")
             time.sleep(5)
+            # Without a desktop the prompt asks in its own window (a window of its own would restart the computer)
+            vm.type("del Q\\*.txt\n")
+            time.sleep(2)
+            vm.picture("question")
+            vm.type("\n")  # No is what Enter alone says
+            time.sleep(3)
+            if not vm.has("Q/a.txt") or vm.menu():
+                bad.append("Enter alone didn't mean No")
+            vm.type("del Q\\*.txt\n")
+            time.sleep(2)
+            vm.type("yes\n")
+            if not vm.until(lambda: not vm.has("Q/a.txt") and not vm.has("Q/b.txt"), 30):
+                bad.append("yes didn't delete the two files")
             vm.type("desktop\n")
             time.sleep(3)
-            vm.picture("question")
-            vm.say("sendkey right")
-            time.sleep(.5)
-            vm.say("sendkey ret")
+            vm.type("yes\n")
             if not vm.until(vm.menu, 60):
                 vm.picture("nomenu")
                 return bad + ["desktop: no restart"]
