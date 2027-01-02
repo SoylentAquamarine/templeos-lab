@@ -365,6 +365,25 @@ class Queue(unittest.TestCase):
         self.assertEqual(len(self.starts("side")), 2)                           # the third place is the other's
         self.fleet("standing", "off")
 
+    def test_standing_tests_fill_a_computer_that_what_waits_cannot_use(self):
+        self.hosts(1, 1)
+        self.write("image", "x")
+        self.commit()
+        (self.t / "img.raw").write_text("IMAGE")
+        self.fleet("standing", str(self.repo), str(self.t / "img.raw"))
+        s = json.loads((self.t / "home/standing/state.json").read_text())
+        s["tests"] = [["tools/tests/t.py", ["sleep=60", self.mark("side")]]]
+        (self.t / "home/standing/state.json").write_text(json.dumps(s))
+        (self.t / "home/jobs").mkdir(exist_ok=True)
+        (self.t / f"home/jobs/{os.getpid()}.json").write_text(json.dumps(       # a repeat that waits for this computer
+            {"pid": os.getpid(), "prio": "side", "mem": 100, "t0": time.time(), "state": "queued", "host": "here",
+             "bad": ["box"], "signed": 0, "who": "other", "test": "x"}))
+        self.serve()
+        self.wait_for(lambda: self.starts("side"))
+        time.sleep(3)
+        self.assertEqual(self.starts("side"), ["box"])
+        self.fleet("standing", "off")
+
     def test_no_standing_tests_on_an_overloaded_computer(self):
         self.hosts(2, 1)
         self.write("image", "x")
@@ -426,7 +445,7 @@ class Queue(unittest.TestCase):
         out = self.fleet("run", "--mem", "1", str(self.repo), str(self.t / "img.raw"), "tools/tests/t.py")
         self.assertIn("box has no xorriso", out)
         self.assertIn("passed here", out)
-        self.assertNotIn("once more here", out)
+        self.assertNotIn("once more on", out)
         blocker.wait()
 
     def test_a_job_waiting_for_memory_keeps_its_place(self):

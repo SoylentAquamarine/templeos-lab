@@ -1215,27 +1215,34 @@ class Service:
             del s["running"][ident]
             save(base / "state.json", s)
         self.preempt(s)
-        if s["off"] or self.waiting_steps(all_jobs) or shutil.disk_usage(HOME).free >> 20 < env_num("FLEET_MINFREE", 2000):
+        if s["off"] or shutil.disk_usage(HOME).free >> 20 < env_num("FLEET_MINFREE", 2000):
             return
         claims = fleet.claims()
+        running = {c["pid"] for c in claims if c["state"] == "running"}
         others = [c for c in claims if c["who"] != "standing"]
-        if any(c["state"] not in ("running", "copying") for c in others):     # one that copies its image has its place
-            return
-        free = 0
-        for h, st in self.states.values():
-            if any(e["state"] == "waiting" and e["who"] != "standing" for e in st["entries"]):
-                return
-            if fleet.overloaded(st):
+        # one that copies its image has its place
+        waiting = [c for c in claims if c["who"] != "standing" and c["state"] not in ("running", "copying")]
+        steps = [x for x in self.waiting_steps(all_jobs) if x[-1]["kind"] == "test"]
+        script, args = s["tests"][(s["n"] + 1) % len(s["tests"])]
+        for name, (h, st) in self.states.items():
+            if steps or fleet.overloaded(st):            # a test of the queue may go anywhere
                 continue
-            places = min(h.places, st["places"])
-            free += max(0, places - fleet.places_used(st, h, others, places, "side"))
-        # started and not yet on a sheet
-        free -= sum(1 for ident, r in s["running"].items()
-                    if not any(c["pid"] == run_pid(base / "run" / ident) and c["state"] == "running" for c in claims))
-        for _ in range(max(0, int(free))):
-            self.start_standing(s)
+            if any(e["state"] == "waiting" and e["who"] != "standing" for e in st["entries"]):
+                continue
+            if any(fleet.could_run(c, h, st) for c in waiting):
+                continue
+            mine = {"mem": fleet.memory(script, args), "needs": fleet.needs(script, args),
+                    "need": fleet.size_of(" ".join([script, *args]))}
+            if not fleet.could_run(mine, h, st) or (h.ssh and fleet.cant(h, script, args)):
+                continue
+            free = min(h.places, st["places"]) - fleet.places_used(st, h, others, min(h.places, st["places"]), "side")
+            # started and not yet on a sheet
+            free -= sum(1 for ident, r in s["running"].items()
+                        if r.get("host") == name and run_pid(base / "run" / ident) not in running)
+            for _ in range(max(0, int(free))):
+                self.start_standing(s, name)
 
-    def start_standing(self, s):
+    def start_standing(self, s, host):
         base = HOME / "standing"
         s["n"] += 1
         kinds = s["tests"]
@@ -1245,9 +1252,9 @@ class Service:
         fd = lock_free(base / "run" / f"{ident}.lock")
         what = " ".join([Path(script).name, *args])
         try:
-            s["running"][ident] = {"what": what, "since": time.time(), "tree": s["tree"]}
+            s["running"][ident] = {"what": what, "since": time.time(), "tree": s["tree"], "host": host}
             save(base / "state.json", s)
-            env = dict(os.environ, VM_WHO="standing")
+            env = dict(os.environ, VM_WHO="standing", FLEET_ONLY=host)
             env.pop("VM_PRIO", None)
             cmd = [sys.executable, "-B", str(FLEET), "run", "--prio", "side", s["tree"], s["image"], script, *args]
             spawn(fd, base / "run" / ident, cmd, base / "run" / f"{ident}.txt", env)

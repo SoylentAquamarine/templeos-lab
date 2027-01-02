@@ -153,25 +153,40 @@ class Made(unittest.TestCase):
         self.assertEqual(r, 0, err)
         self.assertIn("FAIL    something on box", out)
         self.assertIn("passed on here", out)
-        self.assertIn("once more here", err)
+        self.assertIn("once more on another computer", err)
         self.assertIn("box exit 3, here exit 0", err)
         self.assertEqual((self.t / "work/build/res.on-box/where").read_text(), "box")
         self.assertEqual((self.t / "work/build/res/where").read_text(), "here")
         self.assertEqual((self.t / "work/build/res/earlier").read_text(), "someone's")
         self.assertFalse((self.t / "work/build/res.on-box/earlier").exists())
 
-    def test_repeated_elsewhere_while_all_holds_this_computer(self):
+    def test_repeated_elsewhere_while_this_computer_is_taken(self):
+        self.hosts(box=1, other=1)
+        blocker = self.occupy(12)
+        r, out, err = self.run_("fail-on=box")
+        self.assertIn("passed on other", out)                          # the repeat didn't wait for this computer
+        self.assertIn("once more on here, which decides", err)
+        self.assertIn("box exit 3, other exit 0, here exit 0", err)
+        self.assertEqual(r, 0, err)
+        blocker.wait()
+
+    def test_two_failures_elsewhere_never_wait_for_this_computer(self):
         self.hosts(box=1, other=1)
         p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", "40"], env=dict(self.env, VMSLOT_TRIAL="1"))
         self.started.append(p)
         self.wait_for(lambda: any(e["state"] == "all" for e in fleet.sheet_entries(self.t / "sheet")))
         p.communicate = lambda timeout=None: p.wait(timeout)
-        r, out, err = self.run_("fail-on=box")
-        self.assertEqual(r, 0, err)
-        self.assertIn("passed on other", out)
-        self.assertIn('"all" holds here: repeating on other', err)
-        self.assertIn("box exit 3, other exit 0", err)
-        self.assertIsNone(p.poll())                                      # it didn't wait for "all" to end
+        r, out, err = self.run_("fail-on=all")
+        self.assertEqual((r, out.count("running on")), (3, 2), err)
+        self.assertIsNone(p.poll())
+
+    def test_the_list_says_why_a_run_waits_here(self):
+        self.occupy(15)
+        p = self.start("sleep=0", opts=("--here",))
+        self.wait_for(lambda: "[--here] " in subprocess.run(
+            [sys.executable, "-B", str(TOOLS / "fleet.py"), "list"], env=self.env, capture_output=True,
+            text=True).stdout)
+        self.assertEqual(self.end(p)[0], 0)
 
     def test_what_comes_back_stays_sparse_and_within_the_limit(self):
         src, dst = self.t / "left", self.t / "back"
