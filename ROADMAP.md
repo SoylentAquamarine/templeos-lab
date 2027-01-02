@@ -17,6 +17,7 @@ First let the checks of build 17 that run now come to their end and put it on th
 | | Item | What is left | Plan |
 |---|---|---|---|
 | [ ] | **19 Claude with the API key** | Part 3: one types to Claude on a CalicOS machine and gets an answer, and Claude Code hands it jobs. First through the ThinkStation, over the SSH client that is there. All of it works with pretend answers before the key comes (about 4 January), then the key, one real job of each kind, and the cost | [API-WORKER](docs/API-WORKER.md#3-calicos-asks-claude-itself), notes 55 and 77 |
+| [ ] | **Tests without tokens** | The queue and its service are there. Left: a summary of ten lines at most with the error lines of what failed, every kind of test through the queue, real computers and VirtualBox too, and no looking in between (note 78) | [TEST-TOOLS](docs/TEST-TOOLS.md) |
 | [ ] | **9c Logging** | Move the logs to their new folder (step 5), a crash on the MacBook, and what its table calls open. The slider is GUI | [LOGGING](docs/LOGGING.md#as-built) |
 | [ ] | **11a Calico C** | `&&` and `\|\|` as values, `reg R12 *p`, the small missing pieces | [CALICO-C](docs/CALICO-C.md) |
 | [ ] | **13 Accounts, login** | Login screen is built, off until there is an account. Left: Steve's answers 1, 2 and 6, guest, locking after 10 minutes | [PROTECTION](docs/PROTECTION.md) |

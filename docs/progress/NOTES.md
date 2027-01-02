@@ -23,6 +23,14 @@ Everyone can read this file. No passwords, keys, or private things.
 - **Begin with the worker when the key is there:** it uses the credits at once, without waiting for the rest
 - The safety rules for the key in note 55 hold, word for word
 
+**78. Second: tests that use no tokens, confirmed from end to end.** *Steve, 2 Jan 16:09:* "Confirm that it has a true testing subsystem where it's able to hand off the testing items into a script or a folder ... to queue them up, and then an automated script runs the testing and dumps the results without Claude using tokens. And then somehow Claude is able to read the results. We got to cut down the token usage by using automation. And that's one of our targets."
+- **The planning chat read the source** (`fleetq.py`, `gate.py`), and it is there: `fleet add` puts a job into `~/.fleet/queue`, the service runs it on any computer, repeats what failed, writes `summary.txt`, and `fleet news` tells of it. No model takes part
+- **Missing, as read there:**
+   1. `summary.txt` has a line for every test, also for the 170 that passed. Print the counts and **only what failed,** with its last three error lines and where its log is. Ten lines at most, the full list in a second file
+   2. Is every kind of test in the queue? The real computers, VirtualBox and a build's whole round (build, series, VirtualBox, computers) should be **one command** that ends with one summary
+   3. The script wakes you when a job has ended or failed. Then the look once an hour can go too, unless it finds what the script can't
+- **Confirm it by measuring:** one full round with `/context` before and after. Write down what it cost. The aim: under 2,000 tokens for a round that passes
+
 **76. A new order for the core list.** *Steve, 2 Jan 16:00:* "Do logging first. Logging is important. Do the compiler second. The compiler is important. Do users next. The users make a difference. Finish any Ring 3 work. Finish any USB work. Finish any video work." Then the network code, settings files, serious problems and the renaming. It stands in [ROADMAP.md](../../ROADMAP.md).
 - **No work towards a release:** "We don't need to worry so much about finishing the release. It's not going to gain us anything. I want the OS finished." So no 0.1.5 for now, and no records or image for it. Build 17 finishes its checks and goes on the computers, because it carries finished work
 - **The update manager and the network review wait for 0.2** (16:01)
