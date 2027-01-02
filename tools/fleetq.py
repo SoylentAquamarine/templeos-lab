@@ -834,6 +834,7 @@ class Service:
     def __init__(self):
         self.mem = load(HOME / "alive.json", {"hosts": {}, "boxes": {}, "units": {}, "said": []})
         self.states = {}
+        self.busy = {}
         self.last = {"alive": 0.0, "preempt": {}}
         self.hp = HP()
 
@@ -864,6 +865,36 @@ class Service:
             if before is not None and before != up:
                 news(f"computer {h.name} is " + ("back" if up else "gone"))
             self.mem["hosts"][h.name] = up
+
+    def removed(self):
+        """What was removed of the kept failures (age or size) is never removed silently."""
+        for name, (h, st) in self.states.items():
+            for line in st.get("removed", []):
+                self.once(f"removed {name} {line}", f"removed on {name} what a failed test left: {line}")
+
+    def busy_disks(self, work_waits):
+        """A disk over 90 % busy for 5 minutes (FLEET_BUSY) while work waits: news, once."""
+        span = env_num("FLEET_BUSY", 300)
+        for name, (h, st) in self.states.items():
+            waiting = work_waits or any(e["state"] == "waiting" for e in st["entries"])
+            now = st.get("at", st["now"])
+            for mount, (_, busy) in (st.get("disks") or {}).items():
+                key = f"{name} {mount}"
+                seen = self.busy.setdefault(key, [])
+                if seen and now <= seen[-1][0]:
+                    continue
+                seen.append((now, busy))
+                while len(seen) > 2 and now - seen[1][0] >= span:
+                    seen.pop(0)
+                dt = now - seen[0][0]
+                if dt < span:
+                    continue
+                part = (busy - seen[0][1]) / 1000 / dt
+                if part > 0.9 and waiting:
+                    self.once(f"disk busy {key}", f"the disk {mount} of {name} has been {100 * min(part, 1):.0f} % busy "
+                              f"for {dt / 60:.0f} minutes with work waiting (fleet report)")
+                elif part < 0.7:
+                    self.forget(f"disk busy {key}")
 
     def idle(self):
         """Tests wait while a computer does nothing: switched off in fleet, or not connected. Said after FLEET_IDLE
@@ -1269,6 +1300,9 @@ class Service:
         if time.time() - self.last["alive"] >= env_num("FLEET_ALIVE", 60):
             self.last["alive"] = time.time()
             self.idle()
+            self.busy_disks(bool(self.waiting_steps(all_jobs))
+                            or any(c.get("state") in ("queued", "choosing") for c in fleet.claims()))
+            self.removed()
             self.boxes()
             self.units()
             self.worker()
@@ -1360,13 +1394,19 @@ def cmd_serve(argv):
 def cmd_status(argv):
     mem = load(HOME / "alive.json", {})
     lines = ["service: " + ("running" if alive_daemon() else "NOT RUNNING")]
+    rates = fleet.write_rates(fleet.disk_log(time.time() - 3600))
+    left = []
     for h, st, why in fleet.gather(fleet.POLL):
         if st is None:
             lines.append(f"{h.name}: " + ("switched off" if why == "off" else "not connected"))
             continue
         run, wait = fleet.counts(st)
+        if st.get("kept_mb", 0) >= 1:
+            left.append(f"{h.name} {st['kept_mb']} MB")
         lines.append(f"{h.name}: {len(run)}/{min(h.places, st['places'])} run, {len(wait)} wait, load {st['load']:.1f}, "
-                     f"{st['disk'] // 1024} GB free")
+                     f"{st['disk'] // 1024} GB free" +
+                     "".join(f", {gb:.0f} GB/h written to {mount}" for (name, mount), (gb, _) in sorted(rates.items())
+                             if name == h.name and gb >= 1))
     lines = lines[:6]
     boxes = [f"{n} " + {True: "up", False: "GONE", None: "?"}[b["up"]] for n, b in mem.get("boxes", {}).items()]
     units = [f"{n} {u['state']}" for n, u in mem.get("units", {}).items()]
@@ -1385,6 +1425,8 @@ def cmd_status(argv):
     if s:
         last.append(f"standing: {'off' if s['off'] else str(len(s['running'])) + ' running'}, {s['passed']} passed, "
                     f"{s['failed']} failed")
+    if left:
+        last.append("kept of failed tests: " + ", ".join(left))
     if mem.get("kept_mb", 0) > config()["keep_mb"]:
         last.append(f"kept images: {mem['kept_mb']} MB, OVER the limit")
     with contextlib.suppress(OSError):

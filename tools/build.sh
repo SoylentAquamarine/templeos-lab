@@ -48,7 +48,35 @@ for t in python3 mcopy mmd mkfs.fat qemu-system-x86_64; do
 done
 [ -f $FW/OVMF_CODE.4m.fd ] || { echo "missing OVMF in $FW (see docs/BUILD.md)"; exit 1; }
 # Also the last result with this name, so that a failed build can't leave an old image to be used.
-rm -rf "$W" "$OUT/calicos-$NAME.raw"; mkdir -p "$W"
+rm -rf "$W" "$OUT/calicos-$NAME.raw"; mkdir -p "$OUT"
+# The work folder's disks are written all the time. Where there is memory to spare it is made there (RAMWORK=: never),
+# and $W is a link to it while the build runs. Afterwards $W is a folder again: without disks after a good build, with
+# everything (holes kept) after a failed one.
+RAMWORK=${RAMWORK-/dev/shm}
+R=
+if [ -n "$RAMWORK" ] && [ -d "$RAMWORK" ] && [ -w "$RAMWORK" ] \
+   && [ "$(df -Pm "$RAMWORK" | awk 'NR==2{print $4}')" -ge "${RAMWORK_FREE:-2500}" ] \
+   && [ "$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)" -ge "${RAMWORK_AVAIL:-6000}" ]; then
+  for old in "$RAMWORK"/calicos-build.*; do   # what a killed build left
+    p=${old#"$RAMWORK"/calicos-build.}; p=${p%%.*}
+    [ -O "$old" ] && ! kill -0 "$p" 2>/dev/null && rm -rf "$old"
+  done
+  R=$(mktemp -d "$RAMWORK/calicos-build.$$.XXXXXX") && ln -s "$R" "$W" || R=
+fi
+[ -n "$R" ] || mkdir -p "$W"
+work_done() {
+  local r=$?
+  [ -n "$R" ] || return 0
+  rm -f "$W"; mkdir -p "$W"
+  if [ $r = 0 ]; then
+    find "$R" -maxdepth 1 -type f ! -name '*.raw' ! -name '*.part' -exec cp --sparse=always -t "$W" {} +
+  else
+    cp -a --sparse=always "$R/." "$W/"
+  fi
+  rm -rf "$R"
+}
+trap work_done EXIT
+trap 'exit 143' TERM INT HUP
 echo "== CalicOS $REV: building in $W"
 
 # Partitions, in 512-byte sectors (the layout of the disks on the HP and the MacBook)
@@ -279,5 +307,5 @@ mdel -i "$IMG@@$((C_START*512))" "::/Logs/*" 2>/dev/null || true
 mdel -i "$IMG@@$((E_START*512))" ::/TOSLOAD.TXT 2>/dev/null || true
 python3 -I tools/zero_free.py "$IMG" || { echo "the image could not be cleaned: see $W"; exit 1; }
 python3 -I tools/loader_file.py image "$IMG" "$W/BOOTX64.EFI" || { echo "the image is not good: see $W"; exit 1; }
-mv "$IMG" "$OUT/calicos-$NAME.raw"
+cp --sparse=always "$IMG" "$OUT/calicos-$NAME.raw" && rm -f "$IMG"      # from memory, with its holes
 echo "== done: $OUT/calicos-$NAME.raw  (screens: $W/*.png)"
