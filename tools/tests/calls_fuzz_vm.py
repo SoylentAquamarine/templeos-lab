@@ -100,12 +100,13 @@ def main():
     put("System/StartUp/Once.HC", once.replace(HOOK, b'User("#include \\"::/Home/G\\";\\n");\n' + HOOK))
 
     def files():
-        """Name and sum of every file that the program may not touch. (C:/Documents: Enter can mean Save.)"""
+        """Name and sum of every file that the program may not touch. (C:/Documents: Enter can mean Save. StartTime: the
+        desktop notes how long the start took.)"""
         top = folder / "tree"
         sv.run("mcopy", "-s", "-Q", "-n", "-i", c, "::/", top, ok=False)
         res = {str(f.relative_to(top)): f.read_bytes() for f in top.rglob("*") if f.is_file()}
         shutil.rmtree(top)
-        return {f: hash(d) for f, d in res.items() if not re.match(r"Home/Ring3/|Home/OUT/|Logs/|TOSLOAD|Documents/", f)}
+        return {f: hash(d) for f, d in res.items() if not re.match(r"Home/Ring3/|Home/OUT/|Logs/|TOSLOAD|Documents/|etc/StartTime", f)}
     before = files()
     shutil.copyfile(sv.FW / "OVMF_VARS.4m.fd", folder / "v.fd")
     vm = subprocess.Popen(
