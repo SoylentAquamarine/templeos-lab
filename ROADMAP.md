@@ -10,13 +10,13 @@ Steve, 2 January 2027: "put all questions in the roadmap and I will answer them.
 
 ### Accounts and login (13). These help most
 
-- **Q1. Does a new installation ask for a first account?** *Suggestion:* once, with an equally large "Later" button. Never after an update. **Answer:**
-- **Q2. The only administrator forgets the password. May a CalicOS stick set a new one?** *Suggestion:* yes, as long as the disk isn't encrypted. Whoever has the computer and a stick can read that disk anyway. **Answer:**
-- **Q3. How short may a password be?** *Suggestion:* any length, with a friendly hint below 8 characters. Never empty: automatic login is there for that. **Answer:**
-- **Q4. Do the Command Prompt start and the safe modes ask for a password?** *Suggestion:* yes, and the Calico C Shell for an administrator's. **Answer:**
-- **Q5. May an ordinary user start old programs that have full rights?** *Suggestion:* only with an administrator's password, each time. **Answer:**
-- **Q6. What becomes of `C:/Home`?** *Suggestion:* it becomes the first person's folder, and moves to `C:/Users/NAME` later. **Answer:**
-- **Q7. The usual settings:** the HP and the MacBook log in by themselves; a guest gets no internet; the screen locks after 10 minutes, except on test computers. *Suggestion:* yes to all three. **Answer:**
+- **Q1. Does a new installation ask for a first account?** *Suggestion:* once, with an equally large "Later" button. Never after an update. **Answer:** As suggested.
+- **Q2. The only administrator forgets the password. May a CalicOS stick set a new one?** *Suggestion:* yes, as long as the disk isn't encrypted. Whoever has the computer and a stick can read that disk anyway. **Answer:** Yes. "Disk encryption has to be the level where you intend to not have it unlocked. Aside from that, it has to be able to act like a C64 with user accounts. So easily resetting the administrator password through the USB stick is ideal."
+- **Q3. How short may a password be?** *Suggestion:* any length, with a friendly hint below 8 characters. Never empty: automatic login is there for that. **Answer:** "I would say 8 characters." *So at least 8, and a shorter one is refused. This differs from the suggestion.*
+- **Q4. Do the Command Prompt start and the safe modes ask for a password?** *Suggestion:* yes, and the Calico C Shell for an administrator's. **Answer:** "Yes, user level for the command prompt and administrator level for the C shell."
+- **Q5. May an ordinary user start old programs that have full rights?** *Suggestion:* only with an administrator's password, each time. **Answer:** **Not answered yet.** "We need to convert those, I think. ... Help me understand that one. Flag that one for later explanation." *So his direction is to convert them for ring 3. The planning chat explains it to him and comes back. Don't build on an answer until then.*
+- **Q6. What becomes of `C:/Home`?** *Suggestion:* it becomes the first person's folder, and moves to `C:/Users/NAME` later. **Answer:** "There should be a default user folder similar to Windows", with the default settings of the desktop and everything a user can change. "When a user account is created, a copy of the default user folder is made. ... But they're not hard links, so any changes to the default user folder don't backwards change previously deployed stuff." *So `C:/Users/Default`, copied for real each time. What is in `C:/Home` today goes to the first person, as suggested: he was told so and didn't object.*
+- **Q7. The usual settings:** the HP and the MacBook log in by themselves; a guest gets no internet; the screen locks after 10 minutes, except on test computers. *Suggestion:* yes to all three. **Answer:** Yes to all three, with this: "Right now, all of the computers automatically log in just because we're in developer mode. So being in development mode bypasses everything. So we're not going to worry about that." *From the planning chat: one switch for development mode, off in every image that other people get, and a test that checks it.*
 
 ### Network (15a)
 
