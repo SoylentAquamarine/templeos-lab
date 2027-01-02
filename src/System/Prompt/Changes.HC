@@ -360,7 +360,14 @@ I64 CmdpMoveFile(CCmdp *c,U8 *src,U8 *dst,Bool over)
     if (StrCmp(src,dst) && !StrICmp(src,dst)) {//Only the capitals: by way of another name
       tmp=FileCaseTmp(src);
       res=0;
-      if (!FileFind(tmp) && BinMove(src,tmp)) res=BinMove(tmp,dst);
+      if (!FileFind(tmp) && BinMove(src,tmp))
+	if (!(res=BinMove(tmp,dst))) {//Back to the old name
+	  if (!BinMove(tmp,src)) {
+	    CmdpSayPath(c,"It couldn't be renamed, and not back either. It is now called %s.\n",tmp);
+	    Free(tmp);
+	    return 0;
+	  }
+	}
       Free(tmp);
       if (res) return 1;
       CmdpSayPath(c,"%s couldn't be renamed.\n",src);

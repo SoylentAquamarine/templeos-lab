@@ -847,6 +847,12 @@ def attack(g, say):
     say("CalicOS Command Prompt, version" in r and tree(g) == before, "very long lines: answered, and nothing changed", r[-900:])
 
 
+# FileMove with one call, or two, made to fail: ren that changes only capitals goes by way of a second name
+MOVE_HOOK = """I64 rv_calls,rv_mask;Bool (*rv_move)(U8 *src,U8 *dst);
+Bool RvMove(U8 *src,U8 *dst) {if (Bt(&rv_mask,rv_calls++)) return FALSE;return (*rv_move)(src,dst);}
+CHashExport *rv_e=HashFind("FileMove",Fs->hash_table,HTT_EXPORT_SYS_SYM);rv_move=rv_e->val;rv_e->val=&RvMove;rb="";"""
+
+
 def review(g, say):
     """What a review of the code found."""
     home = "C:/Home/"
@@ -880,6 +886,17 @@ def review(g, say):
         "no file gets a .Z name without being packed", r)
     r = run(g, "copy Rv\\plain.txt Rv\\c.txt.Z", "type Rv\\c.txt")
     say("plain words" in r, "copy to a .Z name packs it", r)
+
+    g.ask(MOVE_HOOK)
+    put("Rv/case.txt", "case")
+    r = g.ask(f'rv_calls=0;rv_mask=2;Free(rb);rb=CmdpRun({lit("ren Rv" + chr(92) + "case.txt CASE.txt")});')
+    t = tree(g)
+    say("couldn't be renamed" in r and "Rv/case.txt " in t and "CaseRename" not in t,
+        "ren of capitals that fails half way: the old name is back", r + t)
+    r = g.ask(f'rv_calls=0;rv_mask=6;Free(rb);rb=CmdpRun({lit("ren Rv" + chr(92) + "case.txt CASE.txt")});')
+    t = tree(g)
+    say("CaseRename.TMP" in r and "Rv/CaseRename.TMP " in t, "and if it can't go back, it is said where it is", r + t)
+    g.ask('rv_e->val=rv_move;rb="";')
 
     # In a window
     w = Window(g, say)
