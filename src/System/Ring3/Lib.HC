@@ -30,6 +30,8 @@ import U0 ClassRep(U8 *_d,U8 *class_name=lastclass,
 F64 *pow10_I64;
 U8 *rev_bits_table,*set_bits_table;
 CDate local_time_offset;
+Bool clock_utc,clock_summer;	//KDate.HC compiles with them. A program gets the time from the system: Now below
+I64 clock_zone;
 CTask *adam_task;
 CMsStateGlbls ms;
 CKbdStateGlbls kbd;
