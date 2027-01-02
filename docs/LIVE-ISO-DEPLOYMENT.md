@@ -35,3 +35,9 @@ A choice in the stick's start menu, for an installed CalicOS that doesn't start 
 - Switch back to the other system version, move the person's start files out of the way, check the drive, copy files to another disk
 
 Not started.
+
+## Writing sticks without asking
+
+Steve, 2 January 2027, on the questions in the roadmap. The size, the name and that it is a USB stick are still checked each time before writing. Steve's own laptop (the ASUS) is no development machine.
+
+- **USB sticks: may Claude Code write a stick that is plugged in for CalicOS, without asking each time?** *Suggestion:* yes, if it is the stick you named, and after checking its name and size. **Answer:** "Just for the development machines, absolutely. Any thumbsticks I put into the development machines, it can go ahead and use at will." *He was told that this means thumb sticks, not external hard disks, and that what is on them gets erased.*

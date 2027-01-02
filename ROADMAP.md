@@ -8,7 +8,7 @@ An item is ticked only when it works and is tested. Each one gets a design first
 
 Steve, 2 January 2027: "put all questions in the roadmap and I will answer them." Every open question is here. Write the answer behind "Answer:". "As suggested" is enough, also for a whole group. Claude Code reads the answers when it pulls, moves them to the plan they belong to, and takes the question out. No work stands still because of these, but the first two groups come first.
 
-**Carried over on 2 January 2027:** accounts to [PROTECTION.md](docs/PROTECTION.md), network to [IPV4-UPGRADE.md](docs/IPV4-UPGRADE.md), hidden files to [ROOT-LAYOUT.md](docs/ROOT-LAYOUT.md), old logs to [LOGGING.md](docs/LOGGING.md), databases to [DATABASE-PROGRAM.md](docs/DATABASE-PROGRAM.md), releases to [VERSIONS.md](docs/VERSIONS.md), names and programs to their items below.
+**Carried over on 2 January 2027:** accounts to [PROTECTION.md](docs/PROTECTION.md), network to [IPV4-UPGRADE.md](docs/IPV4-UPGRADE.md), hidden files to [ROOT-LAYOUT.md](docs/ROOT-LAYOUT.md), old logs to [LOGGING.md](docs/LOGGING.md), databases to [DATABASE-PROGRAM.md](docs/DATABASE-PROGRAM.md), releases to [VERSIONS.md](docs/VERSIONS.md), sticks to [LIVE-ISO-DEPLOYMENT.md](docs/LIVE-ISO-DEPLOYMENT.md), helpers, tools and the local AI model to [API-WORKER.md](docs/API-WORKER.md), names and programs to their items below.
 
 ### Accounts and login (13). These help most
 
@@ -19,21 +19,6 @@ Steve, 2 January 2027: "put all questions in the roadmap and I will answer them.
 - **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:** **Not answered yet.** He asked for a further explanation. The planning chat gives it and comes back.
 
 - **Q25. May we tell the makers of lwIP about the faults we found in it?** Our new network core is translated from it. *Suggestion:* yes, privately first, as they ask for it. Nothing has been sent. **Answer:**
-
-### Releases and GitHub
-
-- **Q19. The old dictionary with the slurs is gone from the next build, but GitHub still has it in the history.** Taking it out means rewriting the whole history: every commit gets a new number, and every copy has to be fetched again. *Suggestion:* leave it. **Answer:**
-
-### Hardware
-
-- **Q20. The MacBook, sound and trackpad pointer:** this was "to be decided" on 31 December. Is anything still wrong with them? Just describe it. **Answer:**
-- **Q21. USB sticks: may Claude Code write a stick that is plugged in for CalicOS, without asking each time?** *Suggestion:* yes, if it is the stick you named, and after checking its name and size. **Answer:**
-- **Q22. The local AI model (Ajax): install the program Odysseus for it now?** *Suggestion:* wait for the computer with the Tesla card. **Answer:**
-
-### Claude Code itself
-
-- **Q23. May Claude Code use the CalicOS computers as tools of its own (MCP)?** It is ready and has to be switched on once. *Suggestion:* yes. **Answer:**
-- **Q24. May helpers use the cheaper model Sonnet by default?** It is one setting. Until then the model is named for each helper. *Suggestion:* yes. **Answer:**
 
 ### Not questions: only you can do these, when it suits you
 

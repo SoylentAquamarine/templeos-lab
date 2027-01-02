@@ -156,3 +156,7 @@ Decided by Steve on 28 December 2026: settings go in one place, as on Linux, so 
 4. [ ] **Remove "run once at the next start"** from the registry (`Once`, `AOnce`, `OnceExe`). `src/System/StartUp/Once.HC` still calls it at every start
 5. [ ] `C:/Home/RunOnce.HC`, which our own updates use, has the same weakness. Move it to `C:/System`, and accept it only from an update by the Owner or over SSH
 6. [ ] Test: put hostile code in every settings file. None of it may run
+
+## Wanted: a part for remote control
+
+Steve, 2 January 2027, on the questions in the roadmap. "We need to have a control panel section to enable and disable that type of stuff." Each kind (SSH, test worker, tools for Claude Code) with its own switch. Suggested: off for everybody who isn't in developer mode. Not started.
