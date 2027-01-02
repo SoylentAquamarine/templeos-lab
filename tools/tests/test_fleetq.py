@@ -388,6 +388,9 @@ class Queue(unittest.TestCase):
         self.assertNotIn(("tmux",), fleet.needs("tools/tests/ssh_client_vm.py", ["--only", "run,bad"]))
         self.assertEqual(fleet.weight("tools/tests/video_vm.py", ["start"]), 2)
         self.assertEqual(fleet.weight("tools/tests/log_vm.py", ["typed"]), 1)
+        for args, mb in ((["typed"], 1200), (["typed", "places_bios8g"], 8800), (["places_4g"], 4700), ([], 8800)):
+            self.assertEqual(fleet.memory("tools/tests/log_vm.py", args), mb)
+        self.assertEqual(fleet.memory("tools/tests/kern_vm.py"), 1200)
         self.assertEqual(gate.unlisted(TOOLS.parent), sorted(gate.unlisted(TOOLS.parent)))
         self.assertNotIn("vbox_vm", gate.unlisted(TOOLS.parent))
         for name, script, _ in gate.jobs_of("full", TOOLS.parent):

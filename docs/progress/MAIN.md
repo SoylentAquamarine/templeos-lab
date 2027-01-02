@@ -1,19 +1,20 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 00:35)
+## Now (2 Jan 2027, 01:29)
 
-**In short.** Build 12 of 0.1.4 is on the HP and the MacBook, and both passed all automatic hardware tests. Build 13, with SQLite, is in its tests. One rare stop of the kernel was seen there, and its cause is being looked for.
+**In short.** Build 12 of 0.1.4 is on the HP and the MacBook, and both passed all automatic hardware tests. The cause of the rare stop of the kernel is found (memory of ended tasks came back too late), and its repair is in its last tests. Then build 13 gets the full series.
 
 **Next**
-1. The stop in the kernel (known problem 120): find and repair it
+1. The repair of the stop in the kernel (known problem 120): last tests, then into build 13
 2. The HP: our own starter, once at first, then for good. It is to switch between CalicOS and Linux. The network card after an ordinary restart out of Linux
-3. Build 13: SQLite, the window about damaged settings, folders that are safe when a program is ended in the middle
+3. Build 13: SQLite, the window about damaged settings, folders that are safe when a program is ended in the middle, 41 example programs behind walls
 4. 0.1.5 when all of that is clean and Steve has tried mouse, keyboard, sound and a game on the HP by hand
 5. The first start of CalicOS on the HP 17 laptop, with Steve watching
+6. Last in the core: the Command Prompt (roadmap 16f, note 62). Not started, as Steve wishes
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
-**Jobs running:** the stop in the kernel; folders and ended programs; the last example programs that still have full rights. Paused: RISC-V
+**Jobs running:** the repair of the kernel; folders and ended programs, second part; the window with the network's traffic behind walls. Paused: RISC-V
 
 **Waiting for Steve, no hurry**
 - The HP by hand: mouse, keyboard, sound, a game. It is in CalicOS now
@@ -23,6 +24,14 @@
 - A real game controller, and Steve's own Atari disk images
 
 ## Log
+
+**2 Jan, 01:29. The cause of the stop in the kernel is found, and build 13 grows.**
+- *The stop (known problem 120):* an ended task's memory on the other processors was only given back when a new job came there. On a computer with 1 GB about 2,900 of them piled up, until there was no memory left. All builds so far have it. The repair has passed all groups of the kernel test; some wider tests still run
+- *Build 13, second part:* 27 of 27 runs passed, one on its second try (a busy computer, nothing was lost)
+- *Example programs:* 41 of 152 run behind walls now. 90 don't run there, 21 would be worse. Each has its reason in docs/ring3/STILL-RING-0.md (with build 13)
+- *The check for two names on one file* went back once after reading: too much memory on a large drive, and it stopped at the first pair. Corrected, in its tests
+- *Our own fault:* the scheduler gave a virtual machine with 8 GB to the laptop, which has 7.6. It knows now what those tests need
+- *Note 62 read:* the Command Prompt comes last in the core
 
 **2 Jan, 00:35. Build 12 is on the HP and the MacBook, and both passed every automatic hardware test.** All 101 test runs and all seven machines in VirtualBox passed before.
 - *VirtualBox first said no:* the memory check never ended on one machine. It was the check: it asked for pieces that no gap was large enough for, and didn't notice. It measures the gaps now

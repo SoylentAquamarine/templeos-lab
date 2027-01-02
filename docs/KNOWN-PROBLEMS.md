@@ -143,9 +143,10 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **20. At most four SATA disks and CD drives together.** Low.
 - Also: a disc image that can't be opened keeps its place in the list of 26 drives until the next start
 
-**120. The system can stop while two processors send text to the same window.** High, very rare. Builds 12 and 13, older ones not known.
-- *Seen:* once, 2 January, in QEMU on a busy computer, after 7,702 of 8,000 texts sent as fast as possible. The repeat passed, and so did all runs before
-- *Cause:* not known yet. It is being looked for
+**120. The system can stop for lack of memory when many short tasks end on the other processors.** High, rare. All builds so far.
+- *Seen:* 2 January, in QEMU with 1 GB, after 7,702 of 8,000 texts sent to one window as fast as possible. Each text starts a short task. With more texts it stops every time: 6 of 6 runs, at 7,500 to 8,402
+- *Cause:* the memory of an ended task on a processor other than the first was only given back when a new job came there. About 2,900 ended tasks, 256 KB each, piled up, and then there was no memory for the next one
+- *Repair:* written, in its last tests. It comes with build 13
 
 **119. A background task without a `try` that reads a damaged packed file stops the computer.** Medium, rare. Since build 12.
 - *Seen:* 1 January, with a task written for this test. Build 11 went on, but with only part of the text

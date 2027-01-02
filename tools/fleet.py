@@ -84,6 +84,17 @@ def weight(test, args=()):
     return 1
 
 
+def memory(test, args=()):
+    """MB a test takes, if nobody said: 1200 is enough for most, but some have a machine with much memory that
+    CalicOS fills. A computer with less is not given the test."""
+    if Path(test).name == "log_vm.py":
+        if not args or {"places_8g", "places_bios8g"} & set(args):
+            return 8800
+        if "places_4g" in args:
+            return 4700
+    return 1200
+
+
 def missing_tools():
     path = f"{os.environ.get('PATH', '/usr/bin:/bin')}:{Path.home()}/bin:/usr/sbin:/sbin"
     return [t for t in TOOLS if not shutil.which(t, path=path)]
@@ -622,11 +633,12 @@ def choose(links, me, states):
 
 
 class Run:
-    def __init__(self, worktree, image, test, args, mem=1200, here=False, prio=None):
+    def __init__(self, worktree, image, test, args, mem=None, here=False, prio=None):
         self.tree = Path(worktree).resolve()
         self.image = self.check_image(self.tree / image)
         inside = str(self.tree) + "/"
         self.test, self.args = test[len(inside):] if test.startswith(inside) else test, list(args)
+        mem = mem or memory(self.test, self.args)
         self.extra = {}                       # images among the arguments: index -> path
         for i, a in enumerate(self.args):
             if re.search(r"\.(raw|img|qcow2|vdi)$", a) and (self.tree / a).is_file():

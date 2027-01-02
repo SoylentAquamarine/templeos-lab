@@ -41,6 +41,12 @@ Everyone can read this file. No passwords, keys, or private things.
 - **When there is time, as a side job:** go through the source for what is made for only one of the two, and write down what you find. `tools/hp` is for our own work and may stay, as long as nothing in the image needs it
 - Nothing that runs now is stopped, and build 9 doesn't wait for this
 
+**62. A Command Prompt, like a small DOS.** *Steve, 2 Jan 01:21:* "Let's make the boot option for command prompt refer to that new command prompt, and let's use it like a DOS, but we'll just call it command prompt. ... A very limited command interpreter, but functional. And we'll add more stuff as we go." The plan, with the commands: [COMMAND-PROMPT.md](../COMMAND-PROMPT.md), roadmap 16f.
+- **When:** towards the end of the core (01:24: "Just write it up towards the end of the operating system section of the roadmap"), so after the rest of the core and before the GUI. Not now, and no side job yet
+- **Safe mode in two kinds,** with the Command Prompt and with the Calico C Shell (01:24)
+- **It is core,** not look and feel: he wants to start the computer with it
+- Today's Terminal isn't replaced. It stays as the Calico C Shell, and step 6 gives it that name
+
 **60. The HP and the MacBook work too, as you see fit.** *Steve, 1 Jan 12:31:* "The Mac and the HP are also to be used for development. In any way possible that saves us time, their compute power, their processing, their memory. ... But these are just tools to be used at the discretion of Claude Code."
 - **You decide** what runs there and when, without asking: compiling, the compiler's tests, random programs, long runs. Your log says that tests there don't wait for a virtual machine
 - **It changes one line of note 53:** a side job may use them too, when the main work doesn't need them. One job at a time on each, and both are free again when a build has to be tried
