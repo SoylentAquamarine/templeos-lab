@@ -207,6 +207,7 @@ class Test:
             self.open(name)
             self.g.key("spc")
             self.say(self.wait(text, 25) and "Full rights|" not in self.front(), f"{name}: it opens, nobody is asked")
+            time.sleep(1)
             self.g.shot("walls-" + name)
         self.g.ask('MvClose;mv_win=User("WinBorder(ON);Type(\\"C:/Home/MLine.DD\\");TermStart;\\n");Sleep(6000);'
                    'CDoc *d=DocPut(mv_win);CDocEntry *e;DocLock(d);if (e=MvFind(d)) {d->cur_entry=e;d->cur_col=e->min_col;}DocUnlock(d);')

@@ -315,7 +315,7 @@ public Bool FullRightsAsk(U8 *what)
 }
 
 #define FRT_WIDTH	70
-#define FRT_LINES	12
+#define FRT_LINES	9
 public Bool FullRightsText(U8 *what,U8 *text)
 {//As FullRightsAsk, and shows the whole of the text that would run, never as a document: a stranger wrote it. Yes
 //is there only when all of it was shown
