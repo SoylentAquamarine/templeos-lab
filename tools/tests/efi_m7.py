@@ -6,7 +6,10 @@
 
 Parts: compile (CalicOS compiles Loader.HC again: the same bytes as in the image), sata, nvme, usb (a
 UEFI start from that kind of disk to the desktop), install-nvme, install-sata (the installer, from the
-image as a USB stick to an empty disk, then a start from that disk alone). Exit 0: all passed.
+image as a USB stick to an empty disk, then a start from that disk alone), install-oldmenu (the NVMe install from a stick whose BIOS start menu is another version
+than the system's, as after an update, then from that disk alone a BIOS start to the desktop and one with
+choice 4; --old-image: take the menu from this older build), install-cancel (Esc and Shift-Esc at "Type YES",
+after YES is typed: nothing is written). Exit 0: all passed.
 
 Which loader ran? At the kernel's first instruction the VM stands still, and all of the loader's code in
 memory is compared with the file, with the addresses in it moved as the firmware moves them. IMAGE is
@@ -19,6 +22,7 @@ from pathlib import Path
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import time
 
@@ -38,7 +42,8 @@ from tools.tests.efi_vm import DIR, FW, compile_jobs, run  # noqa: E402
 WORK = ROOT / "build/vm/efi-m7"
 GB = 1 << 30
 USB = b"CALICOS-DEV-USB!"
-PARTS = ("compile", "sata", "nvme", "usb", "install-nvme", "install-sata")
+PARTS = ("compile", "sata", "nvme", "usb", "install-nvme", "install-sata", "install-oldmenu", "install-cancel")
+MENU = "::/0000Boot/BootMHD2.BIN.C"
 
 
 def in_memory(data, base):
@@ -133,9 +138,18 @@ def copy_for(image, tag):
     return disk, [drives[0], drives[2]]
 
 
-def install(image, kind):
-    """The installer from the image as a USB stick to an empty 40 GB disk. Returns (disk, what is wrong)."""
+def mtools(*cmd, data=None):
+    return subprocess.run([str(c) for c in cmd], input=data, check=True, capture_output=True,
+                          env=dict(os.environ, MTOOLS_SKIP_CHECK="1")).stdout
+
+
+def install(image, kind, menu=None, cancel=()):
+    """The installer from the image as a USB stick to an empty 40 GB disk. Returns (disk, what is wrong).
+    MENU: put on the stick in place of its BIOS start menu. CANCEL: keys that must each stop a run at "Type YES",
+    after YES is typed; then the VM ends."""
     stick, _ = copy_for(image, USB)
+    if menu:
+        mtools("mcopy", "-o", "-i", loader_file.drives(stick)[0], "-", MENU, data=menu)
     target = WORK / "target.raw"
     target.write_bytes(b"")
     os.truncate(target, 40 * GB)
@@ -155,20 +169,46 @@ def install(image, kind):
             vm.monitor("sendkey " + name)
             time.sleep(0.5)
         time.sleep(5)
-        type_('#include "::/System/Install/Install";\n')
-        time.sleep(15)
-        type_(kind[0])
-        time.sleep(3)
+
+        def ask():
+            type_('#include "::/System/Install/Install";\n')
+            time.sleep(15)
+            type_(kind[0])
+            time.sleep(3)
+        for stop in cancel:
+            ask()
+            if stop == "shift-esc":  # A typing mistake and its repair first
+                type_("YEZ")
+                vm.monitor("sendkey backspace")
+                type_("S")
+            else:
+                type_("YES")
+            vm.monitor("sendkey " + stop)
+            time.sleep(1)
+            vm.monitor("sendkey ret")
+            time.sleep(8)
+            seen = len(vm.text())
+            type_("OutU8(0x3F8,'A'+nvi_busy+nvi_erased);\n")
+            done = vm.wait(60, lambda: re.search("[AB]", vm.text()[seen:]))
+            desktop(vm)
+            shutil.copy(vm.dir / "screen.ppm", WORK / f"cancel-{stop}.ppm")
+            if not done or "A" not in vm.text()[seen:]:
+                return target, [f"{stop} did not cancel" if done else f"no answer after {stop}"]
+        if cancel:
+            return target, []
+        ask()
         type_("YES\n")
         time.sleep(5)
         # Typed ahead: runs when the installer has ended, and says how.
         seen = len(vm.text())
-        type_("OutU8(0x3F8,'A'+nvi_ok);\n")
+        type_("OutU8(0x3F8,'A'+nvi_ok);I64 i;for(i=0;nvi_msg[i];i++)OutU8(0x3F8,nvi_msg[i]);\n")
         done = vm.wait(600, lambda: re.search("[AB]", vm.text()[seen:]))
         desktop(vm)
         shutil.copy(vm.dir / "screen.ppm", WORK / f"install-{kind}-run.ppm")
         if not done or "B" not in vm.text()[seen:]:
-            return target, ["the installer did not finish" if not done else "the installer says FAILED"]
+            time.sleep(2)
+            why = plain(vm.text()[seen:]).strip()[1:]
+            return target, ["the installer did not finish" if not done else f"the installer says FAILED: {why!r}"]
         time.sleep(3)  # let the disk caches go out
     return target, []
 
@@ -201,9 +241,78 @@ def installed(report, image, kind, loader):
            start(f"installed-{kind}", disk, "nvme" if kind == "nvme" else "fixed", loader, drives))
 
 
+def without_4(menu):
+    """The menu as builds before the second safe mode wrote it: no entry 4, not in the text either."""
+    menu = bytearray(menu)
+    text = menu.index(b"\n\r\n\rCalicOS Boot Loader")
+    entry = text + 256 + 3 + 4*8  # Behind the text: drive, page, choice, then the entries
+    assert menu[entry:entry+8] == menu[entry-8:entry] != bytes(8), "the menu's layout has changed"
+    menu[entry:entry+8] = bytes(8)
+    line = b"4. Safe mode with Calico C Shell\n\r"
+    said = bytes(menu[text:text+256]).replace(line, b"")
+    assert len(said) < 256
+    menu[text:text+256] = said.ljust(256, b"\0")
+    return bytes(menu)
+
+
+def old_menu(report, image, older):
+    """An update doesn't renew the BIOS start menu, so the installer meets menus of other sizes than its own
+    system's. OLDER: an image to take one from; without, the image's own without entry 4 and with 16 bytes more."""
+    menu = mtools("mtype", "-i", loader_file.drives(older or image)[0], MENU)
+    if not older:
+        menu = without_4(menu) + bytes(16)
+    disk, bad = install(image, "nvme", menu)
+    report(f"install-oldmenu - the installer ran to its end with a menu of {len(menu)} bytes on the stick", bad)
+    if bad:
+        return
+    with Bios(disk) as vm:
+        bad = [] if vm.wait(150, lambda: desktop(vm)) else ["no desktop"]
+        desktop(vm)
+        shutil.copy(vm.dir / "screen.ppm", WORK / "oldmenu-bios.ppm")
+    report("install-oldmenu - BIOS start from the new disk alone", bad)
+    # Safe mode starts from D:, so what its shell writes is there
+    d = f"{disk}@@{loader_file.drives(disk)[1].split('@@')[1]}"
+    with Bios(disk) as vm:
+        bad = []
+        if not vm.wait(60, lambda: b"CalicOS Boot" in vm.memory(0xb8000, 4000)[::2]):
+            bad.append("no start menu")
+        else:
+            time.sleep(1)
+            vm.monitor("sendkey 4")
+            end = time.time() + 150
+            while not bad:
+                time.sleep(15)
+                for ch in 'FileWrite("/Four.TXT","x",1);\n':
+                    vm.monitor("sendkey " + key(ch))
+                    time.sleep(0.15)
+                time.sleep(3)
+                if subprocess.run(["mdir", "-b", "-i", d, "::/Four.TXT"], capture_output=True,
+                                  env=dict(os.environ, MTOOLS_SKIP_CHECK="1")).returncode == 0:
+                    break
+                if time.time() > end:
+                    bad.append("no shell that takes a line")
+        vm.monitor(f"screendump {WORK}/oldmenu-4.ppm")
+    report("install-oldmenu - choice 4 starts safe mode with the Calico C Shell", bad)
+
+
+class Bios(efi_m4.Vm):
+    def __init__(self, disk):
+        self.dir = WORK / "vm"
+        shutil.rmtree(self.dir, ignore_errors=True)
+        self.dir.mkdir()
+        self.serial, self.port = self.dir / "serial", self.dir / "port"
+        self.process = subprocess.Popen(
+            ["qemu-system-x86_64", "-name", "m7-bios", "-machine", "q35", "-accel", "kvm", "-smp", "2", "-m", "2048",
+             "-nic", "none", "-display", "none", "-monitor", f"unix:{self.dir}/mon,server,nowait",
+             "-drive", f"id=d0,if=none,format=raw,cache=unsafe,file={disk}",
+             "-device", "nvme,serial=empty,drive=d0,bootindex=1"])
+        self.used = time.time()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("image", type=Path)
+    parser.add_argument("--old-image", type=Path, help="for install-oldmenu: the build to take the menu from")
     parser.add_argument("--only", help="names of parts, with commas: " + ", ".join(PARTS))
     args = parser.parse_args()
     wanted = args.only.split(",") if args.only else PARTS
@@ -239,6 +348,13 @@ def main():
     for kind in ("nvme", "sata"):
         if f"install-{kind}" in wanted:
             installed(report, image, kind, loader)
+    if "install-cancel" in wanted:
+        target, bad = install(image, "nvme", cancel=("esc", "shift-esc"))
+        if not bad and target.stat().st_blocks:
+            bad.append("the disk was written to")
+        report("install-cancel - Esc and Shift-Esc after YES cancel, and nothing is written", bad)
+    if "install-oldmenu" in wanted:
+        old_menu(report, image, args.old_image and args.old_image.resolve())
     print(f"{report.failed} of {report.count} failed" if report.failed else f"all {report.count} passed",
           f"in {time.time()-begun:.0f} s")
     for path in (*WORK.glob("*.raw"), *WORK.glob("*.fd")):

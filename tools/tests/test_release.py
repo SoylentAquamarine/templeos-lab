@@ -100,6 +100,8 @@ class Quick(unittest.TestCase):
 
 @unittest.skipUnless(IMAGE, "RELEASE_IMAGE names no image")
 class Planted(unittest.TestCase):
+    # release_check takes the source from git: which files an image may have
+    @unittest.skipUnless((Path(__file__).resolve().parents[2] / ".git").exists(), "needs the git tree")
     def test_each_kind(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("RELEASE_TMP")) as d:
             self.plant(Path(d))

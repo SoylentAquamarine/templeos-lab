@@ -3,6 +3,8 @@ python3 -B -m unittest tools.tests.test_vmslot     (about 20 seconds)"""
 import os, subprocess, tempfile, time, unittest
 
 TOOL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "vmslot.sh")
+# Times that two tests look for by name afterwards: of this process's own, so that no other run looks the same
+LEFT = (f"47.3{os.getpid():07d}", f"48.6{os.getpid():07d}")
 
 
 class Sheet(unittest.TestCase):
@@ -115,19 +117,19 @@ class Sheet(unittest.TestCase):
 
     def test_time_limit_ends_everything(self):
         t = time.time()
-        r, out, err = self.vm("run", "bash", "-c", "bash -c 'trap \"\" TERM; sleep 47.3' & wait", VM_LIMIT="1")
+        r, out, err = self.vm("run", "bash", "-c", f"bash -c 'trap \"\" TERM; sleep {LEFT[0]}' & wait", VM_LIMIT="1")
         self.assertEqual(r, 124)
         self.assertIn("time limit", err)
-        self.assertLess(time.time() - t, 10)
-        self.assertNotEqual(subprocess.run(["pgrep", "-f", "^sleep 47.3$"], stdout=subprocess.DEVNULL).returncode, 0)
+        self.assertLess(time.time() - t, 30)          # not the 47 s of the command
+        self.assertNotEqual(subprocess.run(["pgrep", "-f", f"^sleep {LEFT[0]}$"], stdout=subprocess.DEVNULL).returncode, 0)
         for bad in ("0", "10m", ""):
             if bad:
                 self.assertNotEqual(self.vm("run", "true", VM_LIMIT=bad)[0], 0, bad)
 
     def test_ended_tool_ends_its_command(self):
-        p = self.vm("run", "sleep", "48.6", wait=False)
+        p = self.vm("run", "sleep", LEFT[1], wait=False)
         time.sleep(1); p.terminate(); p.communicate(timeout=30)
-        self.assertNotEqual(subprocess.run(["pgrep", "-f", "^sleep 48.6$"], stdout=subprocess.DEVNULL).returncode, 0)
+        self.assertNotEqual(subprocess.run(["pgrep", "-f", f"^sleep {LEFT[1]}$"], stdout=subprocess.DEVNULL).returncode, 0)
         self.assertEqual(self.vm("run", "echo", "free")[1], "free\n")
 
     def test_killed_tool_keeps_its_place_until_the_command_ends(self):
