@@ -199,6 +199,12 @@ Suspend unrelated feature development until this acceptance gate passes. TempleO
    - Words from a small list, the names in Calico C and in the open document, and what a person often types. That stays on the computer, can be cleared, and never comes from passwords
    - It needs a word list of its own, free to use and looked through for slurs. Terry's old dictionary and its list go out before that, and ten words of ours take their place (Steve, 2 January 2027, note 67)
 
+### Dream list
+
+For much later, or never. Nothing here is planned, and nothing waits for it. An idea leaves this list only when Steve says so.
+
+- [ ] **A picture on the television without a cable** (Steve, 2 January 2027: "that's on the dream list for much later"). Switch the computer on, press a key combination without seeing anything, and it connects to the TV. That means Miracast or something like it: a Wi-Fi driver with direct connections, and packing the screen as video while it is used. A rough guess of 20,000 to 40,000 lines, most of it Wi-Fi. Until then an HDMI cable
+
 ## Networking tools and security applications (29 December 2026)
 
 - [ ] Command-line diagnostics: ping, traceroute, DNS lookup, interface and routing status, and active connections.

@@ -15,6 +15,7 @@ A target is one download, for one kind of processor and one age of computers. *T
 |---|---|---|---|
 | **PC, 64-bit** | 2005 until today. Intel Macs with a 64-bit processor too | 1 GB and up | **This is CalicOS today.** Tried on a 2009 MacBook Pro and newer |
 | **PC, 32-bit** | 1999 to 2006: Pentium III and 4, Athlon XP | 256 MB to 2 GB, 4 at most | Idea |
+| **PC, before that** | 1990 to 1998: 486, Pentium, Pentium II, AMD K5 and K6 | 8 to 64 MB | Asked about by Steve, nothing decided. 32 bits and little memory: more like the 68000 family than like today's system |
 | **Power Mac G5** | 2003 to 2006. iMac G5 and Xserve G5 have the same processor | 256 MB to 16 GB | Idea, wanted by Steve |
 | **PowerPC, 32-bit** | 1997 to 2006: Macs with G3 and G4 | 32 MB to 2 GB | Idea. Much of the G5's work counts here |
 | **68000 family** | 1984 to 1995: early Macs, Atari ST, Amiga | 512 KB to some MB | Idea. Too small for this system: a smaller one of its own |
@@ -94,6 +95,16 @@ Two things decide how much work a target is:
 ## What would make people want it
 
 *Ideas from the talk, nothing decided.* The Atari ST had MIDI sockets built in, and musicians took it for that. CalicOS starts in seconds, and nothing runs in the background. Steve's thought: a small board inside a keyboard, with something that makes it "weirdly useful", such as MIDI. An old Mac in a beautiful case that starts straight into a music program would be the same idea. USB MIDI and sound without delay would be the first two steps, on the PC, where they can be tried.
+
+## CalicOS in a keyboard: the showcase
+
+Steve, 2 January 2027, 11:00 to 11:08: one unit that plugs into a television, retro in its way, takes little room, and has USB and pins to build on. "I don't want to build. I just want to buy something. So I guess the Raspberry Pi 4 and 5 would be the way to go. It would be nice to come up with something that was an official hardware release, that we could polish up and then showcase maybe." He has none yet.
+
+- **Which:** the Raspberry Pi 500, a Pi 5 in a keyboard, or the Pi 400, a Pi 4 in one. CalicOS goes on a card, and the computer itself isn't changed. *From the talk, to be checked before he buys:* the Pi 400 may be the easier first one, because UEFI firmware for the Pi 4 is further along, and the Pi 5 has its own chip for USB, network and pins (RP1) that needs drivers
+- **It rides on ARM64** (roadmap 25) and comes after it
+- **What makes it special:** on in seconds, straight into something useful, such as music with USB MIDI, as above
+- The picture on the TV without a cable is on the [dream list](../ROADMAP.md#dream-list). Battery: a USB-C power bank outside, because there is hardly room inside
+- Not ours to call official: it is CalicOS *for* the Raspberry Pi, and its maker's name and logo follow their rules
 
 ## When
 
