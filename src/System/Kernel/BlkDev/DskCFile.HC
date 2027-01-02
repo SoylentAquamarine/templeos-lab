@@ -50,11 +50,12 @@ Bool FDrvGone(CFile *f)
   return FDrvId(dv)!=f->drv_id;
 }
 
-CFile *FOpen(U8 *filename,U8 *flags,I64 cnt=0)
+CFile *FOpen1(U8 *filename,U8 *flags,I64 cnt)
 {//Allows flags "r","w","w+". "c" for contiguous.
 //"s" with "w": safe. A file of that name stays until FClose puts the new one in its
 //place, and FDiscard drops the new one. Needs room for both.
-//(It uses $LK,"StrOcc",A="MN:StrOcc"$() for 'w', 'r', '+', 'c', 's')
+//"n" with "s" and cnt: no zeros first. Only for who writes all of it, or drops it.
+//(It uses $LK,"StrOcc",A="MN:StrOcc"$() for 'w', 'r', '+', 'c', 's', 'n')
   CFile *f=CAlloc(sizeof(CFile));
   CDirContext *dirc;
   U8 *full_name;
@@ -120,7 +121,7 @@ CFile *FOpen(U8 *filename,U8 *flags,I64 cnt=0)
 	  if (f->dv->fs_type==FSt_FAT32 && f->de.size==0x100000000)
 	    f->de.size--;	//Rounded up: one byte less still fits
           try
-            FZeroAllocation(f->dv,f->de.clus,cnt);
+            if (!safe || !StrOcc(flags,'n')) FZeroAllocation(f->dv,f->de.clus,cnt);
           catch {
             if (f->de.clus) {
               allocated=f->de.clus;
@@ -162,7 +163,26 @@ CFile *FOpen(U8 *filename,U8 *flags,I64 cnt=0)
   return NULL;
 }
 
-U0 FDiscard(CFile *f)
+CFile *FOpen(U8 *filename,U8 *flags,I64 cnt=0)
+{//Opens a file for blocks, see FOpen1. A task isn't ended in the middle of making one: see DskOpIn. Later it can be,
+//between two blocks: then the room of a file that was never closed stays marked, and no name leads there.
+  CFile *f=NULL;
+  Bool in=FALSE;
+  if (!StrOcc(flags,'w')) return FOpen1(filename,flags,cnt);
+  try {
+    DskOpIn;
+    in=TRUE;
+    f=FOpen1(filename,flags,cnt);
+  } catch
+    if (in) {
+      in=FALSE;
+      DskOpOut;
+    }
+  DskOpOut;
+  return f;
+}
+
+U0 FDiscard1(CFile *f)
 {//Close a file opened with "ws" without keeping it: its room is free again, and an older file of
 //that name is still there.
   Bool unlock=FALSE,ok=FALSE;
@@ -193,7 +213,22 @@ U0 FDiscard(CFile *f)
   }
 }
 
-U0 FClose(CFile *f)
+U0 FDiscard(CFile *f)
+{//See FDiscard1. A task isn't ended in the middle of it
+  Bool in=FALSE;
+  try {
+    DskOpIn;
+    in=TRUE;
+    FDiscard1(f);
+  } catch
+    if (in) {
+      in=FALSE;
+      DskOpOut;
+    }
+  DskOpOut;
+}
+
+U0 FClose1(CFile *f)
 {//Close CFile, updating directory.
   CDirContext *dirc;
   Bool failed=FALSE;
@@ -250,6 +285,26 @@ U0 FClose(CFile *f)
     Free(f);
     if (failed) throw('File');
   }
+}
+
+U0 FClose(CFile *f)
+{//See FClose1. Once begun it is done to the end: the data, and the name with its size
+  Bool in=FALSE;
+  if (!f) return;
+  if (!(f->flags & FF_WRITE)) {
+    FClose1(f);
+    return;
+  }
+  try {
+    DskOpIn;
+    in=TRUE;
+    FClose1(f);
+  } catch
+    if (in) {
+      in=FALSE;
+      DskOpOut;
+    }
+  DskOpOut;
 }
 
 I64 FSetClus(CFile *f,I64 c,I64 blk,Bool read)

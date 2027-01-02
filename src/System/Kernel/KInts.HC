@@ -51,6 +51,19 @@ IRQ_TIMER::  //I_TIMER
 	MOV	EDX,U32 LAPIC_EOI
 	MOV	RAX,U64 CDevGlbls.uncached_alias[RAX]
 	MOV	U32 [RAX+RDX],0
+
+//Ended tasks wait here to be given back. This processor's Seth task does it (TaskKillDying), and it sleeps
+//until a job comes: without this their memory was lost until then, 256 KB each and more.
+	MOV	RAX,U64 CCPU.next_dying[RDI]
+	LEA	RBX,U64 CCPU.next_dying[RDI]
+	CMP	RAX,RBX
+	JE	@@25
+	MOV	RAX,U64 [&cnts.jiffies]
+	CMP	RAX,U64 CCPU.kill_jiffy[RDI]
+	JLE	@@25
+	MOV	RAX,U64 CCPU.seth_task[RDI]
+	LOCK
+	BTR	U32 CTask.task_flags[RAX],TASKf_AWAITING_MSG
 	JMP	@@25
 
 @@20:	CALL	&IntCore0TimerHndlr	//Only Core 0 calls this.

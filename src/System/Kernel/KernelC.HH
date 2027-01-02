@@ -766,7 +766,7 @@ public extern Bool Kill(CTask *task,Bool wait=TRUE,Bool just_break=FALSE);
 public extern Bool Suspend(CTask *task=NULL,Bool state=TRUE);
 _extern _TASK_CONTEXT_RESTORE U0 TaskContextRestore();
 _extern _TASK_END_NOW U0 TaskEndNow();
-extern U0 TaskKillDying();
+extern U0 TaskKillDying(Bool soon=FALSE);
 public extern U0 TaskQueIns(CTask *task,CTask *pred=NULL);
 public extern U0 TaskQueRem(CTask *task);
 public extern Bool TaskValidate(CTask *task);

@@ -37,6 +37,20 @@ U0 TaskRstAwaitingMsg(CTask *task=NULL)
   POPFD
 }
 
+Bool TaskJobsLock(CTask *task)
+{//Called with irq's off. Locks a task's jobs. FALSE: it has ended, and nothing is locked. Its memory can be
+//somebody else's by then, and a bit in there may never open: so it looks again and again whether it still lives.
+  while (TaskValidate(task)) {
+    if (!LBts(&task->srv_ctrl.flags,JOBCf_LOCKED)) {
+      if (TaskValidate(task)) return TRUE;	//From here it can't end: TaskEnd takes this lock first
+      LBtr(&task->srv_ctrl.flags,JOBCf_LOCKED);
+      return FALSE;
+    }
+    PAUSE;
+  }
+  return FALSE;
+}
+
 CJob *TaskExe(CTask *srv,CTask *master,U8 *data,I64 flags)
 {//Queues a request to compile and execute src code text.
   CJob *res;
@@ -53,10 +67,7 @@ CJob *TaskExe(CTask *srv,CTask *master,U8 *data,I64 flags)
 
   PUSHFD
   CLI
-  while (LBts(&srv->srv_ctrl.flags,JOBCf_LOCKED))
-    PAUSE
-  if (!TaskValidate(srv)) {
-    LBtr(&srv->srv_ctrl.flags,JOBCf_LOCKED);
+  if (!TaskJobsLock(srv)) {
     POPFD
     JobDel(res);
     return NULL;
@@ -79,7 +90,7 @@ CJob *TaskText(CTask *srv,CTask *master,U8 *data,I64 flags)
   CJob *res;
   CTask *task;
   I64 old_flags=GetRFlags;
-  Bool again;
+  Bool again,got;
   if (!data || !TaskValidate(srv) || master && !TaskValidate(master) ||
 	srv->popup_task && !Bt(&srv->task_flags,TASKf_FILTER_INPUT))
     return NULL;
@@ -94,7 +105,16 @@ CJob *TaskText(CTask *srv,CTask *master,U8 *data,I64 flags)
     if (Bt(&flags,JOBf_HIGHEST_PRIORITY) || task==srv) {
       if (task!=srv)
 	TaskWait(srv);
-      task=Spawn(&InputFilterTask,NULL,"Input Filter",,srv);
+      try
+	task=Spawn(&InputFilterTask,NULL,"Input Filter",,srv);
+      catch {//No memory for it. The text isn't sent, and who sends goes on: it could be anybody
+	task=NULL;
+	if (Fs->except_ch=='OutMem') Fs->catch_except=TRUE;
+      }
+      if (!task) {
+	JobDel(res);
+	return NULL;
+      }
       CLI
       TaskLinksLock;
       task->next_input_filter_task=srv->next_input_filter_task;
@@ -102,16 +122,24 @@ CJob *TaskText(CTask *srv,CTask *master,U8 *data,I64 flags)
       srv->next_input_filter_task=task;
       task->next_input_filter_task->last_input_filter_task=task;
       TaskLinksUnlock;
+      while (LBts(&task->srv_ctrl.flags,JOBCf_LOCKED))	//It is this processor's: it hasn't begun
+	PAUSE
+      got=TRUE;
     } else {
       CLI
+      TaskLinksLock;	//A filter in the ring still has its memory. One try for its lock, no waiting in here
       task=srv->next_input_filter_task;
+      got=!LBts(&task->srv_ctrl.flags,JOBCf_LOCKED);
+      TaskLinksUnlock;
     }
-    while (LBts(&task->srv_ctrl.flags,JOBCf_LOCKED))
-      PAUSE
-    if (again=task==srv || Bt(&task->task_flags,TASKf_ENDING)) {
-//That filter has just ended on another processor, or is about to: it wouldn't run our text
-      LBtr(&task->srv_ctrl.flags,JOBCf_LOCKED);
+    if (again=!got || task==srv || Bt(&task->task_flags,TASKf_ENDING)) {
+//That filter has just ended on another processor, or is about to: it wouldn't run our text. Or it is busy
+      if (got) LBtr(&task->srv_ctrl.flags,JOBCf_LOCKED);
       SetRFlags(old_flags);
+      if (!TaskValidate(srv)) {
+	JobDel(res);
+	return NULL;
+      }
       PAUSE
     }
   } while (again);
@@ -136,7 +164,7 @@ CJob *TaskMsg(CTask *_srv,CTask *master,
 //See $LK,"flags",A="MN:JOBf_WAKE_MASTER"$ and $LK,"msg_code",A="MN:MSG_CMD"$.
   CJob *tmpc1,*tmpc;
   CTask *srv=_srv;
-  Bool again;
+  Bool again,got;
   if (!TaskValidate(srv) || master && !TaskValidate(master)||
 	srv->popup_task && !Bt(&srv->task_flags,TASKf_FILTER_INPUT))
     return NULL;
@@ -156,14 +184,20 @@ CJob *TaskMsg(CTask *_srv,CTask *master,
   }
   CLI
   do {
+    TaskLinksLock;	//See TaskText
     srv=_srv;
     while (Bt(&srv->task_flags,TASKf_FILTER_INPUT) &&
 	  !Bt(&flags,JOBf_DONT_FILTER))
       srv=srv->next_input_filter_task;
-    while (LBts(&srv->srv_ctrl.flags,JOBCf_LOCKED))
-      PAUSE
-    if (again=srv!=_srv && Bt(&srv->task_flags,TASKf_ENDING)) {//A filter that is about to end, see TaskText
-      LBtr(&srv->srv_ctrl.flags,JOBCf_LOCKED);
+    got=!LBts(&srv->srv_ctrl.flags,JOBCf_LOCKED);
+    TaskLinksUnlock;
+    if (again=!got || srv!=_srv && Bt(&srv->task_flags,TASKf_ENDING)) {//A filter that is about to end, or busy
+      if (got) LBtr(&srv->srv_ctrl.flags,JOBCf_LOCKED);
+      if (!TaskValidate(_srv)) {
+	POPFD
+	JobDel(tmpc);
+	return NULL;
+      }
       PAUSE
     }
   } while (again);
@@ -295,15 +329,11 @@ Bool JobTell(CJob *tmpc,CTask *master,I64 flags)
   Bool alive=FALSE;
   //It may have been ended while the job ran. Its memory can be anybody's then: waiting for a lock in there
   //never ended, with interrupts off.
-  if (TaskValidate(master) && master->task_num==tmpc->master_num) {
-    while (LBts(&master->srv_ctrl.flags,JOBCf_LOCKED))
-      PAUSE
-    if (TaskValidate(master)) {	//Another processor can have ended it while we waited
-      alive=TRUE;
-      if (!Bt(&flags,JOBf_FREE_ON_COMPLETE)) {
-	QueIns(tmpc,master->srv_ctrl.last_done);
-	LBts(&tmpc->flags,JOBf_DONE);
-      }
+  if (TaskValidate(master) && master->task_num==tmpc->master_num && TaskJobsLock(master)) {
+    alive=TRUE;
+    if (!Bt(&flags,JOBf_FREE_ON_COMPLETE)) {
+      QueIns(tmpc,master->srv_ctrl.last_done);
+      LBts(&tmpc->flags,JOBf_DONE);
     }
     LBtr(&master->srv_ctrl.flags,JOBCf_LOCKED);
   }

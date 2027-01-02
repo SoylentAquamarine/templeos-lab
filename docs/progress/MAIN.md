@@ -1,6 +1,6 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 01:29)
+## Now (2 Jan 2027, 01:34)
 
 **In short.** Build 12 of 0.1.4 is on the HP and the MacBook, and both passed all automatic hardware tests. The cause of the rare stop of the kernel is found (memory of ended tasks came back too late), and its repair is in its last tests. Then build 13 gets the full series.
 
@@ -8,13 +8,13 @@
 1. The repair of the stop in the kernel (known problem 120): last tests, then into build 13
 2. The HP: our own starter, once at first, then for good. It is to switch between CalicOS and Linux. The network card after an ordinary restart out of Linux
 3. Build 13: SQLite, the window about damaged settings, folders that are safe when a program is ended in the middle, 41 example programs behind walls
-4. 0.1.5 when all of that is clean and Steve has tried mouse, keyboard, sound and a game on the HP by hand
-5. The first start of CalicOS on the HP 17 laptop, with Steve watching
-6. Last in the core: the Command Prompt (roadmap 16f, note 62). Not started, as Steve wishes
+4. Build 14: the Command Prompt (roadmap 16f), **required for 0.1.5** (Steve, 2 January)
+5. 0.1.5 when all of that is clean and Steve has tried mouse, keyboard, sound and a game on the HP by hand
+6. The first start of CalicOS on the HP 17 laptop, with Steve watching
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
-**Jobs running:** the repair of the kernel; folders and ended programs, second part; the window with the network's traffic behind walls. Paused: RISC-V
+**Jobs running:** the Command Prompt, steps 1 and 2; the repair of the kernel; folders and ended programs, second part; the window with the network's traffic behind walls. Paused: RISC-V
 
 **Waiting for Steve, no hurry**
 - The HP by hand: mouse, keyboard, sound, a game. It is in CalicOS now
@@ -24,6 +24,12 @@
 - A real game controller, and Steve's own Atari disk images
 
 ## Log
+
+**2 Jan, 01:34. The Command Prompt is a requirement for 0.1.5, and its first two steps have begun.** Steve: "schedule the command prompt work as you see fit make that a req for 0.1.5". This replaces "not now" in note 62. The order, by the steps in docs/COMMAND-PROMPT.md:
+- *Now, beside build 13:* steps 1 and 2, the language and the window with the commands that only read. They are new files, so nobody is in the way
+- *Then:* step 3, what changes files, and step 4, edit, find and running programs. They build on the repairs of copying and moving in build 13
+- *After build 13 is on both computers:* step 5, the start menu and both kinds of safe mode, and step 6, the new name of today's Terminal. Step 5 touches the loader, so our own starter on the HP comes before it
+- *Last:* step 7, the attack and both computers
 
 **2 Jan, 01:29. The cause of the stop in the kernel is found, and build 13 grows.**
 - *The stop (known problem 120):* an ended task's memory on the other processors was only given back when a new job came there. On a computer with 1 GB about 2,900 of them piled up, until there was no memory left. All builds so far have it. The repair has passed all groups of the kernel test; some wider tests still run

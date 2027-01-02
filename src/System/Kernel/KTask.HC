@@ -239,6 +239,44 @@ I64 TaskInit(CTask *task,I64 stk_size)
   return task;
 }
 
+U0 TaskDel(CTask *task)
+{//We delay freeing in case lingering ptr to reincarnated.
+  if (task->r3_proc)
+    R3ProcFree(task->r3_proc);
+  HeapCtrlDel(task->code_heap);
+  if (task->data_heap!=task->code_heap)
+    HeapCtrlDel(task->data_heap);
+  Free(task);
+}
+
+U0 TaskKillDying(Bool soon=FALSE)
+{//Delay freeing to prevent asking for trouble with quick reincarnations.
+//What if the user is doing this: $LK,"DoTreeCheckers",A="FF:::/System/Tests/OSTestSuite.HC,DoTreeCheckers"$.
+//One at a time, and it is freed without the lock. With it, a timer tick could end another task in here
+//(Ctrl-Alt-X), and TaskEnd waited for the lock with interrupts off: for ever.
+//soon: memory is short. Those of this processor that ended a tenth of that time ago are given back at once.
+  CTaskDying *task;
+  I64 early=0;
+  if (soon) early=DYING_JIFFIES-DYING_JIFFIES/10;
+  if (soon || Gs->kill_jiffy<cnts.jiffies) {//Avoid doing as many lock operations.
+    do {
+      PUSHFD
+      CLI
+      while (LBts(&Gs->cpu_flags,CPUf_DYING_TASK_QUE))
+	PAUSE
+      task=Gs->next_dying;
+      if (task!=&Gs->next_dying && task->wake_jiffy-early<cnts.jiffies)
+	QueRem(task);
+      else
+	task=NULL;
+      LBtr(&Gs->cpu_flags,CPUf_DYING_TASK_QUE);
+      POPFD
+      if (task) TaskDel(task);
+    } while (task);
+    if (!soon) Gs->kill_jiffy=cnts.jiffies+DYING_JIFFIES;
+  }
+}
+
 CTask *Spawn(U0 (*fp_start_addr)(U8 *data),U8 *data=NULL,U8 *task_name=NULL,
 	I64 target_cpu=-1,	//-1 for current CPU. See $LK,"multi-core",A="FI:::/Programs/Examples/MultiCore/LoadTest.HC"$.
 	CTask *parent=NULL,	//NULL means adam
@@ -248,13 +286,15 @@ CTask *Spawn(U0 (*fp_start_addr)(U8 *data),U8 *data=NULL,U8 *task_name=NULL,
 //Alloc $LK,"CTask",A="MN:CTask"$ structure from code heap so addr will be short.
   //Could be alloced off of data heap.
   CTask *task;
+  Bool noreg again=FALSE;
   if (target_cpu>=0)
     return SpawnQue(fp_start_addr,data,task_name,target_cpu,
 	  parent,stk_size,flags);
-  task=CAlloc(sizeof(CTask),adam_task->code_heap);
-  task->task_signature=TASK_SIGNATURE_VAL;
   if (!task_name) task_name="Unnamed Task";
   if (!parent) parent=Gs->seth_task;
+sp_again:
+  task=CAlloc(sizeof(CTask),adam_task->code_heap);
+  task->task_signature=TASK_SIGNATURE_VAL;
   task->parent_task=parent;
   task->gs=parent->gs;
   try {
@@ -274,6 +314,14 @@ CTask *Spawn(U0 (*fp_start_addr)(U8 *data),U8 *data=NULL,U8 *task_name=NULL,
       Free(task);
       task=NULL;	//Once: an exception in here runs it again
     }
+    if (!again && Fs->except_ch=='OutMem') {
+      again=TRUE;
+      Fs->catch_except=TRUE;
+    }
+  }
+  if (!task) {//Ended tasks may still have their memory: take that, and try once more
+    TaskKillDying(TRUE);
+    goto sp_again;
   }
   task->rip=fp_start_addr;
   task->rsp(U8 *)-=8;
@@ -445,16 +493,6 @@ CTask *User(U8 *fmt=NULL,...)
   return task;
 }
 
-U0 TaskDel(CTask *task)
-{//We delay freeing in case lingering ptr to reincarnated.
-  if (task->r3_proc)
-    R3ProcFree(task->r3_proc);
-  HeapCtrlDel(task->code_heap);
-  if (task->data_heap!=task->code_heap)
-    HeapCtrlDel(task->data_heap);
-  Free(task);
-}
-
 //Whole-file writes (FileWrite, BlkDev/DskFile.HC) and the end of tasks. See docs/SHUTDOWN.md.
 //Writing a file takes several steps, each with the disk locked but not all together. A task that
 //is ended between two of them leaves a file that is cut, or space that nobody owns. So:
@@ -580,29 +618,4 @@ I64 TaskEnd()
   LBtr(&Gs->cpu_flags,CPUf_DYING_TASK_QUE);
 
   return tmpt;
-}
-
-U0 TaskKillDying()
-{//Delay freeing to prevent asking for trouble with quick reincarnations.
-//What if the user is doing this: $LK,"DoTreeCheckers",A="FF:::/System/Tests/OSTestSuite.HC,DoTreeCheckers"$.
-//One at a time, and it is freed without the lock. With it, a timer tick could end another task in here
-//(Ctrl-Alt-X), and TaskEnd waited for the lock with interrupts off: for ever.
-  CTaskDying *task;
-  if (Gs->kill_jiffy<cnts.jiffies) {//Avoid doing as many lock operations.
-    do {
-      PUSHFD
-      CLI
-      while (LBts(&Gs->cpu_flags,CPUf_DYING_TASK_QUE))
-	PAUSE
-      task=Gs->next_dying;
-      if (task!=&Gs->next_dying && task->wake_jiffy<cnts.jiffies)
-	QueRem(task);
-      else
-	task=NULL;
-      LBtr(&Gs->cpu_flags,CPUf_DYING_TASK_QUE);
-      POPFD
-      if (task) TaskDel(task);
-    } while (task);
-    Gs->kill_jiffy=cnts.jiffies+DYING_JIFFIES;
-  }
 }

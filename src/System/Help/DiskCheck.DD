@@ -28,3 +28,5 @@ It does not test the surface of the disk for unreadable sectors, compare the bac
 
 $FG,2$If problems are found$FG$
 Copy the files you care about to another drive first. Then format the volume and copy them back, or repair it with a tool on another computer.
+
+$FG,4$DskChk('C',TRUE);$FG$ repairs two things, and asks before it begins. Lost clusters are free again. Where two files or folders share all their clusters, each file gets contents of its own, and a folder keeps the name in the place where it belongs. Up to build 12, a program that was ended while it renamed or moved something could leave such pairs. All of them are named, and those that can't be separated are named again at the end. If a file's own name can't be given back, the message says under which name it is: its name then begins with TwoNames-. Don't delete one of the two names before the repair: the contents of the other would be lost.

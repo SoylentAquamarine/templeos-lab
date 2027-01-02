@@ -114,7 +114,7 @@ U0 throw(I64 ch=0,Bool no_log=FALSE)
   I64 i;
   //In memory: the option above doesn't keep the compiler from using registers, and a catch comes
   //back with others in them
-  I64 noreg old_ch=Fs->except_ch,noreg old_catch=Fs->catch_except;
+  I64 noreg old_ch=Fs->except_ch,noreg old_catch=Fs->catch_except,noreg my_ch=ch;
   U8 *old_callers[TASK_EXCEPT_CALLERS];
   MemCpy(old_callers,Fs->except_callers,sizeof(U8 *)*TASK_EXCEPT_CALLERS);
   Fs->except_ch=ch;
@@ -155,7 +155,7 @@ U0 throw(I64 ch=0,Bool no_log=FALSE)
     Free(tmpt);
 th_next:
   }
-  if (ch=='OutMem' && Bt(&sys_run_level,RLf_ADAM_SERVER) && Fs!=adam_task &&
+  if (my_ch=='OutMem' && Bt(&sys_run_level,RLf_ADAM_SERVER) && Fs!=adam_task &&
 	Fs!=sys_winmgr_task && Fs!=Gs->seth_task && Fs!=Gs->idle_task &&
 	GetRFlags&RFLAGG_NORMAL) {
     //A program or background task found no memory. It ends, the machine goes on: this used to stop

@@ -143,10 +143,11 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **20. At most four SATA disks and CD drives together.** Low.
 - Also: a disc image that can't be opened keeps its place in the list of 26 drives until the next start
 
-**120. The system can stop for lack of memory when many short tasks end on the other processors.** High, rare. All builds so far.
-- *Seen:* 2 January, in QEMU with 1 GB, after 7,702 of 8,000 texts sent to one window as fast as possible. Each text starts a short task. With more texts it stops every time: 6 of 6 runs, at 7,500 to 8,402
-- *Cause:* the memory of an ended task on a processor other than the first was only given back when a new job came there. About 2,900 ended tasks, 256 KB each, piled up, and then there was no memory for the next one
-- *Repair:* written, in its last tests. It comes with build 13
+**123. A program that is ended while it has a file open for writing can leave it behind unfinished.** Medium, rare. All builds.
+- *Seen:* 2 January, in QEMU, by ending a program after each single transfer
+- *What is left:* a new file is missing, and its room stays marked until the disk is checked. A file that was given its size at the start looks whole, with zeros at its end
+- *Not concerned, since build 13:* saving a document, copying, renaming, moving and deleting. They are done to the end or taken back
+- *Cause:* the system keeps no list of open files, so nobody closes them. See [SHUTDOWN.md](SHUTDOWN.md)
 
 **119. A background task without a `try` that reads a damaged packed file stops the computer.** Medium, rare. Since build 12.
 - *Seen:* 1 January, with a task written for this test. Build 11 went on, but with only part of the text
@@ -329,4 +330,7 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 115 | Eight more in the same places: a key or Ctrl-Alt-C slept through, a pop-up that stopped the system when its parent had a job waiting, a program that waited for ever for one that had ended, a child left without its parent, text and keys lost at an input filter that was ending, and a crash record not found when the firmware's list of memory had changed a little | 1 Jan, Codex, reading; shown by tests on build 11 | 18bc7b69, for build 12 | `kern_vm.py`, parts `longwait`, `longbreak`, `popjob`, `servant`, `orphans`, `lasttext`, `newfilter`, `crashplace` |
 | 116 | A good IDE or USB disk was given up after one odd value of the clock. A stick that never confirms that it has stored something could not be written at all | 1 Jan, a review of the disk waits | cb5c1306, for build 12. No real stick tried yet | `storage_vm.py`, parts `flush`, `flush2`, `ide`, `usb`; `disk_error_vm.py`; `shutdown_vm.py` |
 | 117 | Unsaved text in a development tab could be lost at "Shut down anyway" when the disk was very slow: all tabs together had 1.5 seconds to put it aside | 1 Jan, a test on a busy computer | 4d4f2716, for build 12. Still lost if a tab needs more than 15 seconds; the log says so then | `shutdown_vm.py`, part `slowtabs` |
+| 120 | The system could stop for lack of memory when many short tasks ended on the other processors, as with thousands of texts sent to one window. Their memory was only given back when a new job came there, and then the whole system stopped, where only one task should have ended. All builds before 13 | 2 Jan, `kern_vm.py`, part `texts`; then 6 of 6 longer runs | 9f66b7fc and 8de9a599, for build 13. Two runs with about 290,000 texts each passed | `kern_vm.py`, parts `dyingap`, `nospawn`, `notext`, `shortmem` |
 | 121 | A program that was ended while it made, deleted, renamed or moved a file or folder could leave space that nobody can use, or two names for the same file on FAT. Shutting down with "Shut down anyway" did it too, all only on a slow disk or by bad luck | 2 Jan, a test that ends the program after each single transfer | 5f524807, for build 13. Still cut: a single operation that needs more than 5 seconds. Tried with SATA in QEMU |
+| 122 | Who sent a text, a message or a job to a task that ended at that moment could wait for ever, for a lock in memory that was already given away | 2 Jan, by reading; never seen to happen | 3cd8ca0d, for build 13 | `kern_vm.py`, part `gone` |
+| 124 | The check of a disk found two names for the same clusters on FAT, but could not repair them. Deleting one of the two then destroyed what was behind the other | 2 Jan, a test that makes such names on purpose | 622f9f4c, for build 13. Not tried on a large drive or with little memory | `dir_cut_vm.py`, parts `two-fix`, `two-part` |

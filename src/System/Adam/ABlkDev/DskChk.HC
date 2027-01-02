@@ -274,10 +274,198 @@ public I64 DirUpFix(U8 drv_let=0,Bool fix=FALSE)
   return errs;
 }
 
+class CTwoName
+{//One of several names for the same clusters
+  CTwoName *next;
+  I64 clus;
+  Bool dir,done,fail;
+  U8 *name;
+};
+
+class CTwoNames
+{
+  I64 pass,limit;
+  U8 *seen,*twice;	//A bit for each cluster that a file or folder begins with
+  CTwoName *first,*last;
+};
+
+U0 TwoNamesWalk(CTwoNames *t)
+{//The current folder and those in it, one folder's list at a time. Pass 0 finds clusters with more than one name,
+//pass 1 the names. Each folder is read once, whatever leads to it: so a folder inside itself ends too.
+  CDirEntry *all=FilesFind("*"),*e;
+  CTwoName *n;
+  Bool old;
+  for (e=all;e;e=e->next)
+    if (StrCmp(e->name,".") && StrCmp(e->name,"..") && 2<=e->clus<t->limit) {
+      old=LBts(t->seen,e->clus);
+      if (!t->pass) {
+	if (old) LBts(t->twice,e->clus);
+      } else if (Bt(t->twice,e->clus)) {
+	n=CAlloc(sizeof(CTwoName));
+	n->clus=e->clus;
+	n->dir=ToBool(e->attr&RS_ATTR_DIR);
+	n->name=StrNew(e->full_name);
+	if (t->last) t->last->next=n;
+	else t->first=n;
+	t->last=n;
+      }
+      if (!old && e->attr&RS_ATTR_DIR)
+	if (Cd(e->name)) {
+	  TwoNamesWalk(t);
+	  Cd("..");
+	}
+    }
+  DirTreeDel(all);
+}
+
+U0 TwoNamesFree(CTwoNames *t)
+{
+  CTwoName *n;
+  while (n=t->first) {
+    t->first=n->next;
+    Free(n->name);
+    Free(n);
+  }
+  Free(t->seen);
+  Free(t->twice);
+  MemSet(t,0,sizeof(CTwoNames));
+}
+
+U0 TwoNamesRead(CTwoNames *t,CDrv *dv)
+{
+  U8 *old_dir=StrNew(Fs->cur_dir);
+  CDrv *old_dv=Fs->cur_dv;
+  MemSet(t,0,sizeof(CTwoNames));
+  try {
+    t->limit=dv->fat_limit;
+    t->seen=MAlloc((t->limit+7)>>3);
+    t->twice=CAlloc((t->limit+7)>>3);
+    Drv(Drv2Let(dv));
+    for (t->pass=0;t->pass<2;t->pass++) {
+      MemSet(t->seen,0,(t->limit+7)>>3);
+      if (2<=dv->root_clus<t->limit) LBts(t->seen,dv->root_clus);
+      Cd("/");
+      TwoNamesWalk(t);
+    }
+  } catch {
+    TwoNamesFree(t);
+    Drv(Drv2Let(old_dv));
+    Cd(old_dir);
+    Free(old_dir);
+  }
+  Drv(Drv2Let(old_dv));
+  Cd(old_dir);
+  Free(old_dir);
+}
+
+I64 DirUpClus(CDrv *dv,I64 clus)
+{//Where a folder's '..' leads to
+  CFAT32DirEntry sector[FAT32_ENTRIES_PER_BLK];
+  I64 res;
+  BlkRead(dv,sector,Clus2Blk(dv,clus),1);
+  res=sector[1].clus_lo|sector[1].clus_hi<<16;
+  if (!res) res=dv->root_clus;
+  return res;
+}
+
+I64 DirOfClus(CDrv *dv,U8 *name)
+{//The first cluster of the folder that a file or folder is in
+  U8 *dir=StrNew(name+2);
+  I64 res;
+  StrLastRem(dir,"/");
+  res=Name2DirClus(dv,dir);
+  Free(dir);
+  return res;
+}
+
+Bool TwoNamesPart(CDrv *dv,CTwoName *a,CTwoName *b)
+{//A folder keeps one name: the one in the folder that its '..' leads to. A file's second name gets a copy of its own,
+//as it may be another file by now that got the same room.
+  U8 *tmp,*leaf;
+  Bool (*unname)(U8 *name);
+  Bool (*move)(U8 *src,U8 *dst);
+  CTwoName *drop=NULL;
+  I64 up;
+  Bool res=FALSE,named=FALSE;
+  unname=FMKernelFun("FileUnname");
+  move=FMKernelFun("FileMove");
+  if (!unname || !move) return FALSE;
+  if (a->dir) {
+    up=DirUpClus(dv,b->clus);
+    if (DirOfClus(dv,a->name)==up) drop=b;
+    else if (DirOfClus(dv,b->name)==up) drop=a;
+    if (drop) {
+      if (res=(*unname)(drop->name)) "%Q: this second name of the folder is taken away\n",drop->name;
+    }
+    return res;
+  }
+  leaf=StrLastOcc(b->name,"/")+1;
+  tmp=StrNew(b->name);
+  StrLastRem(tmp,"/");
+  leaf=MStrPrint("%s/TwoNames-%s",tmp,leaf);
+  Free(tmp);
+  tmp=leaf;
+  if (!FileFind(tmp)) {
+    try {
+      if (CopySingle(b->name,tmp))
+	if (res=(*unname)(b->name)) named=(*move)(tmp,b->name);
+    } catch
+      if (Fs->except_ch!='Break') Fs->catch_except=TRUE;	//No room, or it can't be read
+  }
+  if (named) "%Q: has its own copy now\n",b->name;
+  else if (res) PrintErr("\"%Q\" is whole and has its own copy now, but under another name: \"%Q\"\n",b->name,tmp);
+  Free(tmp);
+  return res;
+}
+
+public I64 DskTwoNames(U8 drv_let=0,Bool fix=FALSE,Bool confirm=TRUE)
+{//Two names for one file or folder on a FAT drive. Up to build 12 a program that was ended while it renamed or
+//moved something could leave them. If one is deleted, the other one's contents are lost. Names them all. Returns
+//how many names too many are left.
+  CDrv *dv=Let2Drv(drv_let);
+  CTwoNames t;
+  CTwoName *a,*b;
+  Bool again=TRUE,said=FALSE;
+  I64 left=0;
+  if (dv->fs_type!=FSt_FAT32) return 0;
+  while (again) {
+    again=FALSE;
+    left=0;
+    TwoNamesRead(&t,dv);
+    if (!said)
+      for (a=t.first;a;a=a->next)
+	for (b=t.first;b!=a;b=b->next)
+	  if (b->clus==a->clus && b->dir==a->dir) {
+	    PrintErr("Two names for the same clusters: \"%Q\" and \"%Q\"\n",b->name,a->name);
+	    break;
+	  }
+    said=TRUE;
+    for (a=t.first;a && !again;a=a->next)
+      if (!a->done)
+	for (b=a->next;b && !again;b=b->next)
+	  if (b->clus==a->clus && b->dir==a->dir) {
+	    b->done=b->fail=TRUE;
+	    left++;
+	    if (ChkDskConfirm(&fix,&confirm)) {
+	      if (TwoNamesPart(dv,a,b)) {
+		b->fail=FALSE;
+		left--;
+		if (a->dir) again=TRUE;	//Other names found here may have led through the one that is gone
+	      }
+	    }
+	  }
+    if (fix && !again)
+      for (b=t.first;b;b=b->next)
+	if (b->fail) PrintErr("This name can't be separated from the other one: \"%Q\"\n",b->name);
+    TwoNamesFree(&t);
+  }
+  return left;
+}
+
 public I64 DskChk(U8 drv_let=0,Bool fix=FALSE,Bool confirm=TRUE)
 {//Check disk for allocation errors and, optionally, fix.
 //You probably want to reformat and reinstall.
-  I64 errs=0,n;
+  I64 errs=0,n,two=DskTwoNames(drv_let,fix,confirm);
   CDrv *dv=Let2Drv(drv_let);
   switch (dv->fs_type) {
     case FSt_REDSEA:
@@ -300,7 +488,7 @@ public I64 DskChk(U8 drv_let=0,Bool fix=FALSE,Bool confirm=TRUE)
     if (ChkDskConfirm(&fix,&confirm))
       n=DirUpFix(drv_let,TRUE);
   }
-  return errs+n;
+  return errs+n+two;
 }
 
 U0 RedSeaDrvView(U8 drv_let=0)

@@ -47,7 +47,7 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
          "disk_error_vm": (["ahci", "nvme", "ide", "usb"], set(), 1),
          "video_vm": (["start", "trial", "page"], set(), 1),
          "ring3_examples_vm": (["1/3", "2/3", "3/3"], set(), 1),
-         "dir_cut_vm": (["fat", "red", "causes-fat", "causes-red"], set(), 1),
+         "dir_cut_vm": (["fat", "red", "causes-fat", "causes-red", ["usb", "nvme", "ide", "two-fix", "two-part"]], set(), 1),
          "damaged_vm": ([["start-compiler", "start-opcodes", "start-startos", "start-header", "start-adam"],
                          ["start-wallpaper", "start-map", "start-words", "start-registry4", "start-once"],
                          ["start-help", "start-registry", "slot-map", "slot-words"], ["slot-help", "slot-registry"],
@@ -56,8 +56,8 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
          "kern_vm": ([["breakread", "killread", "filter", "gap"], ["messages", "popmsgs"],
                       ["dying", "master", "count", "write", "menu", "menuwait"],
                       ["wakes", "family", "texts", "orphans"],
-                      ["longwait", "longbreak", "order"], ["dead", "seth", "popjob", "servant"],
-                      ["spawn", "spawncpu", "negative", "stkgrow", "heapend", "crashplace", "lasttext", "newfilter"]], set(), 1)}
+                      ["longwait", "longbreak", "order"], ["dead", "seth", "popjob", "servant", "gone", "dyingap"],
+                      ["spawn", "spawncpu", "nospawn", "notext", "shortmem", "negative", "stkgrow", "heapend", "crashplace", "lasttext", "newfilter"]], set(), 1)}
 
 
 def parts_of(source, name):

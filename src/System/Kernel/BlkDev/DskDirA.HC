@@ -31,6 +31,19 @@ U0 DskOpOut()
   BreakLate;	//Throws, if a Ctrl-Alt-C came. Nothing after this
 }
 
+Bool DskOpStop()
+{//For a long operation that can undo what it did, between its steps: should it do that now? The task is to be
+//ended, Ctrl-Alt-C was pressed, or the shutdown lets nobody write. Inside another operation: never.
+  CTask *task=Fs;
+  if (task->fs_wr!=1) return FALSE;
+  if (Bt(&task->task_flags,TASKf_KILL_TASK)) return TRUE;
+  if (!Bt(&task->task_flags,TASKf_BREAK_LOCKED)) {
+    if (Bt(&task->task_flags,TASKf_PENDING_BREAK)) return TRUE;
+  }
+  if (!fs_shut) return FALSE;
+  return (*fs_shut)();
+}
+
 Bool DirNew1(CDrv *dv,U8 *cur_dir,CDirEntry *tmpde,Bool free_old_chain)
 {//Makes a directory entry in the directory from a $LK,"CDirEntry",A="MN:CDirEntry"$ node.
   switch (dv->fs_type) {

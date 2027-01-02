@@ -14,6 +14,8 @@ Steve's rule, 31 December 2026. The version is **0.1.4** now, and the machines r
 
 *Suggested, so that the updater can still tell them apart:* what goes to the computers for testing is a build, not a version: "0.1.4, build 5". When it has passed everything on the list above, it becomes 0.1.5. The screen, the updater and this page say the same.
 
+**0.1.5 also needs the Command Prompt** (Steve, 2 January 2027): all steps of [COMMAND-PROMPT.md](COMMAND-PROMPT.md), tested on the HP and the MacBook too.
+
 **Claude Code does the testing, on the hardware too, over the network. Steve isn't part of it** (15:02).
 
 ## An image to download for each version
