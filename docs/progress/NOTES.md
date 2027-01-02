@@ -16,6 +16,15 @@ Everyone can read this file. No passwords, keys, or private things.
 
 ## Open
 
+**71. Explain the faults in lwIP, before anything is reported (Q25).** *Steve, 2 Jan 13:24:* "Leave a note asking for explanation, and we're going to pick up the reporting. We need the details, though." The planning chat looked in this repository and found only the question itself.
+- **Tell him in your own chat, not in here.** This repository is public, so no details in notes, logs, commits, comments in the source or pushed branches until lwIP has dealt with them
+- **First a few plain sentences for him:** what goes wrong, how bad it is, whether somebody could use it from outside, and whether CalicOS is affected
+- **Then for each fault:** the exact lwIP version, the file and function, what sets it off, the smallest way to show it, and a repair if you have one. Say what was measured and what was only read in the source. Check whether lwIP's newest version still has it, and whether it is known already
+- **Put the full text in a file on the ThinkStation, outside the repository,** and tell Steve where it is, so that he can pass it on
+- **Don't send anything.** Steve and the planning chat take up the reporting when they have the details
+
+**72. A new code chat with each version.** *Steve, 2 Jan 13:23:* "As we hit a new version, I should close out the code chat and start a new one." So when a version is finished (0.1.5, 0.1.6 and so on), commit everything, bring "Now" in [MAIN.md](MAIN.md) up to date so that a new session can go on from it, and tell him that it is a good moment to change. He closes the chat and starts the new one himself.
+
 **47. Only the core system for now.** *Steve, 31 Dec 15:04:* "Put them on pause. I only want core OS working. For now, everything else can wait." This goes before the other notes here.
 - **Windows aren't core** (15:11): "I don't think that the window work is really core OS. That's GUI. So let's move the window work out of the core OS, please." The order is now: **core, then GUI, then everything else**
 - **Logging comes straight after the memory work** (15:11): "The logging should probably happen after the memory." Before the rest of ring 3, the root of C and video. The design first (note 37)
