@@ -89,7 +89,6 @@ U0 DtOld()
     Free(st);
   }
   FileWrite("C:/SystemB/Adam/AutoComplete/ACDefs.DATA.Z",big,100);
-  RandSeed(1);
   for (dir=big;dir<big+0x20000;dir++) *dir=RandU16;	//So that it stays big packed
   FileWrite("C:/SystemB/Adam/AutoComplete/ACWords.DATA.Z",big,0x20000);
   ACInit;
