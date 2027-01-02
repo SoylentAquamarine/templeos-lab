@@ -342,7 +342,7 @@ def main():
         say(f.num != menu.num, "Shift-Esc closes the usual one", f)
         vm.press("meta_l", "up", "up", "up", "up", "up", "right", "up", "ret")
         f = vm.until(lambda f: f.asks)
-        say(f.asks, "Start > System > Calico C Shell, full rights, asks", f)
+        say(f.asks, "Start > System > C Shell with full rights asks", f)
         vm.wait(1.5)
         vm.press("ret")
         f = vm.until(lambda f: not f.asks)

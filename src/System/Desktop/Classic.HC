@@ -660,7 +660,7 @@ U8 *smDevCmd[SM_DEV_N]={"!dev","!user","Cd(\"::/System/Kernel\");FileMgr;","Cd(\
   "Cd(\"::/Programs/Examples/MultiCore\");FileMgr;","Type(\"::/StartOS.HC\");DocTop;View;","!pm"};
 #define SM_SYS_N	10
 U8 *smSys[SM_SYS_N]={"Task manager","Messages","Processors and drives","Memory","USB devices","Start-up log",
-  "Network status","Packet viewer","Install CalicOS","Calico C Shell, full rights"};
+  "Network status","Packet viewer","Install CalicOS","C Shell with full rights"};
 U8 *smSysCmd[SM_SYS_N]={"TaskMgr;","!console","RpComputer;",
   "RpMemory;","RpUsb;","Type(\"::/Logs/BootLog.TXT\");ViewOnly;",
   "NetRep;ConnRep;ViewOnly;","PacketView;","#include \"::/System/Install/Install\";View;","!full"};

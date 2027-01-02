@@ -284,7 +284,7 @@ public U0 TermFullNew()
 
 public U0 TermFull()
 {//A new terminal whose lines run in ring 0, for what the usual one can't do. It asks first.
-//Also Start > System > Calico C Shell, full rights, and <CTRL-ALT-SHIFT-T>.
+//Also Start > System > C Shell with full rights, and <CTRL-ALT-SHIFT-T>.
   U8 *look=WinNewLook;
   User("WinBorder(ON);WinSize(15,71,4,47);%sWinTitle(\"" TERM_FULL "\");DocClear;TermFullNew;\n",look);
   Free(look);

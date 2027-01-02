@@ -34,6 +34,6 @@ Write the commands for folders, windows and reports with plain text in quotes, a
 
 $FG,5$With full rights$FG$
 
-Start > System > Calico C Shell, full rights, $FG,2$<CTRL-ALT-SHIFT-t>$FG$, or type $FG,2$TermFull;$FG$. It is yellow. What you type there is a part of the system and can change or delete everything, so it asks first. You need it for drives and partitions, hardware, the system's own files, $FG,2$Sql$FG$, and replacing text in many files.
+Start > System > C Shell with full rights, $FG,2$<CTRL-ALT-SHIFT-t>$FG$, or type $FG,2$TermFull;$FG$. It is yellow. What you type there is a part of the system and can change or delete everything, so it asks first. You need it for drives and partitions, hardware, the system's own files, $FG,2$Sql$FG$, and replacing text in many files.
 
 In safe mode the shell always has full rights, and says so.
