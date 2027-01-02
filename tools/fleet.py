@@ -96,7 +96,7 @@ def memory(test, args=()):
         if "places_4g" in args:
             return 4700
     if Path(test).name == "mem_vm.py":          # it fills the memory that it gives the machine
-        return 4700 if args and "holes-16" not in args else 8800
+        return 4700 if args and "holes-16" not in args else 16500
     if Path(test).name == "hw_test_vm.py":
         return 2500
     return 1200
