@@ -89,8 +89,16 @@ SONGS = {
     "songlong": song("." * 400 + "ABC"), "songmeter": song("M0/0qA"), "songodd": song("q!#AbZ#"),
     "songtwo": song("4qCDEFG", "5qGFEDC"),
 }
-DOCS = {**SIZES, **SLOW, **SONGS}
-SHOWN = ("good", "flood", "textempty", "splinezero")  # real pictures: these may be drawn
+# As much as the limits allow, twice in a document: the slowest that can still be drawn
+BUDGET = {
+    "maxflood": doc(e(21, i(5, 5)) * 29 + END, times=2),
+    "maxcurve": doc(e(3, i(63)) + e(20, i(14)) + i(*[x * 97 % 300 for x in range(42)]) * 1 + END, times=40),
+    "maxpolygon": doc(e(3, i(63)) + (e(16, i(60, 20, 150, 150) + f(1) + i(40))) * 7 + END, times=2),
+    "maxcircle": doc(e(3, i(8)) + e(14, i(60, 20, 300)) * 190 + END, times=2),
+    "maxpoints": doc((e(3, i(63)) + e(8, i(40, 40))) * 7200 + END, times=2),
+}
+DOCS = {**SIZES, **SLOW, **BUDGET, **SONGS}
+SHOWN = ("good", "flood", "textempty", "splinezero", "many", *BUDGET)  # real pictures: these may be drawn
 HELP = r'''
 public Bool PsKept(U8 *name)
 {//Read, saved, and the saved one saved again: is the picture's data there, and the command?
@@ -112,7 +120,7 @@ public Bool PsKept(U8 *name)
   Free(b);
   return res;
 }
-public I64 ps_n=0,ps_bad=0,ps_cost=0,ps_songs=0;
+public I64 ps_n=0,ps_bad=0,ps_cost=0,ps_songs=0,ps_doc=0;
 public U8 *ps_list=NULL;
 public F64 ps_ms=0;
 public U0 PsSay(U8 *st)
@@ -128,12 +136,13 @@ public U0 PsTree(CDirEntry *de)
   CDoc *d;
   CDocEntry *e;
   CDC *dc=DCNew(640,480);
-  I64 k;
+  I64 k,sum;
   F64 t;
   for (;de;de=de->next)
     if (de->attr&RS_ATTR_DIR) PsTree(de->sub);
     else if (FilesFindMatch(de->full_name,"*.DD*;*.HC*;*.HH*")) {
       d=DocRead(de->full_name);
+      sum=0;
       for (e=d->head.next;e!=d;e=e->next) {
 	if (e->type_u8==DOCT_SONG) ps_songs++;
 	if (e->type_u8==DOCT_SPRITE) {
@@ -144,6 +153,7 @@ public U0 PsTree(CDirEntry *de)
 	    ps_bad++;
 	    PsSay(de->full_name);
 	  } else {
+	    sum+=k;
 	    t=tS;
 	    Sprite3(dc,300,200,0,e->bin_data->data);
 	    DCRst(dc);
@@ -153,6 +163,7 @@ public U0 PsTree(CDirEntry *de)
 	}
       }
       DocDel(d);
+      if (sum>ps_doc) ps_doc=sum;
       Yield;
     }
   DCDel(dc);
@@ -178,7 +189,7 @@ public U0 SfRun(I64 type,I64 cnt,I64 kinds)
 {//Pictures of one element of this type
   CDC *dc=DCNew(640,480);
   U8 *old=dc->body,*buf=MAlloc(SFG*2+640*480),*s=MAlloc(0x3000),*p;
-  I64 i,j,c,bad,size;
+  I64 i,j,c,bad,size,small;
   F64 t;
   MemSet(buf,0x5A,SFG*2+640*480);
   dc->body=buf+SFG;
@@ -188,7 +199,10 @@ public U0 SfRun(I64 type,I64 cnt,I64 kinds)
     *p++=SPT_COLOR; *p++=RandU16&15;
     if (RandU16&1) {*p++=SPT_THICK; *p(I32 *)=RandU16%70; p+=4;}
     *p++=type;
-    for (j=0;j<100;j++) p(I32 *)[j]=SfNum(RandU16%kinds);
+    small=RandU16&1;	//Else pictures with many numbers are hardly ever let through
+    for (j=0;j<100;j++)
+      if (small) p(I32 *)[j]=SfNum(0);
+      else p(I32 *)[j]=SfNum(RandU16%kinds);
     if (type==SPT_POLYLINE || SPT_BSPLINE2<=type<=SPT_BSPLINE3_CLOSED) p(I32 *)[0]=RandU16%15;
     if (type==SPT_POLYPT) p(I32 *)[0]=RandU16%600;
     if (type==SPT_ELLIPSE || type==SPT_POLYGON || type==SPT_ROTATED_RECT) (p+16)(F64 *)[0]=Rand*7;
@@ -288,7 +302,7 @@ class Test:
             pass
         n = self.rate()
         shot = g.shot("x-" + name)
-        ok = n is not None and n > 8
+        ok = n is not None and n > (2 if name in BUDGET else 8)
         self.say(ok, f"{name}: it opens, the screen goes on ({n} times a second)")
         if ok and name not in SHOWN and not name.startswith("song"):
             dots = marks(shot)
@@ -309,6 +323,16 @@ class Test:
 
     def slow(self):
         for name in SLOW:
+            self.opens(name)
+        for name in BUDGET:
+            try:
+                t = self.guest().ask(f'F64 t0;I64 c=0;CDocEntry *e;xw=User("WinBorder(ON);Ed(\\"C:/Home/X{name}.DD\\");\\n");Sleep(2500);'
+                                     'e=DocPut(xw)->head.next;while (e->type_u8!=DOCT_SPRITE) e=e->next;c=e->bin_data->pic;'
+                                     't0=tS;DocUpdateTaskDocs(xw);rb=MStrPrint("cost %d, %0.1f ms",c,(tS-t0)*1000);Kill(xw);Sleep(500);', 30)
+            except (OSError, RuntimeError):
+                t = "cost not told"
+                self.stop()
+            print(f"     {name}: one picture's {t} for the document", flush=True)
             self.opens(name)
 
     def songs(self):
@@ -396,8 +420,8 @@ class Test:
         try:
             for top in ("System", "Programs", "Games"):
                 g.ask(f'if (!ps_list) ps_list=StrNew("");CDirEntry *de=FilesFind("C:/{top}/*",FUF_RECURSE);PsTree(de);DirTreeDel(de);', 150)
-            got = [g.num(x) for x in ("ps_n", "ps_bad", "ps_cost", "ps_songs", "ps_ms")]
-            self.say(got[0] > 150 and got[1] == 0, f"{got[0]} pictures, {got[1]} refused; the biggest costs {got[2]} and takes {got[4]} ms; {got[3]} songs")
+            got = [g.num(x) for x in ("ps_n", "ps_bad", "ps_cost", "ps_songs", "ToI64(ps_ms*1000)", "ps_doc", "PIC_DOC_MAX")]
+            self.say(got[0] > 150 and got[1] == 0 and got[5] < got[6], f"{got[0]} pictures, {got[1]} refused; the biggest costs {got[2]} and takes {got[4]} us, the fullest document {got[5]} of {got[6]}; {got[3]} songs")
             if got[1]:
                 print(g.ask("rb=StrNew(ps_list);"), flush=True)
         except (OSError, RuntimeError, ValueError) as err:
@@ -418,7 +442,7 @@ class Test:
                     self.say(False, f"kind {kind}, numbers {kinds}: {type(err).__name__}")
                     self.stop()
                     continue
-                self.say(n == count and not bad and not reads and ms < 500 and (drawn or kinds == 7),
+                self.say(n == count and not bad and not reads and ms < 500 and drawn > count // 8,
                          f"kind {kind}, numbers {kinds}: {drawn} of {n} drawn, {bad} wrote outside, {reads} times read outside, "
                          f"at most {ms} ms (cost {at} of {cost})")
 
