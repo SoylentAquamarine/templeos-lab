@@ -548,6 +548,7 @@ def job(spec):
     env = dict(os.environ, VM_WHO=spec["who"], VM_PRIO=spec["prio"], PYTHONUNBUFFERED="1")
     env.pop("VMSLOT_HELD", None)
     env.pop("FLEET_WORK", None)
+    env["FLEET_RUN"] = spec["token"]              # everything the run starts carries it
     if work:
         env["FLEET_WORK"] = json.dumps(work)
     env["VM_SHOW"] = shlex.join(spec["argv"])
@@ -604,6 +605,9 @@ def job(spec):
         threading.Thread(target=measure, daemon=True).start()
     r = p.wait()
     over.set()
+    left = kill_left(spec["token"])
+    if left:
+        say(f"ended what the run left behind here: {', '.join(left)}")
     r = 128 - r if r < 0 else r
     if spec.get("build"):                    # nothing of it may stay and hold the build turn
         for left in of_folder(folder):
@@ -699,6 +703,56 @@ def end_build(out, pid):
     for p in [*below, pid, *of_folder(out.parent)]:
         with contextlib.suppress(OSError):
             os.kill(p, signal.SIGKILL)
+
+
+def kill_left(token):
+    """Ends what a run left behind: every process that inherited the run's mark. A test that dies without ending its
+    machine leaves it running, in no folder and on no sheet. -> names of those ended."""
+    mark, ended = f"FLEET_RUN={token}".encode(), []
+    for d in Path("/proc").glob("[0-9]*"):
+        with contextlib.suppress(OSError):
+            if int(d.name) != os.getpid() and mark in (d / "environ").read_bytes().split(b"\0"):
+                name = (d / "cmdline").read_bytes().split(b"\0")[0].decode(errors="replace")
+                os.kill(int(d.name), signal.SIGKILL)
+                ended.append(os.path.basename(name))
+    return ended
+
+
+def live_runs():
+    """The tokens of the runs that are looked after here: those with a living "_job" process."""
+    out = set()
+    for d in Path("/proc").glob("[0-9]*"):
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            argv = (d / "cmdline").read_bytes().split(b"\0")
+            if b"_job" in argv[:5]:
+                out.add(json.loads(base64.b64decode(argv[argv.index(b"_job") + 1]))["token"])
+    return out
+
+
+def reap(places):
+    """Machines of ours whose run is gone: a qemu-system whose command line names a job folder below one of places.
+    No other machine is touched. -> [(pid, token)] of those ended."""
+    pattern = re.compile("(?:%s)/(\\d+-\\d+)/" % "|".join(re.escape(str(p).rstrip("/")) for p in places))
+    found = []
+    for d in Path("/proc").glob("[0-9]*"):
+        with contextlib.suppress(OSError):
+            argv = (d / "cmdline").read_bytes().split(b"\0")
+            if os.path.basename(argv[0]).startswith(b"qemu-system"):
+                m = pattern.search(b" ".join(argv).decode(errors="replace"))
+                if m:
+                    found.append((int(d.name), m.group(1)))
+    live, ended = live_runs(), []                # looked up after: a run that just started is there by now
+    for pid, token in found:
+        if token not in live:
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+                ended.append((pid, token))
+    return ended
+
+
+def our_places(root, ram=""):
+    """Where job folders of ours are on a computer. root: its folder for jobs from elsewhere."""
+    return [root / "j", HOME / "work", "build/fleet"] + ([f"{ram}/jobs"] if ram else [])
 
 
 def build_turn_held(sheet):
@@ -913,6 +967,15 @@ def places_used(st, host, others, places, prio="core"):
     return used
 
 
+def could_run(c, h, st):
+    """Could the run c (a claim) go to the computer h, whose status is st, if it had a free place there?"""
+    if h.name in c.get("bad", []) or (st.get("memtotal") or 0) < c.get("mem", 0):
+        return False
+    if any(set(g) <= set(st.get("missing", [])) for g in c.get("needs", [])):
+        return False
+    return not h.ramonly or st["mem"] >= c.get("mem", 0) + c.get("need", 0) + h.ramkeep
+
+
 def rank(c):
     return (c["prio"] != "core", c["t0"], c["pid"])
 
@@ -976,7 +1039,7 @@ class Run:
         self.mem, self.here, self.prio = mem, here or any(a.split("=")[0] == "--key" for a in self.args), prio
         self.who = os.environ.get("VM_WHO") or self.tree.name
         self.me = {"pid": os.getpid(), "prio": prio, "mem": mem, "t0": time.time(), "state": "choosing",
-                   "host": None, "bad": [], "signed": 0, "who": self.who, "test": " ".join([self.test, *self.args]),
+                   "host": None, "bad": [], "why": "--here" if self.here else "", "signed": 0, "who": self.who, "test": " ".join([self.test, *self.args]),
                    "tree": str(self.tree), "needs": needs(self.test, self.args),
                    "weight": weight(self.test, self.args)}
         self.me["need"] = size_of(self.me["test"])
@@ -1017,6 +1080,9 @@ class Run:
             if h.name in tried or is_off(h) or (self.here and h.ssh) or (h.ssh and cant(h, self.test, self.args)):
                 continue
             out.append(link)
+        only = os.environ.get("FLEET_ONLY")          # a standing test: the computer whose place it is to fill
+        if only and not tried:
+            out = [x for x in out if x.host.name == only] or out
         return out
 
     def pick(self, again):
@@ -1052,17 +1118,13 @@ class Run:
         return name if free or (name and is_off(link.host)) else None
 
     def repeat_on(self, local, tried):
-        """Where a test that failed elsewhere is run again: here. While "all" holds this computer: on another one
-        where it hasn't run (tried), if there is one."""
-        st = self.states([local]).get(local.host.name)
-        if not st or not held_by_all(st):
-            return [local]
-        others = [x for x in self.usable(tried) if x.host.ssh]
+        """Where a test that failed elsewhere is run again: on any computer where it hasn't run (tried) and may run,
+        this one being one of them. Not one that "all" holds. If there is none: here, if it hasn't run here."""
+        others = self.usable(tried)
         states = self.states(others)
         others = [x for x in others if (s := states.get(x.host.name)) and not held_by_all(s)
-                  and (s.get("memtotal") or 0) >= self.mem and min(s["places"], x.host.places) >= 1
-                  and not any(set(g) <= set(s.get("missing", [])) for g in self.me["needs"])]
-        return others or [local]
+                  and min(s["places"], x.host.places) >= 1 and could_run(dict(self.me, bad=[]), x.host, s)]
+        return others or [x for x in self.usable(tried) if x is local]
 
     # ---- copying ---------------------------------------------------------------------------
 
@@ -1311,7 +1373,7 @@ class Run:
     # ---- the whole job ---------------------------------------------------------------------
 
     def go(self):
-        tried, full, results, repeat, told = set(), set(), [], False, None
+        tried, full, results, repeat, decide = set(), set(), [], False, False
         local = next(x for x in self.links if not x.host.ssh)
         for link in self.links:
             why = link.host.ssh and cant(link.host, self.test, self.args)
@@ -1320,21 +1382,22 @@ class Run:
         shortages = 0
         while True:
             ran = {n for n, _ in results}
-            links = self.repeat_on(local, tried | full | ran) if repeat else self.usable(tried | full)
+            def candidates():
+                if decide:                   # the two runs disagree: this computer says which of them it is
+                    return [local] if local.host.name not in tried | full else []
+                return self.repeat_on(local, tried | full | ran) if repeat else self.usable(tried | full)
+            links = candidates()
             if not links and full and shortages < 10:    # short of room may pass: ask again in a while
                 time.sleep(10 * POLL)
                 full.clear()
                 continue
 
             def again():
-                nonlocal told
-                now = self.repeat_on(local, tried | full | ran) if repeat else self.usable(tried | full)
-                if repeat and local not in now and told != now[0].host.name:
-                    told = now[0].host.name
-                    say(f'"all" holds {local.host.name}: repeating on {" or ".join(x.host.name for x in now)}')
+                now = candidates()
                 bad = sorted({x.host.name for x in self.links} - {x.host.name for x in now})
-                if bad != self.me["bad"]:
-                    self.record(bad=bad)
+                why = "repeat" if repeat else "--here" if self.here else ""
+                if bad != self.me["bad"] or why != self.me["why"]:
+                    self.record(bad=bad, why=why)
                 return now
             self.record(state="choosing", host=None)
             again()
@@ -1354,7 +1417,6 @@ class Run:
                 continue
             if what == "lacks":                      # not a failure of the test: any other computer, not only here
                 tried.add(name)
-                repeat = False
                 say(f"{name} has no {value}: running on another computer")
                 continue
             if what == "short":
@@ -1363,22 +1425,23 @@ class Run:
                 say(f"{name} is short of room ({value}), running again" + ("" if repeat else " on another one"))
                 if repeat and shortages >= 3:
                     return self.done(results[-1][1], results)
-                if repeat:
-                    time.sleep(10 * POLL)
                 continue
             if what in ("gone", "broken"):
                 if what == "gone":
                     link.lost(value)
                 tried.add(name)
-                say(f"{name}: " + ("the computer vanished" if what == "gone" else "the job broke") + f": {value}" +
-                    ("" if repeat else ", running again on another one"))
-                if repeat:
-                    return self.done(results[-1][1], results)
+                say(f"{name}: " + ("the computer vanished" if what == "gone" else "the job broke") + f": {value}"
+                    ", running again on another one")
                 continue
             results.append((name, value))
-            if value and not repeat and link.host.ssh and local.host.name not in tried and local.host.places > 0:
-                say(f"failed on {name} (exit {value}), once more here: its tools may be the reason")
+            if value and not repeat and link.host.ssh and self.repeat_on(local, tried | full | {name}):
+                say(f"failed on {name} (exit {value}), once more on another computer: its tools may be the reason")
                 repeat = True
+                continue
+            if (repeat and not decide and not value and local.host.places > 0
+                    and local.host.name not in tried | full | {n for n, _ in results}):
+                say(f"failed on {results[0][0]} and passed on {name}: once more on {local.host.name}, which decides")
+                decide = True
                 continue
             return self.done(value, results)
 
@@ -1439,9 +1502,23 @@ def ago(s):
     return f"{int(s) // 60}m{int(s) % 60:02d}s"
 
 
+def why_waits(entry, host, mine):
+    """"repeat" or "--here" for a waiting line of a sheet, from the claim of ours that it is. "" if it is neither."""
+    words = entry["cmd"].split(": ", 1)[-1].split()
+    if "python3" in words:
+        words = words[words.index("python3") + 1:]
+        words = words[1:] if words[:1] == ["-B"] else words
+    for c in mine:
+        want = c["test"].split()
+        # on the sheet the image comes after the test's name
+        if c["who"] == entry["who"] and c["host"] == host and words[:1] == want[:1] and words[2:] == want[1:]:
+            return c.get("why", "")
+    return ""
+
+
 def cmd_list():
     print(f"{'computer':13} {'places':>6} {'run':>4} {'wait':>4} {'load':>6} {'free MB':>8} {'disk MB':>8}")
-    lines = []
+    lines, mine = [], claims()
     for h, st, why in gather():
         if st is None:
             print(f"{h.name:13} {h.places:>6}  " + ("switched off (fleet on)" if why == "off" else "not connected"))
@@ -1450,7 +1527,9 @@ def cmd_list():
         print(f"{h.name:13} {min(h.places, st['places']):>6} {len(run):>4} {len(wait):>4} {st['load']:>6.2f} "
               f"{st['mem']:>8} {st['disk']:>8}")
         for e in run + wait:
-            lines.append(f"  {h.name:13} {e['who'][:14]:14} {e['state']:9} {ago(st['now'] - e['since']):>7}  {e['cmd'][:90]}")
+            why = why_waits(e, h.name, mine) if e["state"] == "waiting" else ""
+            lines.append(f"  {h.name:13} {e['who'][:14]:14} {e['state']:9} {ago(st['now'] - e['since']):>7}  "
+                         f"{f'[{why}] ' if why else ''}{e['cmd'][:90]}")
     for c in claims():
         if c["state"] in ("choosing", "copying"):
             lines.append(f"  {'-':13} {c['who'][:14]:14} {c['state']:9} {ago(time.time() - c['t0']):>7}  {c['test'][:90]}")
@@ -1596,6 +1675,9 @@ def main(argv):
         return 0
     if cmd == "_forget":
         remote_forget(Path(rest[0]).resolve(), rest[1], rest[2])
+        return 0
+    if cmd == "_reap":
+        print(json.dumps(reap(our_places(Path(rest[0]).expanduser().resolve(), rest[1] if len(rest) > 1 else ""))))
         return 0
     if cmd == "_job":
         return job(json.loads(base64.b64decode(rest[0])))
