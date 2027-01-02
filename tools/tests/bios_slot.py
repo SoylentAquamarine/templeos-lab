@@ -7,7 +7,7 @@ those blocks are copied. Fake kernels report their letter and BL, then halt.
 BIOS start-up finds a kernel by its block number, not by its name, so what the UEFI loader does with files (the
 Boot folder, TRYNEW, picture files) is not here. The records are efi_slot.py's. The letters: "A" and "B" are the
 kernels that the maps at C+8 and C+9 name, "O" is the one the partition's boot sector itself names (what a computer
-without any update starts), "D" is the rescue copy, "" is none at all.
+without any update starts), "D" is the rescue copy, "" is none at all: the menu says why and stays.
 """
 import argparse
 import os
@@ -82,7 +82,8 @@ CASES = {
     "carry": case((sequence(e.WANT[1], 0xffffffff), e.A[0]), "B", sr.START),
     "unsigned": case((sequence(e.WANT[1], 1 << 63), sequence(e.A[0], (1 << 63)-1)), "B", sr.START),
     "full": case((sequence(e.WANT[1], (1 << 64)-1), e.A[0]), "A"),
-    # B is there and whole, A's map is not: the boot sector's own kernel is the last fallback (UPDATE-SWAP.md)
+    # A's map is not usable. A settled record that knows B gives B, without one the boot sector's own kernel is the
+    # last fallback (UPDATE-SWAP.md)
     "a-missing-b-known": case(e.A_KNOWN_B, "B", no_a=True),
     "a-bad-b-known": case(e.A_KNOWN_B, "B", bad_a=True),
     "a-bad-b-retired": case(e.step(e.A_KNOWN_B, sr.DROP), "O", bad_a=True),
@@ -101,20 +102,7 @@ CASES = {
     "unread-both": case(e.B, "O", unread=BOTH),
 }
 
-# Where BootMHD2.HC does something else than the cases above say. name: (what it starts, what it writes, what is
-# wrong). Such a case passes as KNOWN; anything else than these two outcomes fails. Take a line out with its repair.
-ONE_COPY = "one copy can't be read: BIOS start-up gives up the record and starts the boot sector's own kernel"
-NO_B = "A's map isn't usable: BIOS start-up starts the boot sector's own kernel although B is whole"
-FAILED_A = "B's map isn't usable: BIOS start-up starts A, the version that has just failed"
-KNOWN = {
-    "failed-a-bad-b": ("A", sr.FAIL, FAILED_A),
-    "failed-a-missing-b": ("A", sr.FAIL, FAILED_A),
-    "retired-a": ("O", 0, "B's map isn't usable: BIOS start-up starts A, which is being overwritten"),
-    "a-missing-b-known": ("O", 0, NO_B),
-    "a-bad-b-known": ("O", 0, NO_B),
-    **{name: ("O", 0, ONE_COPY) for name in ("unread-old", "unread-new", "unread-start", "unread-want",
-                                             "unread-started", "unread-bad-b")},
-}
+STOP = b"CalicOS can't start: system B is damaged and A isn't whole."
 
 # efi_slot.py's cases that have nothing to do with BIOS start-up: files in the ESP, the firmware's picture, GPT.
 # Every other one of its names must be in CASES, so that a new one isn't forgotten here
@@ -221,7 +209,6 @@ class Vm(e.Vm):
 
 
 def check(folder, image, name):
-    """-> None, or for a known fault what is wrong."""
     case = CASES[name]
     drives = []
     for i in range(2 if name == "two" else 1):
@@ -232,7 +219,6 @@ def check(folder, image, name):
     with image.open("rb") as src:
         src.seek(454)
         c, size = struct.unpack("<II", src.read(8))
-    known = KNOWN.get(name)
     with Vm(folder, name, drives, case.unread, c) as vm:
         if not vm.wait(10, lambda: b"CalicOS Boot" in vm.memory(0xb8000, 4000)[::2]):
             raise RuntimeError("no menu")
@@ -240,9 +226,9 @@ def check(folder, image, name):
         # Where no kernel is wanted, a few seconds without one are the answer
         started = vm.wait(6, lambda: vm.port.exists() and vm.port.stat().st_size >= 2)
         got = vm.port.read_bytes() if started else b""
-        letter, action, why = case.kernel, case.action, None
-        if known and got[:1] == known[0].encode():
-            letter, action, why = known
+        letter, action = case.kernel, case.action
+        if not letter and STOP not in vm.memory(0xb8000, 4000)[::2]:
+            raise RuntimeError(f"no message why nothing starts; kernel and BL {got!r}")
         # BootHD relocates the patched sector here and increments its LBA.
         if letter == "B" or (letter == "A" and name == "reverse"):
             sector = vm.memory(0x2000, 512)
@@ -261,7 +247,6 @@ def check(folder, image, name):
         disk(image, after, name, case, e.REVERSE if i else pair)
         # Compare every byte, including both records, boot sectors and decoy.
         e.run("qemu-img", "compare", "-q", "-f", "qcow2", "-F", "raw", path, after)
-    return why
 
 
 def main():
@@ -280,8 +265,8 @@ def main():
             parser.error(f"unknown case {name}")
         with tempfile.TemporaryDirectory(dir=work, prefix="bios-") as folder:
             try:
-                why = check(Path(folder), args.image, name)
-                print("KNOWN" if why else "PASS", name, why or "", flush=True)
+                check(Path(folder), args.image, name)
+                print("PASS", name, flush=True)
             except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
                 failed = True
                 print("FAIL", name, exc, flush=True)

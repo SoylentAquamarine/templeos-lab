@@ -219,6 +219,18 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **128. CalicOS shows only one of the HP 17 laptop's two disks.** Medium.
 - *Seen:* 2 January. Both hang on the same controller in RAID mode. The one with CalicOS is there, the small one with Linux isn't. Cause unknown, being worked on
 
+**130. A computer that starts by BIOS gives up the update record when one of its two copies can't be read.** Medium.
+- *Found:* 2 January, writing tests for BIOS start-up. The menu then starts the boot sector's own kernel, also when B is the active system and A is half overwritten
+- *Repaired on a branch, for the build after 15.* A new installation brings it; the updater doesn't replace the menu
+
+**131. A computer that starts by BIOS can start a system that has just failed or is half written.** High.
+- *Found:* the same tests. When the active B has no usable map, the menu starts A, whatever the record says about A. Nothing writes such records on a BIOS computer today (the updater refuses), so it needs one from a test or from UEFI
+- *Repaired on a branch, for the build after 15:* a message instead
+
+**132. A computer that starts by BIOS doesn't start B when A's map is unusable.** Low.
+- *Found:* the same tests. It starts the boot sector's own kernel although the record is settled and knows B
+- *Repaired on a branch, for the build after 15*
+
 ### Seen once
 
 **26. Attack round 30 stopped answering.** 31 December, 15:01, in QEMU, on the build just before build 5 (8e05aad, read from the time of the file).
