@@ -1,6 +1,6 @@
 # The Command Prompt
 
-**Asked for by Steve, 2 January 2027, 01:21.** Plan. Not started. It is part of the core (roadmap 16f), and 0.1.5 needs it (Steve to Claude Code, 2 January).
+**Asked for by Steve, 2 January 2027, 01:21.** A requirement for 0.1.5 since 2 January. Steps 1 to 4 are made. It is the last part of the core (roadmap 16f), before the GUI.
 
 A plain window for files and programs, like DOS but much smaller. You type `dir` or `copy a.txt b.txt`, not a program. It is a new thing beside the terminal we have, which stays as it is and gets another name.
 
@@ -124,10 +124,60 @@ Number 2 in the start menu, today "Command line, for experts", becomes **Command
 
 ## Steps
 
-1. [ ] The language: taking a line apart, the table, `help`, messages. Tested on the host and in QEMU with many lines, wrong ones and random ones too
-2. [ ] The window with `dir`, `cd`, `type`, `cls`, `drives`, `ver`, `exit`: only reading
-3. [ ] What changes files: `copy`, `move`, `ren`, `del`, `md`, `rd`. Full disk, disk without writing, names beyond ASCII, stick pulled out in the middle
-4. [ ] `edit`, `find`, and running programs
+1. [x] The language: taking a line apart, the table, `help`, messages. Tested on the host (`tools/tests/test_prompt_lang.py`) and in QEMU with many lines, wrong ones and random ones too (`tools/tests/prompt_vm.py`, parts `lang` and `fuzz`)
+2. [x] The window with `dir`, `cd`, `type`, `cls`, `drives`, `ver`, `exit`: only reading. Also `C:`, `date`, `time`, `mem`. Tested in QEMU (`prompt_vm.py`, part `window`); not on the HP or the MacBook
+3. [x] What changes files: `copy`, `move`, `ren`, `del`, `md`, `rd`. Full disk, disk without writing, names beyond ASCII, stick pulled out in the middle. Tested in QEMU (`prompt_vm.py`, parts `change`, `stick`, `window`); not on the HP or the MacBook
+4. [x] `edit`, `find`, and running programs. Tested in QEMU (parts `change` and `window`). That the editor's and a program's windows open was only looked at in a picture; not every kind of file was opened
 5. [ ] The start menu's number 2 and both kinds of safe mode, from UEFI and BIOS, on SATA, NVMe and USB
 6. [ ] Today's Terminal gets its new name everywhere, with menus and help
 7. [ ] A help page, an attack (names with quotes, `$`, very long lines), then the HP and the MacBook
+
+## As built: steps 1 and 2
+
+The code is in `System/Prompt`: `Screen.HC` (the text, as plain letters in memory), `Language.HC` (a line taken apart, the table, `help`), `Commands.HC` (what the commands do) and `Window.HC` (drawing and typing). `StartUp/Once.HC` loads it after ring 3's `Host.HC`. For now it starts with `CmdPrompt;`, typed in the terminal. A new command is a function and a `CmdpAdd` line.
+
+Decided while building. Any of it can change:
+
+- The prompt runs in ring 0 and draws its own letters, so nothing on the screen is a document command. Which paths may be used is asked of the walled terminal's checks (`R3ShellAbs`, `R3TermFiles`), not written again
+- Names that CalicOS itself can't use (with `;`, `+`, `=`, `~` and a few more) are not listed and can't be typed, as in the walled terminal, even if another system made them
+- A path can be 120 letters long at most, the walled terminal's limit
+- `cd D:\Music` goes there, drive and all. `C:` goes back to the folder last used on that drive, and `D:letter.txt` is seen from there
+- `dir` shows folders first, then files, by name. Hidden files are left out unless named. `*.*` means everything
+- `cd..`, `cd\`, `dir/w` and `type/p` work without a space
+- `ls`, `cat`, `clear`, `quit`, `pwd` and `more` get a "Did you mean"
+- `type` shows at most 16 MB. A `.DD`, `.HC` or `.HH` file is shown up to its first zero byte (pictures follow there); any other file with a zero byte "isn't a text file". `type` shows the commands of a document as the letters they are
+- PageUp, PageDown and the mouse wheel look back over the last 1000 lines. The window has no scroll bar
+- Tab completes names of files and folders, after `cd` only folders, with quotes where a name has a space
+
+For step 5: `Host.HC` and `Term.HC` are not loaded in the command-line and safe modes of today. Their checks of paths have to be loaded there too, or be moved to a file of their own.
+
+## As built: steps 3 and 4
+
+`Changes.HC` has `copy`, `move`, `ren`, `del`, `md` and `rd`; `Open.HC` has `edit`, `find` and running things.
+
+Changing files:
+
+- Every path that is changed goes through the walled terminal's checks. A name beginning with `!` is never changed: to `Del` it means every file but that one. The Recycle Bin is left to its own window
+- Replacing asks. Deleting asks too, **also for one file and for an empty folder** (the plan above said one file goes without a question). The question is a small window where No comes first; Enter and Space mean No, and nothing typed or pasted ahead answers it
+- `copy` and `move` of several files ask once, with the number that would be replaced. `ren` never replaces
+- `copy folder there` copies the files in it; with `/s` the folder with all in it. It never merges into a folder of the same name. A folder with keys or passwords in it is not copied or moved
+- The copying is the kernel's. On one drive `move` only moves the name; across drives it copies, compares and then removes
+- What may not be changed is what the walled terminal may not: that includes files ending in `.HC`, `.BIN` or `.IN` right in `C:\Home`, and names there that begin like a start file (`Home...`, `Once...`, `Registry...`), folders too
+- Ctrl-C stops between two files, and in the middle of a big one: the room of the unfinished file is given back, and it says how many were done
+
+Pasting (Ctrl-V or Shift-Insert): the first line goes into the line being typed and waits for Enter. Of several lines only the first is taken, and a message says how many were left out.
+
+`find`:
+
+- `find words [folder]` looks for names from the folder we are in, or from the one given, and in the folders in it. The folder must have a `\` or `/` in it (`find letter D:\`), or it counts as a word
+- Every word must be in the name, in any order; `*` and `?` make a word the whole name. The whole name comes first, then names that begin with it, newer before older. 500 are shown
+- `find /t` shows the files that have every word, with the first three lines that have one. Files over 4 MB and files that aren't text are not looked into
+- There is no index yet, so it walks through the folders. The search is one function (`CmdpSearch`) that Start > Search can use
+
+`edit` and running things:
+
+- Both open a window of their own; the prompt doesn't wait. A program runs as from Files (behind walls; with full rights only after the system's question), and its window stays until a key if it wrote something
+- Files of the system, and its start files, are not started from the prompt, and `edit` opens only what may be changed
+- A file that isn't a program opens in what Files uses: the editor (plain under `C:\Documents`), the music player, the old disk reader. A name with a comma is not given to the editor
+
+`dir` says how many names it can't show. Free room that would take reading the whole table of a drive over 16 GB is not counted. The window keeps its menu row: the standard window has no way to leave it out for one window only.
