@@ -15,11 +15,7 @@
 
 **Helpers with a model (note 66, full speed until Sunday, 7 pm):** on Opus: compiler, kernel and sound, the HP's starter, accounts (13), the IPv4 upgrade (15a), ring 3, the scheduler. On Sonnet: the Command Prompt, a part of the IPv4 upgrade, the word list (note 67). Codex reviews. Paused: RISC-V
 
-**Waiting for Steve, no hurry**
-- Which things in the root of C should be hidden?
-- The design for databases in programs behind walls (ring 3)
-- May a person's own programs ask to see the network's traffic, later? The design comes into docs/PROTECTION.md with a later build
-- A real game controller, and Steve's own Atari disk images
+**Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
 
 ## Log
 

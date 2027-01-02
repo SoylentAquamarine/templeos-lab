@@ -4,6 +4,58 @@ What Steve has asked for, in the order we plan to build it. Updated 29 December 
 
 An item is ticked only when it works and is tested. Each one gets a design first, and a review after.
 
+## Questions for Steve
+
+Steve, 2 January 2027: "put all questions in the roadmap and I will answer them." Every open question is here. Write the answer behind "Answer:". "As suggested" is enough, also for a whole group. Claude Code reads the answers when it pulls, moves them to the plan they belong to, and takes the question out. No work stands still because of these, but the first two groups come first.
+
+### Accounts and login (13). These help most
+
+- **Q1. Does a new installation ask for a first account?** *Suggestion:* once, with an equally large "Later" button. Never after an update. **Answer:**
+- **Q2. The only administrator forgets the password. May a CalicOS stick set a new one?** *Suggestion:* yes, as long as the disk isn't encrypted. Whoever has the computer and a stick can read that disk anyway. **Answer:**
+- **Q3. How short may a password be?** *Suggestion:* any length, with a friendly hint below 8 characters. Never empty: automatic login is there for that. **Answer:**
+- **Q4. Do the Command Prompt start and the safe modes ask for a password?** *Suggestion:* yes, and the Calico C Shell for an administrator's. **Answer:**
+- **Q5. May an ordinary user start old programs that have full rights?** *Suggestion:* only with an administrator's password, each time. **Answer:**
+- **Q6. What becomes of `C:/Home`?** *Suggestion:* it becomes the first person's folder, and moves to `C:/Users/NAME` later. **Answer:**
+- **Q7. The usual settings:** the HP and the MacBook log in by themselves; a guest gets no internet; the screen locks after 10 minutes, except on test computers. *Suggestion:* yes to all three. **Answer:**
+
+### Network (15a)
+
+- **Q8. How many connections (TCP) at a time?** *Suggestion:* 4 as usual, and up to 16 by a setting. Each one takes memory. **Answer:**
+- **Q9. Does CalicOS go on ignoring pings?** *Suggestion:* yes, with a setting to answer them. **Answer:**
+- **Q10. SSH to CalicOS: how long does it wait?** *Suggestion:* 120 seconds for the login, and 300 seconds for a computer that has vanished. **Answer:**
+- **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:**
+
+### Files and programs
+
+- **Q12. Which things in the root of C are hidden?** *Suggestion:* `Boot`, `EFI`, the kernel files, `mach_kernel` and `RecycleBin`. Not `System`: that people can read it is the point of CalicOS. **Answer:**
+- **Q13. May the old `C:/Logs` go** on the HP and the MacBook? The new logs are in use. The old ones can hold text that somebody typed. You wanted to be asked once more on the day. *Suggestion:* yes. **Answer:**
+- **Q14. May a program behind walls keep a database (SQLite)?** *Suggestion:* yes, only in its own folder, and with a limit on its size. **Answer:**
+- **Q15. What is the chat program called?** "Yarn" is only its working name. **Answer:**
+- **Q16. What is the new music player called?** **Answer:**
+- **Q17. May the finished programs from the second session come into CalicOS** (the Atari 2600 first, then Commodore disks, then the video work)? *Suggestion:* yes, after 0.1.5. **Answer:**
+
+### Releases and GitHub
+
+- **Q18. May the image of 0.1.5 be uploaded to GitHub's Releases page** when all its tests have passed? Nobody is told about it until you say so. *Suggestion:* yes, after the check for keys and private things. **Answer:**
+- **Q19. The old dictionary with the slurs is gone from the next build, but GitHub still has it in the history.** Taking it out means rewriting the whole history: every commit gets a new number, and every copy has to be fetched again. *Suggestion:* leave it. **Answer:**
+
+### Hardware
+
+- **Q20. The MacBook, sound and trackpad pointer:** this was "to be decided" on 31 December. Is anything still wrong with them? Just describe it. **Answer:**
+- **Q21. USB sticks: may Claude Code write a stick that is plugged in for CalicOS, without asking each time?** *Suggestion:* yes, if it is the stick you named, and after checking its name and size. **Answer:**
+- **Q22. The local AI model (Ajax): install the program Odysseus for it now?** *Suggestion:* wait for the computer with the Tesla card. **Answer:**
+
+### Claude Code itself
+
+- **Q23. May Claude Code use the CalicOS computers as tools of its own (MCP)?** It is ready and has to be switched on once. *Suggestion:* yes. **Answer:**
+- **Q24. May helpers use the cheaper model Sonnet by default?** It is one setting. Until then the model is named for each helper. *Suggestion:* yes. **Answer:**
+
+### Not questions: only you can do these, when it suits you
+
+- The API key, about 4 January. It is put in on the ThinkStation, never here: this page is public
+- The week's usage in percent, from `/usage`, in the morning and the evening
+- The new computers: tell Claude Code when one has arrived
+
 ## The detailed plans
 
 This page has the order. The details are in these documents. Before starting an item, read its plan. If a plan and this page disagree about the order or what is paused, this page wins.
