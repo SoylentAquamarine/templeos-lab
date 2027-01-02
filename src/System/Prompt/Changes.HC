@@ -93,6 +93,19 @@ U0 CmdpWatchEnd(CCmdp *c)
   c->copying=FALSE;
 }
 
+Bool CmdpSayOn(CCmdp *c)
+{//After Ctrl-C nothing is written any more: let what follows through, which says how far it got. Give what
+//this returns to CmdpSayOff
+  Bool res=c->stop;
+  c->stop=FALSE;
+  return res;
+}
+
+U0 CmdpSayOff(CCmdp *c,Bool stop)
+{
+  c->stop=stop;
+}
+
 //================================ One file
 
 I64 CmdpCopyFile(CCmdp *c,U8 *src,U8 *dst)
@@ -222,16 +235,19 @@ U0 CmdpTreeCopy(CCmdp *c,U8 *src,U8 *dst)
 {//copy /s: src is a folder, dst the one to make
   CDirEntry *list=CmdpTreeList(src);
   CCmdpTree t;
+  Bool stop;
   MemSet(&t,0,sizeof(CCmdpTree));
   if (CmdpTreeOk(c,src,dst,list)) {
     t.all=CmdpTreeFiles(list);
     if (!DirMk(dst)) CmdpSayPath(c,"The folder %s couldn't be made. Is the drive full?\n",dst);
     else {
       CmdpTreeWalk(c,list,dst,&t);
+      stop=CmdpSayOn(c);
       if (t.bad) CmdpPrint(c,"Stopped: %d of %d files were copied.\n",t.done,t.all);
       else if (t.done==1) CmdpPut(c,"1 file copied.\n");
       else CmdpPrint(c,"%d files copied.\n",t.done);
       if (t.left) CmdpPrint(c,"Left out, because their names can't be used here: %d.\n",t.left);
+      CmdpSayOff(c,stop);
     }
   }
   DirTreeDel(list);
@@ -244,6 +260,7 @@ U0 CmdpMoveFolder(CCmdp *c,U8 *src,U8 *dst)
   CDirEntry *list=NULL;
   CCmdpTree t;
   I64 src_id=DrvId(*src),dst_id=DrvId(*dst);
+  Bool stop;
   MemSet(&t,0,sizeof(CCmdpTree));
   if (!CmdpMayFolder(c,src)) CmdpPut(c,CMDP_SYSTEM);
   else if (CmdpInIt(c,src)) CmdpPut(c,"You are in that folder. Go out of it first: cd ..\n");
@@ -255,6 +272,7 @@ U0 CmdpMoveFolder(CCmdp *c,U8 *src,U8 *dst)
       else if (DirMk(dst)) {//Copy, look that it is all there, take the old one away
 	t.all=CmdpTreeFiles(list);
 	CmdpTreeWalk(c,list,dst,&t);
+	stop=CmdpSayOn(c);
 	if (t.bad || t.left)
 	  CmdpSayPath(c,"Not everything could be copied. %s stays as it was.\n",src);
 	else if (CmdpSameDisk(c,src,src_id) && CmdpSameDisk(c,dst,dst_id) &&
@@ -262,6 +280,7 @@ U0 CmdpMoveFolder(CCmdp *c,U8 *src,U8 *dst)
 	  CmdpPut(c,"1 folder moved.\n");
 	else
 	  CmdpPut(c,"It was copied, but not all of the old folder could be taken away.\n");
+	CmdpSayOff(c,stop);
       } else
 	CmdpPut(c,"It couldn't be moved. Is the drive full?\n");
     }
@@ -299,11 +318,13 @@ I64 CmdpMoveFile(CCmdp *c,U8 *src,U8 *dst,Bool over)
 U0 CmdpCount(CCmdp *c,I64 done,I64 n,Bool move)
 {//How it ended
   U8 *word="copied";
+  Bool stop=CmdpSayOn(c);
   if (move) word="moved";
-  if (c->stop) CmdpPrint(c,"Stopped: %d of %d files were %s.\n",done,n,word);
+  if (stop) CmdpPrint(c,"Stopped: %d of %d files were %s.\n",done,n,word);
   else if (done<n) CmdpPrint(c,"%d of %d files %s.\n",done,n,word);
   else if (done==1) CmdpPrint(c,"1 file %s.\n",word);
   else CmdpPrint(c,"%d files %s.\n",done,word);
+  CmdpSayOff(c,stop);
 }
 
 U8 *CmdpTarget(CCmdp *c,U8 *dir,U8 *real)
@@ -587,7 +608,7 @@ U0 CmdpDelCmd(CCmdp *c,CCmdpLine *a)
   U8 *name,*path=NULL,*dir=NULL,*mask=NULL,*what;
   CDirEntry de,*list=NULL,**ar=NULL;
   I64 n=0,m=0,i,id,done=0;
-  Bool bin,may=TRUE;
+  Bool bin,stop,may=TRUE;
   if (a->argc!=1) {
     CmdpPut(c,"Say which file, or files, for instance: del old.txt or del *.tmp\n");
     return;
@@ -633,12 +654,14 @@ U0 CmdpDelCmd(CCmdp *c,CCmdpLine *a)
 	} else if (!CmdpDelFile(ar[i]->full_name)) break;
 	done++;
       }
+      stop=CmdpSayOn(c);
       if (done<m) CmdpPrint(c,"Only %d of %d: ",done,m);
       if (bin && done==1) CmdpPut(c,"1 file is in the Recycle Bin.\n");
       else if (bin) CmdpPrint(c,"%d files are in the Recycle Bin.\n",done);
       else if (done==1) CmdpPut(c,"1 file deleted.\n");
       else CmdpPrint(c,"%d files deleted.\n",done);
-      if (done<m && bin && !c->stop) CmdpPut(c,"The Recycle Bin can't take the rest. Is the drive full?\n");
+      if (done<m && bin && !stop) CmdpPut(c,"The Recycle Bin can't take the rest. Is the drive full?\n");
+      CmdpSayOff(c,stop);
     }
     Free(what);
   }
