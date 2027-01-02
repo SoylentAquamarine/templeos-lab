@@ -1,6 +1,8 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 13:11)
+## Now (2 Jan 2027, 13:17): on hold
+
+**Steve has put everything on hold** to go on in a new session. Every job is committed on its branch. The list below is where it goes on.
 
 **In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
 
@@ -18,6 +20,10 @@
 **Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
 
 ## Log
+
+**2 Jan, 13:17. Everything on hold, at Steve's word, for a change of session.**
+- The full series of build 16 is paused at 12 of 171 passed or a little more, none failed
+- All helpers have committed their work and stopped. Tests that were running end by themselves, no new ones start
 
 **2 Jan, 13:13. Terry's examples leave the release (note 70).**
 - All of `Programs/Examples` but our own `Sqlite.HC` goes to a place that no image is built from. Planned for the build after 16, whose tests are running. Nobody converts or repairs them any more
