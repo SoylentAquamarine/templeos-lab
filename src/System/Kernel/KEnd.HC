@@ -110,7 +110,7 @@ U0 TimersInit()
     cnts.HPET_kHz_freq=1000000000000/i.u32[1];
     _q=dev.uncached_alias+HPET_GEN_CONF;
     *_q|=1; //Enable counting
-    cnts.HPET_initial=HPET;
+    cnts.HPET_initial=HPETSure;
   } else {
     cnts.HPET_freq=0;
     cnts.HPET_kHz_freq=0;

@@ -113,6 +113,31 @@ I64 HPET()
   return hi<<32|lo;
 }
 
+I64 hpet_off=0;	//Where the HPET stood at tick 0, by the last reading that was believed
+
+I64 HPETSure()
+{//HPET for whoever keeps the time: one wrong reading isn't believed. The ticks are the witness: a reading may be up to
+//1/16 s away from where they say it is. If it is further, it is read again, up to 8 times in all. When none fits, the ticks
+//are wrong: there are none while interrupts are off, and a virtual machine that stood still loses some. Then
+//two readings that agree are believed, and the ticks are counted from there. One number is kept, written in one
+//piece, so no lock: also good in interrupts and on all processors. A stale one only costs a few readings.
+  I64 i,t=0,last,off,past,f=cnts.HPET_freq;
+  Bool agree=FALSE;
+  for (i=0;i<8 || !agree && i<1000;i++) {
+    last=t;
+    t=HPET;
+    off=t-cnts.jiffies*f/JIFFY_FREQ;
+    past=off-hpet_off;
+    if (i<8 && -f/16<past<f/16) {
+      if (AbsI64(past)>f/500) hpet_off=off;	//Follow slowly: the ticks aren't exactly as long as they should be
+      return t;
+    }
+    agree=i && 0<=t-last<f/100;
+  }
+  hpet_off=off;
+  return t;
+}
+
 I64 TimeCal()
 {
   static I64 time_stamp_start=0,timer_start=0,HPET_start=0;
@@ -122,7 +147,7 @@ I64 TimeCal()
     CLI
     if (HPET_start) {
       cnts.time_stamp_freq=cnts.HPET_freq*(GetTSC-time_stamp_start);
-      i=HPET-HPET_start;
+      i=HPETSure-HPET_start;
     } else {
       cnts.time_stamp_freq=SYS_TIMER_FREQ*(GetTSC-time_stamp_start);
       i=SysTimerRead-timer_start;
@@ -140,7 +165,7 @@ I64 TimeCal()
   CLI
   if (cnts.HPET_freq) {
     timer_start=0;
-    HPET_start=HPET;
+    HPET_start=HPETSure;
   } else {
     timer_start=SysTimerRead;
     HPET_start=0;
@@ -153,7 +178,7 @@ I64 TimeCal()
 F64 tS()
 {//Time since boot in seconds as a float.
   if (cnts.HPET_freq)
-    return ToF64(HPET-cnts.HPET_initial)/cnts.HPET_freq;
+    return ToF64(HPETSure-cnts.HPET_initial)/cnts.HPET_freq;
   else
     return SysTimerRead/ToF64(SYS_TIMER_FREQ);
 }
