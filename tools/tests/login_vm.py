@@ -9,6 +9,8 @@ damaged  both files and both copies are damaged: nobody gets in. Repaired while 
 lost     the whole etc folder is gone: the mark says that there were accounts
 broken   what asks for the password can't be compiled: nobody gets in
 killed   the login screen's task is ended: it comes again, and nobody is in
+users    Settings > Users, by keys: the first account on a computer without any, then a user, a new password and a removal.
+         Pictures in build/login/users
 time     without accounts, is the start as long as without our lines in Once.HC? Six starts each
 """
 import re
@@ -96,6 +98,11 @@ KILL = r'''
       Say("killed");
     }
 '''
+USERS_WINDOW = r'''
+    if (*top && desktop_drawn && ++g_told==30) {
+      User("#include \"::/System/Accounts/MakeAccounts\";;Adam(\"#include \\\"::/System/Accounts/Users\\\";\");;g_ans=1;AcctUsersOpen(0);\n");
+    }
+'''
 bad = 0
 
 
@@ -119,7 +126,8 @@ class Machine:
         assert once.count(hook) == 1 and b"OnceAccounts" in once, "Once.HC has changed, or the image is too old"
         if not lines:  # As it was before there were accounts
             a, b = once.index(b"//Accounts (docs/PROTECTION.md)"), once.index(b"//Boot menu digit")
-            once = (once[:a] + once[b:]).replace(b"    if (once_accounts) OnceLogin;\n", b"")
+            once = (once[:a] + once[b:]).replace(
+                once[once.index(b"    if (once_accounts) {\n"):once.index(b"    try\n      ExeFile(\"::/System/Desktop/Classic")], b"")
             assert b"ccounts" not in once
         sv.run("mmd", "-i", self.c, "::/etc", ok=False)
         for f, data in {**files, "Home/W.HC": WATCH.replace("EXTRA", extra).encode(),
@@ -331,6 +339,73 @@ def killed(image):
     m.stop()
 
 
+def users(image):
+    m = Machine(image, "users", {}, USERS_WINDOW)
+    check(m.until(lambda s: s["desk"] and s["drawn"] and s["ans"] == 1, 90), "the desktop, and the window is called")
+    time.sleep(4)
+    m.picture("1-none")
+
+    def choose(n):
+        m.keys(*["down"] * n, "spc")
+        time.sleep(1.5)
+    choose(1)
+    m.type("Bob")
+    time.sleep(1)
+    m.picture("2-password")
+    for text in ("one", "two", "one"):  # Not the same: both again
+        m.type(text)
+    check(m.read("etc/users.txt") == b"", "two different passwords make no account")
+    m.keys("esc", wait=1.5)
+    check(m.read("etc/users.txt") == b"", "and Esc makes none")
+    choose(1)
+    m.type("Bob")
+    time.sleep(1)
+    m.type("one")
+    m.type("one")
+    check(m.until(lambda s: s["who"] == 1 and s["on"], 15), "Bob is the first, and logged in")
+    time.sleep(2)
+    m.picture("3-bob")
+
+    def has(text, name="users", what=""):
+        end = time.time() + 15
+        while time.time() < end and text not in m.read(f"etc/{name}.txt"):
+            m.say("info status")
+            time.sleep(.5)
+        check(text in m.read(f"etc/{name}.txt"), what)
+    has(b"user 1 administrator on Bob Bob", what="he is an administrator")
+    choose(2)  # Close, Bob, Add somebody, My password
+    m.type("Ann")
+    time.sleep(1)
+    m.type("two")
+    m.type("two")
+    has(b"user 2 user on Ann Ann", what="Ann is added, as a user")
+    time.sleep(2)
+    m.picture("4-ann")
+    old = m.read("etc/secrets.txt")
+    choose(4)  # Close, Bob, Ann, Add, My password
+    m.type("two")
+    time.sleep(1.5)
+    m.picture("5-wrong-old")
+    m.type("one")
+    time.sleep(1.5)
+    m.type("three")
+    m.type("three")
+    time.sleep(3)
+    new = m.read("etc/secrets.txt")
+    check([x.startswith(b"secret 1 ") for x in new.splitlines() if x not in old.splitlines() and x.startswith(b"secret")] == [True],
+          "Bob's password is another one, and only his")
+    choose(2)
+    m.picture("6-person")
+    choose(6)  # Close, password, name, administrator, off, by itself, remove
+    m.picture("7-remove")
+    m.keys("right", "ret", wait=.8)
+    time.sleep(3)
+    check(b"Ann" not in m.read("etc/users.txt") and b"secret 2 " not in m.read("etc/secrets.txt"), "Ann is removed")
+    check(b"user 1 administrator on Bob Bob" in m.read("etc/users.txt"), "and Bob is not")
+    m.picture("8-last")
+    m.stop()
+
+
 def start(image, name, lines):
     m = Machine(image, name, {}, lines=lines)
     m.until(lambda s: s["desk"] and s["drawn"], 120)
@@ -351,7 +426,7 @@ def same_time(image):
 
 
 def main():
-    parts = {"none": none, "auto": auto, "login": login, "damaged": damaged, "lost": lost, "broken": broken, "killed": killed,
+    parts = {"none": none, "auto": auto, "login": login, "damaged": damaged, "lost": lost, "broken": broken, "killed": killed, "users": users,
              "time": same_time}
     image = Path(sys.argv[1]).resolve()
     for name in sys.argv[2:] or parts:

@@ -1,6 +1,6 @@
 # Ring 3, users and login: design
 
-Status: first design, 27 December 2026. Ring 3 has a working prototype since 28 December 2026 (see Steps), and the terminal windows at start-up are gone. Of accounts, the files and the password check are written and nothing uses them yet ([steps](#steps-for-accounts-and-login)). The login screen isn't built. Steve set the direction and asked for the details to be worked out for him. The choices marked **Steve** at the end are his.
+Status: first design, 27 December 2026. Ring 3 has a working prototype since 28 December 2026 (see Steps), and the terminal windows at start-up are gone. Of accounts, the files, the password check and a first login screen are written. They do nothing on a computer where nobody made an account, and there is no window yet to make one ([steps](#steps-for-accounts-and-login)).  Steve set the direction and asked for the details to be worked out for him. The choices marked **Steve** at the end are his.
 
 ## What Steve decided
 
@@ -290,13 +290,14 @@ Asked for by Steve, 30 December 2026: real account management, but nothing like 
 | File | What is in it | Who can read it |
 |---|---|---|
 | `C:/etc/users.txt` | One line a person: number, name, level (administrator, user, guest), folder, on or off | Everyone. The login screen needs it |
-| `C:/etc/secrets.txt` | One line a person: the result of the slow password calculation and its random value, wrong tries. Never a password | Only the system |
+| `C:/etc/secrets.txt` | One line a person: the result of the slow password calculation and its random value, wrong tries. Never a password | Only the system: true for ring 3, a convention for [what runs in ring 0](#who-may-do-what-and-what-really-stops-them) |
 | `users.bak`, `secrets.bak` | The same again, used only when the file itself is damaged | As above |
+| `C:/Accounts.TXT` | The mark: a few words that say that this computer has accounts. Outside of `etc`, so that losing that folder doesn't open the computer | Everyone |
 
 - Why not SQLite: the login must work before anything else does. A handful of lines doesn't need a database, and a text file can be read and repaired by hand when something is wrong. It also doesn't have to wait for SQLite
 - Only the system writes them, and only when an administrator asks. It writes the new file beside the old one and then swaps it in, so a power cut leaves one of the two. The copy is written after that
 - The number belongs to one person for ever and is never given out again. Rules and folders use the number, so a name can change
-- `users.txt` isn't secret. Both files end with a checksum, so damage is noticed. A person with bad intentions who can write the file can work out the checksum too: it is not a lock
+- `users.txt` isn't secret. Both files end with a checksum, so damage is noticed. A person with bad intentions who can write the file can work out the checksum too, or put an older file there with its old password: it is not a lock
 
 ### The files, exactly
 
@@ -339,15 +340,17 @@ sum ...
 
 | Found | Means |
 |---|---|
-| No `users.txt` and no `users.bak` | No accounts. CalicOS starts as it does today |
+| No `users.txt`, no `users.bak`, no mark | No accounts. CalicOS starts as it does today. One secret of number 1 may be there: the power went while the first account was made |
 | One damaged or gone, its copy good | The copy is used, the log says so, and the file is written anew |
-| Both damaged, no secrets, no `etc` folder, or the disk gives an error | **Damaged, not "no accounts".** Nobody gets in by that, and nobody can add an administrator. See [A way back in](#a-way-back-in) |
+| Both damaged or gone, no secrets, no `etc` folder, or the disk gives an error | **Damaged, not "no accounts".** Nobody gets in by that, and nobody can add an administrator. See [A way back in](#a-way-back-in) |
+
+If a copy can't be written it is deleted, so that an old password can't come back with it. If that fails too, whoever made the change is told.
 
 Every call reads the files anew. Nothing is remembered that could be out of date, but for the wrong tries.
 
 ### Who may do what, and what really stops them
 
-The kernel gets one number: who is logged in, and the level. Nobody: 0. It is set by the login alone, and a program can only ask for it.
+The system knows one number: who is logged in, and the level (`AcctWho`). Nobody: 0. Only the login sets it. Programs in ring 3 can't reach it.
 
 | To do | User | Administrator | Where it is stopped | Since when is that real |
 |---|---|---|---|---|
@@ -373,12 +376,24 @@ The kernel gets one number: who is logged in, and the level. Nobody: 0. It is se
 
 A forgotten password: an administrator gives the person a new one. That is `AcctPass`, and it doesn't open their vault.
 
-The only administrator forgot it, or the files are damaged: **start CalicOS from a stick**, and choose "Accounts on this computer" there. It can give an administrator a new password, or begin the list anew. This is no back door that wasn't there: whoever has a stick can read and write an unencrypted disk anyway. On an encrypted one the stick needs the disk's password first. Over SSH, with the key, the same functions can be called. When the files are damaged, the login screen says this in plain words instead of showing an empty list.
+The only administrator forgot it: **start CalicOS from a stick**, and choose "Accounts on this computer" there. It can give an administrator a new password. This is no back door that wasn't there: whoever has a stick can read and write an unencrypted disk anyway. On an encrypted one the stick needs the disk's password first.
+
+**Both files and both copies are damaged, or gone.** Nobody may get in without a password then, and nobody may be locked out for good:
+
+1. CalicOS starts as far as the login screen. Instead of names it says that the list is damaged, that no files are lost by that, and what to do. There is no password that works, no guest and no "go on anyway". Restarting and switching off work, and so do the network, SSH and the logs
+2. **The stick repairs it.** "Accounts on this computer" looks at all four files and shows what it finds. A good file of each kind: it writes the others anew. Names but no passwords: it asks for a new password for an administrator, who then gives the others theirs. No names: it begins a new list with one administrator, and offers the folders in `C:/Users` one after the other, so each person gets their folder back. Numbers begin above any number that is still found
+3. **No vault is lost by it.** A vault keeps its own locked box with its key, in the vault's file. It opens with the old password or the recovery code, whatever became of the list
+4. With an SSH key the same can be done from another computer. The login screen looks at the files again every five seconds, and shows the names as soon as they are good
+5. Damaging the files on purpose gains nothing: it leads to the stick, and who has a stick and the computer needs no damage first
+
+So the stick (step 8) must be there **before** people outside get accounts. Until then only our own test computers have any, and they have SSH.
+
+If the login screen itself can't be loaded, for instance after a bad update, no desktop comes either, and the updater goes back to the version before by itself.
 
 ### SSH, the Command Prompt and safe modes
 
 - **SSH** has no passwords and gets none: keys only, as today (`etc/ssh/Keys.HC`), and a key has the whole computer. `Accounts.HC` uses SSH's SHA-256 and random numbers, not its own. Later a key may belong to a person, as `key` lines in `users.txt`; then that person's level counts. That needs a command line over SSH that runs in ring 3
-- **Command Prompt without a desktop** (number 2): with accounts it asks for name and password as text, by the same function. So the check must not need the desktop, the network or a graphic screen. It doesn't
+- **Command Prompt without a desktop** (number 2): with accounts it asks for name and password as text, by the same function. So the check must not need the desktop, the network or a graphic screen. It doesn't. **Not built: today these modes ask nothing**, also on a computer with accounts. It waits for Steve's answer below
 - **Safe mode** (3 and 4): the same. Safe mode is for when something is broken, so if the login itself can't be loaded, it says so and goes on to the prompt. It can't be stronger than that: who can choose safe mode can also start a stick
 - **The Calico C Shell** is ring 0: for an administrator
 
@@ -395,13 +410,13 @@ The login screen again, over everything, for the one who is logged in. Programs 
 Each can be tested and merged alone. Until step 4 nobody sees anything of it.
 
 1. [x] The files and passwords: `System/Accounts`, read, check, add, change, remove, mend. Not loaded at the start. Test in QEMU: `tools/tests/accounts_vm.py`, with disk errors and a power cut after each write. A check takes about 0.2 seconds on our PCs. Not measured on the MacBook
-2. [ ] Loaded at the start, in all modes, and only if `users.txt` or its copy is there. `AcctMend`. Who is logged in, in the kernel. `auto`. Without the files: not one line of change
-3. [ ] Settings > Users, and commands that do the same. Only on a computer where a developer switches it on, until step 4 is there
-4. [ ] The login screen, also as text for the Command Prompt and safe modes. The start to the desktop goes through it. The keyboard is held as described for the lock screen. SlotWatch counts it as a good start. **From here on it can be given to people**
-5. [ ] An administrator's password in the two questions: `FullRightsAsk`, `R3AskPerson`. Who said yes goes into `allowed.txt` and the log
-6. [ ] Folders: `C:/Users/NAME` for each person, `~` leads there, and the calls for files in ring 3 know whose folder it is. The largest step: `C:/Home` stands in many sources
+2. [x] Loaded at the start, in all modes, and only if there is a list, a mark or a secret. `AcctMend`. Who is logged in. `auto`. Without the files nothing is loaded. Test: `tools/tests/login_vm.py`, parts `none`, `auto` and `time`
+3. [ ] Settings > Users, and commands that do the same. Only on a computer where a developer switches it on, until step 8 is there
+4. [~] The login screen before the desktop, for the normal start. While it is up the Ctrl-Alt keys do nothing (`sys_key_hold` in `KeyDev.HC`), but for Ctrl-Alt-Del. The updater counts it as a good start. Test: `login_vm.py`, parts `login`, `damaged`, `lost`, `broken`, `killed`. **Not yet:** the Command Prompt and safe modes, a look of its own, the name of the keyboard
+5. [~] An administrator's password where a yes needs one: full rights, and what a program in ring 3 asks for (`AcctMay`, `AcctYes`). The log says who it was. Not yet in `allowed.txt`
+6. [ ] Folders: `C:/Users/NAME` for each person, `~` leads there, and the calls for files in ring 3 know whose folder it is. If the folder is there already, from somebody who was removed, the new one is called NAME-number: nobody gets another person's files. The largest step: `C:/Home` stands in many sources
 7. [ ] The lock screen, and logging out
-8. [ ] The stick's "Accounts on this computer"
+8. [ ] The stick's "Accounts on this computer". **From here on accounts can be given to people**
 9. [ ] The vault, below
 10. [ ] The Guest
 
@@ -418,11 +433,11 @@ Each can be tested and merged alone. Until step 4 nobody sees anything of it.
 ### Passwords and the encrypted store
 
 - **The password itself is never stored**, not even encrypted. Only the result of a deliberately slow calculation is, with a different random value for each person. We use **Argon2id**, with at least the settings [OWASP recommends](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) (19 MiB of memory, 2 rounds). Written in Calico C (`Accounts/Argon2.HC`), because borrowed C is paused, and checked against OpenSSL.
-- **The file holds something made from that result**, by one more BLAKE2b with the words "CalicOS login 1" in front. The vault's key will be unlocked by another one, with other words. So who reads the file learns nothing that opens the vault, and the slow calculation is done only once at a login.
+- **The file holds something made from that result**, by one more BLAKE2b with the words "CalicOS login 1" in front. The vault's key will be unlocked by another one, with other words. So the file doesn't hold that key, nor anything it could be worked out from directly. **But who has the file can try passwords against it on a fast computer, and a weak password is found that way. It opens the vault too.** The slow calculation makes each try expensive, no more. It is done only once at a login.
 - **Each person has a vault**: their files, saved keys and account details, encrypted with a random key of its own. The password unlocks that key. Changing the password doesn't mean encrypting everything again.
 - **The names on the login screen are readable without a password.** They have to be shown before anyone logs in. Everything else about a person is inside the vault.
 - Logging out, locking or switching off wipes the key from memory. While you are logged in, a ring 0 program can still read the vault.
-- **Wrong passwords** make you wait longer each time: three are free, then 2 seconds, 4, 8 and so on, 5 minutes at most. Never for ever, or a child could lock somebody out. The count is in the file, so switching off and on doesn't help: then the wait begins again. It is for each person, so nobody else has to wait.
+- **Wrong passwords** make you wait longer each time: three are free, then 2 seconds, 4, 8 and so on, 5 minutes at most. A wait ends by itself, but somebody who goes on typing wrong passwords keeps it going, and the right one is refused meanwhile. The count is in the file, so switching off and on doesn't help: then the wait begins again. If the disk can't be written, only the memory has it. It is for each person, so nobody else has to wait, and a new password ends it.
 - **A forgotten password means the vault is lost**, unless you have the recovery code. It is shown once when the account is made, to write on paper.
 - The vault is the protected place that an API key could later be kept in, once the programs that run beside it are in ring 3. See [Developer platform and AI](../ROADMAP.md#developer-platform-and-ai).
 

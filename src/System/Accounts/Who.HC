@@ -1,10 +1,11 @@
 //Who.HC - who is logged in, and the window that asks for a password (docs/PROTECTION.md)
 #define ACCTF_LOGIN	0	//Everybody's names. Nobody gets past it without a password
 #define ACCTF_ADMIN	1	//Administrators' names. Esc is a no
+#define ACCTF_SELF	2	//One person's. Esc is a no
 
 class CAcctForm
 {
-  I64	kind,pick,num,level,n;	//num: who it was in the end
+  I64	kind,pick,num,level,n,only;	//num: who it was in the end. only: for ACCTF_SELF
   U8	*text;			//What it is about. Plain
   CAccts *list;
   U8	*say;			//The line below
@@ -29,6 +30,7 @@ Bool AcctShown(CAcctForm *f,CAcct *a)
 {
   if (!a->on) return FALSE;
   if (f->kind==ACCTF_ADMIN && a->level!=ACCTL_ADMIN) return FALSE;
+  if (f->kind==ACCTF_SELF && a->num!=f->only) return FALSE;
   return TRUE;
 }
 
@@ -129,7 +131,7 @@ public I64 AcctFormRun(CAcctForm *f)
 	shown=-1;
 	n=StrLen(f->pass);
 	if (ch==CH_ESC || ch==CH_SHIFT_ESC) {
-	  if (f->kind==ACCTF_ADMIN) end=TRUE;
+	  if (f->kind!=ACCTF_LOGIN) end=TRUE;
 	  MemSet(f->pass,0,sizeof(f->pass));
 	} else if (ch=='\n') {
 	  if (f->n && n && !left) AcctFormTry(f);

@@ -345,6 +345,7 @@
   "System/Accounts/Argon2.HC": {"what": "Makes guessing a password slow and costly"},
   "System/Accounts/Login.HC": {"what": "The screen that asks who you are, before the desktop"},
   "System/Accounts/MakeAccounts.HC": {"what": "Loads the accounts, once something uses them"},
+  "System/Accounts/Users.HC": {"what": "The window for adding and changing people"},
   "System/Accounts/Who.HC": {"what": "Knows who is logged in and asks for passwords"},
   "System/Adam/ABlkDev/ADskA.HC.Z": {"what": "Copies whole folders and updates file dates"},
   "System/Adam/ABlkDev/ADskB.HC.Z": {"what": "Prepares folder listings for storage and measures file sizes"},

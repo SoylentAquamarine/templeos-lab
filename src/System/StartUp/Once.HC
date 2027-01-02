@@ -124,7 +124,13 @@ switch (sys_boot_blk) {
       Spawn(&UsbWatch,NULL,"USB");
     catch
       PutExcept;
-    if (once_accounts) OnceLogin;
+    if (once_accounts) {
+      try	//Settings > Users
+	if (OnceHas("AcctLogin")) Adam("#include \"::/System/Accounts/Users\";");
+      catch
+	PutExcept;
+      OnceLogin;
+    }
     try
       ExeFile("::/System/Desktop/Classic.HC");
     catch {
