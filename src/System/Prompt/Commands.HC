@@ -60,7 +60,8 @@ Bool CmdpFile(U8 *path,CDirEntry *de)
 
 U8 *CmdpTrueCase(U8 *path)
 {//The folder's names as the disk writes them: cd home says C:\Home. Free it
-  U8 *res=StrNew(path),*s,*e,ch;
+  U8 *res=StrNew(path),*s,*e;
+  I64 ch;
   CDirEntry de;
   for (s=res+3;*s;s=e) {
     for (e=s;*e && *e!='/';e++);
@@ -95,12 +96,11 @@ I64 CmdpFree(CDrv *dv)
 {//Bytes free, or -1 if we can't say
   I64 res=-1;
   if (dv->fs_type!=FSt_FAT32 && dv->fs_type!=FSt_REDSEA) return -1;
-  if (dv->fs_type==FSt_FAT32 && dv->fat_bits && dv->fat_bits!=32) return -1;
   try {
-    if (dv->fs_type==FSt_FAT32 && dv->fis && dv->fis->free_clus!=0xFFFFFFFF)
+    if (dv->fs_type==FSt_FAT32 && dv->fat_bits!=12 && dv->fat_bits!=16 && dv->fis && dv->fis->free_clus!=0xFFFFFFFF)
       res=dv->fis->free_clus*dv->spc*BLK_SIZE;
     else
-      res=UnusedDrvSpace(Drv2Let(dv));
+      res=DrvUnused(Drv2Let(dv));
   } catch
     Fs->catch_except=TRUE;
   return res;
