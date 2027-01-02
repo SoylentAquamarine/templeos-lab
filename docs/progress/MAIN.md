@@ -1,15 +1,15 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 12:38)
+## Now (2 Jan 2027, 13:10)
 
 **In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
 
 **Next**
-1. The new loader on the HP, for one start at first, then on the MacBook. The updater doesn't replace it, and the new start menu needs it
-2. The build after it, one job at a time: old faults of the compiler, a BIOS start repair, unit tests as a fixed step, sound under load, small repairs, the Command Prompt, the new word list
-3. The Command Prompt (roadmap 16f), steps 6 and 7, **required for 0.1.5** (Steve, 2 January). Written, its tests wait for a place
-4. The HP's own starter, in tests in QEMU. Nothing of it is on the HP
-5. 0.1.5 when all of that is clean. It waits for no check by hand (Steve, 2 January): what only a person can hear or feel is listed as not tested
+1. Build 16: the full series (171 steps) has just begun. In it: the whole Command Prompt, the dictionary of our own, BIOS start repairs, small repairs. Then VirtualBox and all computers. It is meant to become 0.1.5
+2. The HP's own starter: trial starts on the real HP. "For good" comes after a look at the results. Then the new loader on the MacBook
+3. After build 16: the compiler's old faults, unit tests as a fixed step, sound under load
+4. Accounts (13): the login screen is in tests. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
+5. What only a person can hear or feel is listed as not tested (Steve, 2 January)
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
@@ -18,6 +18,16 @@
 **Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
 
 ## Log
+
+**2 Jan, 13:10. The Command Prompt is complete, and so is the translation of the new network core.**
+- *Command Prompt:* all seven steps, and ten repairs from a review by Codex, each with its test. Start > Command Prompt stands where Terminal stood; the old Terminal is the Calico C Shell, in Start > Development. Not yet on a real computer
+- *Network:* TCP, UDP and ARP give the original's results in every comparison (2.6 million random rounds for TCP). CalicOS doesn't use them yet
+- *First series of build 16:* 32 of 34. Two kernel tests were cut off by their own time limit, which counted the slow start of the system. Repaired, to be confirmed by the full series
+- *My mistake:* I first took that for a hang of CalicOS, because I had looked at the picture of another test
+- *Cause behind it:* the ThinkStation ran too much at once, up to 23 waiting tasks on four processors. It has four places now, before five
+- *Scheduler:* a failed test is repeated on any free computer, and machines left over from broken tests are ended everywhere
+- *Questions:* all of them are in the roadmap now, where Steve answers them
+
 
 **2 Jan, 12:38. Build 15 is released.**
 - *Result:* VirtualBox passed, and so did the HP, the MacBook and the laptop. On the laptop all its memory is in use (7880 MB, before 1700), its second disk is there and can be read, and the clock is right in both systems. Problems 126 to 128 are closed

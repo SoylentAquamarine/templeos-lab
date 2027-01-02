@@ -25,6 +25,8 @@ Steve, 2 January 2027: "put all questions in the roadmap and I will answer them.
 - **Q10. SSH to CalicOS: how long does it wait?** *Suggestion:* 120 seconds for the login, and 300 seconds for a computer that has vanished. **Answer:** As suggested. "Standard defaults are good."
 - **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:** **Not answered yet.** He asked for a further explanation. The planning chat gives it and comes back.
 
+- **Q25. May we tell the makers of lwIP about the faults we found in it?** Our new network core is translated from it. *Suggestion:* yes, privately first, as they ask for it. Nothing has been sent. **Answer:**
+
 ### Files and programs
 
 - **Q12. Which things in the root of C are hidden?** *Suggestion:* `Boot`, `EFI`, the kernel files, `mach_kernel` and `RecycleBin`. Not `System`: that people can read it is the point of CalicOS. **Answer:** As suggested. "Let's make it clean and tidy and as close to the original intention as we can."
