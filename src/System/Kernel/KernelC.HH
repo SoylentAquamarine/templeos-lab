@@ -811,6 +811,10 @@ extern U8 *MPrintTime(CDate cdt);
 public extern CDate Now();
 public extern CDate Struct2Date(CDateStruct *_ds);
 public extern CDate local_time_offset;
+public extern Bool clock_utc,clock_summer;
+public extern I64 clock_zone;
+public extern I64 ClockLocal(I64 mins);
+public extern I64 ClockUTC(I64 mins);
 
 #help_index "Time/Date;Date"
 #help_file "::/System/Help/Date"

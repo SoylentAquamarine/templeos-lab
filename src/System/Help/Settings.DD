@@ -6,7 +6,7 @@ Double-click an icon. Or use the arrows and $FG,2$<ENTER>$FG$. $FG,2$<ESC>$FG$ c
 
 $FG,2$Mouse$FG$          Pointer and trackpad speed, how fast a double-click must be, how wide scroll bars are
 $FG,2$Keyboard$FG$       How fast a key repeats when you hold it
-$FG,2$Date and time$FG$  The computer's own clock, time zone and summer time
+$FG,2$Date and time$FG$  The computer's own clock, time zone, summer time, and world time (UTC) in the clock for a Linux beside CalicOS
 $FG,2$Power$FG$          What the power button does, how long the shutdown box waits, a dark screen when nothing is touched
 $FG,2$Themes$FG$         The colours of the desktop and the windows
 $FG,2$Taskbar$FG$        Which side of the screen, and locked in place or not

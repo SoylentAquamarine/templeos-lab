@@ -1,6 +1,6 @@
 $WW,1$$FG,2$Disk Check$FG$
 
-DiskCheck looks over a FAT12, FAT16 or FAT32 volume and reports what does not fit together. It only reads. It repairs nothing.
+DiskCheck looks over a FAT12, FAT16 or FAT32 volume and reports what does not fit together. It only reads, and repairs nothing unless you ask for the one repair below.
 
 $FG,4$DiskCheck('C');
 DiskCheck;$FG$
@@ -25,6 +25,9 @@ $FG,2$Limits$FG$
 You can check the drive the system runs from, but files written while the check runs can show up as problems. Close programs that write and run it again before believing them. Reads go through the disk cache.
 
 It does not test the surface of the disk for unreadable sectors, compare the backup boot sector, or check file dates, short-name characters or duplicate names. Names in messages have '$$' and control characters shown as '?'.
+
+$FG,2$The one repair$FG$
+$FG,4$DiskCheck('C',TRUE);$FG$ puts wrong '.' and '..' entries right: the two entries in every directory that say where it is itself and where its parent is. mtools writes them wrong when it copies with -b. They then no longer count as problems. Nothing else is changed.
 
 $FG,2$If problems are found$FG$
 Copy the files you care about to another drive first. Then format the volume and copy them back, or repair it with a tool on another computer.

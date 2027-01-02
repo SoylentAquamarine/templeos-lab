@@ -331,6 +331,85 @@ def save(disk, folder):
     return f"{base}.sfdisk"
 
 
+def dots(path, at, repair=False):
+    """The folders of the FAT32 at byte AT whose '.' or '..' names the wrong place: how many. mcopy -b (4.0.49 and
+    4.0.50) writes 0 there. REPAIR: put them right. Only those four bytes of an entry are written."""
+    wrong = 0
+    with open(path, "r+b" if repair else "rb") as f:
+        def get(where, size):
+            f.seek(at + where)
+            return f.read(size)
+        b = get(0, SECTOR)
+        size, res = b[13] * SECTOR, int.from_bytes(b[14:16], "little")
+        fat, root = int.from_bytes(b[36:40], "little"), int.from_bytes(b[44:48], "little")
+        if b[11:13] != b"\0\2" or not size or not fat:
+            raise No("the new partition doesn't hold a FAT32")
+        data, count = (res + b[16] * fat) * SECTOR, fat * SECTOR // 4
+        todo, seen = [(root, 0)], set()
+        while todo:
+            first, above = todo.pop()
+            c, place = first, 0
+            while 2 <= c < count:
+                if c in seen:
+                    raise No("the folders on the new partition are damaged")
+                seen.add(c)
+                here = data + (c - 2) * size
+                b = get(here, size)
+                for i in range(0, size, 32):
+                    e = b[i:i+32]
+                    if not e[0]:
+                        break
+                    k = int.from_bytes(e[20:22], "little") << 16 | int.from_bytes(e[26:28], "little")
+                    name, want = e[:11], None
+                    if e[0] == 0xE5 or e[11] == 15 or not e[11] & 16:
+                        pass
+                    elif first != root and place + i < 64 and name in (b".          ", b"..         "):
+                        want = first if name[1:2] == b" " else above
+                    else:
+                        todo.append((k, 0 if first == root else first))
+                    if want is not None and k != want:
+                        wrong += 1
+                        if repair:
+                            for off, v in ((20, want >> 16), (26, want & 0xFFFF)):
+                                f.seek(at + here + i + off)
+                                f.write(v.to_bytes(2, "little"))
+                else:
+                    place += size
+                    c = int.from_bytes(get(res * SECTOR + c * 4, 4), "little") & 0xFFFFFFF
+                    continue
+                break
+        if repair:
+            f.flush()
+            os.fsync(f.fileno())
+    return wrong
+
+
+def keeps_utc():
+    """Does this Linux keep UTC in the computer's clock? The third line of /etc/adjtime says LOCAL if not."""
+    try:
+        return Path("/etc/adjtime").read_text().split("\n")[2:3] != ["LOCAL"]
+    except OSError:
+        return True
+
+
+def clock(folder, a, file):
+    """Tell CalicOS what the clock holds, unless its settings say so already."""
+    utc = a.clock == "utc" if a.clock else not file and keeps_utc()
+    at = Path(folder) / "etc/Settings.TXT"
+    old = at.read_bytes() if at.is_file() else b""
+    if re.search(rb"^clock_utc=", old, re.M):
+        if not a.clock:
+            return "as its settings say"
+        old = re.sub(rb"^clock_utc=.*\n?", b"", old, flags=re.M)
+    if utc:
+        at.parent.mkdir(exist_ok=True)
+        at.write_bytes(old + (b"\n" if old and not old.endswith(b"\n") else b"") + b"clock_utc=1\n")
+    elif a.clock:
+        at.parent.mkdir(exist_ok=True)
+        at.write_bytes(old)
+    return "world time (UTC)" if utc else "local time"
+
+
 def fill(disk, n, tmp):
     """A new FAT32 on partition N with the files of TMP/new, read back and compared."""
     start, size = disk.parts[n]["start"], disk.parts[n]["size"]
@@ -345,11 +424,15 @@ def fill(disk, n, tmp):
     else:
         run(*fat, disk.node(n))
     run("mcopy", "-s", "-m", "-b", "-i", disk.fat(n), *sorted(Path(f"{tmp}/new").iterdir()), "::/")
+    where = (disk.path, start * SECTOR) if disk.file else (disk.node(n), 0)
+    dots(*where, repair=True)
     if not disk.file:
         run("blockdev", "--flushbufs", disk.node(n))
     fetch(disk.fat(n), f"{tmp}/back")
     if tree(f"{tmp}/new") != tree(f"{tmp}/back"):
         raise No("what was read back differs. CalicOS won't start from this. Linux is as it was: use 'remove' or 'renew'")
+    if left := dots(*where):
+        raise No(f"{left} folders on the new partition are wrong. Linux is as it was: use 'remove' or 'renew'")
     print(f"{len(tree(f'{tmp}/back'))} files written and compared")
 
 
@@ -383,6 +466,7 @@ def renew(a):
                 Path(f"{tmp}/new/{d}").mkdir(exist_ok=True)
                 merge(Path(f"{tmp}/old/{d}"), Path(f"{tmp}/new/{d}"))
         print(f"On {disk.path}: partition {n} ({NAME}) gets the files of {a.source}. Kept: etc and Home. All else on it goes.")
+        print("The computer's clock holds, for CalicOS:", clock(f"{tmp}/new", a, disk.file))
         if not a.yes:
             print("Nothing has been changed. With --yes it happens.")
             return
@@ -416,6 +500,7 @@ def install(a):
         print(f"  3. CalicOS's files go on it ({need >> 20} MB), then everything is read back and compared.")
         print("  4. A new boot entry in the firmware, not in the boot order." if not disk.file else
               "  4. (An image file: no boot entry.)")
+        print("  The computer's clock holds, for CalicOS:", clock(f"{tmp}/new", a, disk.file))
         print("Not touched: every other partition, Linux's boot loader, the boot order.")
         if not a.yes:
             print("Nothing has been changed. With --yes it happens.")
@@ -532,6 +617,7 @@ def main():
         if name in ("install", "renew"):
             s.add_argument("source")
             s.add_argument("--bus", choices=("sata", "nvme"), default="sata", help="only for an image file")
+            s.add_argument("--clock", choices=("utc", "local"), help="what the computer's clock holds. Without it: what this Linux keeps there")
         if name == "logs":
             s.add_argument("folder")
         if name == "remove":

@@ -26,6 +26,8 @@ sudo python3 tools/install_beside_linux.py renew calicos-REV.raw --disk /dev/sda
 sudo python3 tools/install_beside_linux.py remove --disk /dev/sda --grow --yes
 ```
 
+**The computer's clock.** Linux usually keeps UTC in it, CalicOS local time. The tool looks at what this Linux does (`/etc/adjtime`), and writes `clock_utc=1` into CalicOS's settings if it is UTC. `--clock utc` or `--clock local` says it by hand. `renew` keeps what the settings say. In CalicOS: Control Panel, Date and time. The time zone is CalicOS's own setting: the tool doesn't change it.
+
 `renew` keeps `etc` (settings, the SSH key) and `Home`, and doesn't touch the partition table or the boot entry. What was there before is first copied to `/var/backups/calicos`.
 
 Needed on the Linux: python3, sfdisk, partx, mkfs.fat, mtools, e2fsprogs, efibootmgr. With free room on the disk, leave `--shrink` out. An ext4 can only be made smaller while it isn't mounted, so a Linux can't shrink the partition it runs from: start another Linux from a stick for that.
@@ -53,6 +55,10 @@ With `watchdog`, `Logs/Start.TXT` also gets the start-up text at five places on 
 ## Which drive is C
 
 The loader tells the kernel the GUID of its partition. That one is C, on whichever disk and in whichever place. Other partitions get letters from L up. Another system's EFI partition gets no letter at all, so nothing in CalicOS can write to it. ext4 is read-only.
+
+## Folders that name the wrong place
+
+`mcopy -b` (mtools 4.0.49 and 4.0.50) writes 0 into the `.` and `..` of each folder it makes. CalicOS and Linux don't mind, but every file check complains. The tool puts them right after copying, and checks. On a partition from before 2 January 2027, `renew` does it, or in CalicOS `DiskCheck('C',TRUE);`.
 
 ## Moving to another disk
 
