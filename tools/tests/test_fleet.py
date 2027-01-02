@@ -260,6 +260,44 @@ class Made(unittest.TestCase):
         self.assertEqual(len(removed), 2, removed)
         self.assertEqual(fleet.prune(top, days=3, gb=0)[0], 2)           # the newest stays
 
+    def memory_box(self, ramkeep, code=0, **env):
+        """The other computer keeps its tests in memory only. This one's only place is taken."""
+        (self.t / "work/tools/m.py").write_text(
+            "import os, sys, time\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\n"
+            "d = ROOT / 'build/left'\nd.mkdir(parents=True)\n(d / 'log').write_text('log')\n"
+            "(d / 'disk.raw').write_bytes(b'x' * (5 << 20))\ntime.sleep(float(sys.argv[3]))\n"
+            "print('IN', ROOT, os.environ['TMPDIR'], flush=True)\nsys.exit(Path.home().name == 'box' and int(sys.argv[2]))\n")
+        (self.t / "hosts.json").write_text(json.dumps([{"name": "here", "places": 1},
+            {"name": "box", "ssh": "box", "root": "calicos", "places": 1, "ram": str(self.t / "ram"),
+             "ramkeep": ramkeep, "ramonly": True}]))
+        self.occupy(15)
+        return subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", str(self.t / "work"),
+                               "build/i.raw", "tools/m.py", str(code), env.pop("SECONDS", "1")],
+                              env=dict(self.env, FLEET_RAMFIRST="1", FLEET_MEASURE="0.2", **env), capture_output=True,
+                              text=True, timeout=90)
+
+    def test_on_a_computer_that_keeps_tests_in_memory(self):
+        p = self.memory_box(1, code=3)
+        self.assertIn(f"IN {self.t / 'ram/jobs'}", p.stdout)
+        self.assertIn("/tmp\n", p.stdout)
+        self.assertEqual([f.name for f in (self.t / "work/build/left.on-box").iterdir()], ["log"])
+        self.assertFalse((self.t / "ram").exists(), p.stderr)                    # nothing stays there
+        self.assertEqual(list((self.t / "fake/box/calicos/j").glob("*.where")), [])
+        self.assertFalse((self.t / "fake/box/.fleet/sizes.json").exists())
+        self.assertGreaterEqual(json.loads((self.t / "home/sizes.json").read_text())["tools/m.py"], 5)
+
+    def test_it_gets_no_test_that_would_not_fit_in_memory(self):
+        p = self.memory_box(10 ** 9)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("done: exit 0 on here", p.stdout + p.stderr)
+        self.assertFalse((self.t / "fake/box/calicos/j").exists())              # nothing was even sent
+
+    def test_a_test_ends_cleanly_when_memory_gets_short_there(self):
+        p = self.memory_box(1, SECONDS="6", FLEET_RAMFLOOR=str(10 ** 9))
+        self.assertIn("memory got short", p.stdout + p.stderr)
+        self.assertIn("done: exit 0 on here", p.stdout + p.stderr)
+        self.assertFalse((self.t / "ram").exists(), p.stderr)
+
     def test_failing_on_both_computers_ends_there(self):
         self.hosts(box=1, other=1)
         p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", "40"], env=dict(self.env, VMSLOT_TRIAL="1"))
