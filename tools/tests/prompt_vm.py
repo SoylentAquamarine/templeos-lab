@@ -70,7 +70,7 @@ DIRS = ("Home/Notes", "Home/Notes/Older", "Home/My Things", "Home/ssh", "Home/Em
 
 
 # A file that takes a while to copy
-BIG_MAKE = 'U8 *bm=CAlloc(40<<20);FileWrite("C:/Home/big.BIN",bm,40<<20);Free(bm);rb="";'
+BIG_MAKE = 'U8 *bm=CAlloc(40<<20);FileWrite("C:/Home/big.dat",bm,40<<20);Free(bm);rb="";'
 
 
 class Guest(sg.Guest):
@@ -528,13 +528,15 @@ def window(g, say):
     time.sleep(1)
     say(not there(g, "C:/Home/One"), "Yes, chosen by hand, does it")
     g.ask(clip.format(lit("y\n")))
-    asked("del hello.HC")
+    asked("del letter.txt")
+    w.shot("question2")
     g.key("ctrl-v")
     time.sleep(1)
-    say(there(g, "C:/Home/hello.HC"), "pasting does not answer a question")
+    say(there(g, "C:/Home/letter.txt") and "Nothing was" not in w.text().split("del letter.txt")[-1], "pasting does not answer a question")
     g.key("esc")
     w.until(lambda t: "Nothing was deleted." in t)
-    say(there(g, "C:/Home/hello.HC"), "Esc is No")
+    t = w.text().split("del letter.txt")[-1]
+    say(there(g, "C:/Home/letter.txt") and "Nothing was deleted." in t, "Esc is No", t)
     # New windows
     w.type("edit letter.txt\n")
     time.sleep(4)
@@ -551,12 +553,14 @@ def window(g, say):
     # Ctrl-C in the middle of a big copy
     g.ask(BIG_MAKE, seconds=200)
     free = g.num("DrvUnused('C')")
-    w.type("copy big.BIN big2.BIN\n")
-    g.key("ctrl-c")
-    t = w.until(lambda t: t.endswith("C:\\Home>"), 120)
-    stopped = "^C" in t.split("copy big.BIN")[-1]
+    w.type("copy big.dat big2.dat\n")
+    g.monitor("sendkey ctrl-c 1500")
+    t = w.until(lambda t: t.endswith("C:\\Home>") and "copy big.dat" in t, 120)
+    time.sleep(3)
+    t = w.text()
+    stopped = "Stopped: 0 of 1 files were copied." in t.split("copy big.dat")[-1]
     time.sleep(2)
-    say(stopped and not there(g, "C:/Home/big2.BIN") and g.num("DrvUnused('C')") == free,
+    say(stopped and not there(g, "C:/Home/big2.dat") and g.num("DrvUnused('C')") == free,
         "Ctrl-C in the middle of one big file: stopped, said, and its room is free again", t[-400:])
 
 
@@ -709,7 +713,7 @@ def change(g, say):
         "a full disk is said, and nothing half is left", r)
     r = run(g, "copy big.txt letter.txt", yes=True)
     say("isn't enough room" in r and read(g, home + "letter.txt").startswith("Dear you"), "and a file that was to be replaced stays", r)
-    g.ask('FDiscard(ff);rb="";', seconds=60)
+    g.ask('FClose(ff);Del("C:/Home/fill.BIN");rb="";', seconds=60)
     now = g.num("DrvUnused('C')")
     say(now >= free - (1 << 20), "the room comes back", f"{free} before, {now} after")
 
@@ -757,13 +761,13 @@ def stick(g, say):
         "a disk that can't be written to", r)
     # Ctrl-Alt-C's way, without a window: the copy is broken off and its room is free again
     g.ask(BIG_MAKE, seconds=200)
-    g.order(f'Free(rb);rb=CmdpRun("copy big.BIN {u}:\\\\");', 1)
+    g.order(f'Free(rb);rb=CmdpRun("copy big.dat {u}:\\\\");', 1)
     time.sleep(1.5)
     r = g.answer(1, 200)
     say("1 file copied." in r, "40 MB go to the stick", r)
-    g.ask(f'Del("{u}:/big.BIN");rb="";', seconds=60)
+    g.ask(f'Del("{u}:/big.dat");rb="";', seconds=60)
     # Pulled out in the middle
-    g.order(f'Free(rb);rb=CmdpRun("copy big.BIN {u}:\\\\\\ncopy letter.txt {u}:\\\\\\nver");', 1)
+    g.order(f'Free(rb);rb=CmdpRun("copy big.dat {u}:\\\\\\ncopy letter.txt {u}:\\\\\\nver");', 1)
     time.sleep(1.5)
     g.monitor("device_del us")
     r = g.answer(1, 200)
