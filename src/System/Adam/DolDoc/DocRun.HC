@@ -26,6 +26,11 @@ U0 DocStrangeRun(U8 *_macro,Bool popup,Bool in_str)
   Free(macro);
 }
 
+Bool DocChosen(CDoc *doc,CDocEntry *doc_e)
+{//A document closes with this under the cursor: is it to run? A stranger's only after a click, not because of Esc
+  return LBtr(&doc->flags,DOCf_CHOSEN) || !(doc_e->de_flags&DOCEF_STRANGE);
+}
+
 public I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
 	Bool exited,I64 *_has_action=NULL)
 {//Do action on final entry sel by user.
@@ -39,6 +44,7 @@ public I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
     ch=CH_SPACE;	//In a list, Enter chooses too
   if (!exited) {
     if (doc_e->de_flags & DOCEF_ESC) {
+      doc->flags|=DOCF_CHOSEN;
       Msg(MSG_KEY_DOWN,CH_ESC,0,1<<JOBf_DONT_FILTER);
       has_action=TRUE;
       goto er_done;

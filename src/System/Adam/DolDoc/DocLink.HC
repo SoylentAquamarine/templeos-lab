@@ -184,7 +184,7 @@ dfe_again:
 	if (DocEd(doc,edf_dof_flags|DOF_DONT_HOME)) {
 	  DocLock(doc);
 	  doc_e=doc->cur_entry;
-	  if (doc_e!=doc && !(doc_e->de_flags&DOCEF_STRANGE))	//Closing a document of a stranger starts nothing
+	  if (doc_e!=doc && DocChosen(doc,doc_e))
 	    DocEntryRun(doc,doc_e,TRUE);
 	  DocUnlock(doc);
 	  if (!(LK_DOC<=_type<=LK_DOC_LINE)) {

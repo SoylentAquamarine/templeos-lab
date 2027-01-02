@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-FOLDER = ROOT / "build/worker_vm"
+FOLDER = ROOT / f"build/worker_vm-{os.getpid()}"  # its own: several can run in one worktree
 os.environ.update(WORKER_DIR=str(FOLDER / "worker"), WORKER_LOCKS=str(FOLDER / "locks"))
 from tools import worker  # noqa: E402
 from tools.tests import slot_vm as sv  # noqa: E402
@@ -112,7 +112,9 @@ class Server(worker.Server):
 class Tests:
     def __init__(self, a):
         self.failed = 0
-        shutil.rmtree(FOLDER, ignore_errors=True)
+        for old in FOLDER.parent.glob("worker_vm-*"):  # of runs that are over
+            if old == FOLDER or not Path("/proc", old.name.split("-")[1]).exists():
+                shutil.rmtree(old, ignore_errors=True)
         (FOLDER / "locks").mkdir(parents=True)
         image = FOLDER / "image.raw"
         shutil.copyfile(a.image, image)
