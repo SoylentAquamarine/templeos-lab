@@ -679,7 +679,7 @@ public I64 AcctState()
 }
 
 public I64 AcctCheck(U8 *name,U8 *pass,I64 *_num=NULL,I64 *_ms=NULL)
-{//Is this the person? ACCTE_OK, and who in *_num. With ACCTE_WAIT, how long in *_ms. About a quarter of a second on a PC of 2016
+{//Is this the person? ACCTE_OK, and who in *_num. With ACCTE_WAIT, how long in *_ms. About a quarter of a second on our ThinkStation
   CAccts *c;
   CAcct *a=NULL;
   CAcctSecret *s=NULL,none;
