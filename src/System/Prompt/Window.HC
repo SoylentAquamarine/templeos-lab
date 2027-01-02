@@ -401,8 +401,15 @@ public Bool CmdpBoot()
   for (i=0;i<1500 && !cmdp_drawn;i++)	//15 s at the most
     Sleep(10);
   Sleep(500);	//It has to live on
-  if (cmdp_drawn && TaskValidate(task) && task->task_num==num && cmdp_front_task==task)
+  if (cmdp_drawn && TaskValidate(task) && task->task_num==num && cmdp_front_task==task) {
+    //No list of words over the prompt. The start-up's other half turns it on when its words are read
+    //(AutoComplete/ACInit.HC): off again after that
+    for (i=0;i<1500 && !Bt(&sys_run_level,RLf_AUTO_COMPLETE);i++)
+      Sleep(10);
+    Sleep(500);
+    AutoComplete(OFF);
     return TRUE;
+  }
   if (TaskValidate(task) && task->task_num==num) {
     task->draw_it=NULL;
     Kill(task);

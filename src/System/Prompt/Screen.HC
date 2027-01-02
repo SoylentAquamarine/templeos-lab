@@ -194,7 +194,13 @@ CCmdp *CmdpNew()
   U8 *home;
   w->cwd=StrNew("C:/");
   w->files=StrNew("C:/Home/Ring3/Files/CommandLine");
-  if (home=R3ShellAbs(w,StrNew("~"))) {
+  //The person's files are on C, also when safe mode from BIOS started from D
+  home=R3ShellAbs(w,StrNew("C:/Home"));
+  if (!home || !FileFind(home,,FUF_JUST_DIRS)) {
+    Free(home);
+    home=R3ShellAbs(w,StrNew("~"));
+  }
+  if (home) {
     Free(w->cwd);
     w->cwd=home;
   }
