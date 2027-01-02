@@ -267,7 +267,7 @@ class Made(unittest.TestCase):
             "import os, sys, time\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\n"
             "d = ROOT / 'build/left'\nd.mkdir(parents=True)\n(d / 'log').write_text('log')\n"
             "(d / 'disk.raw').write_bytes(b'x' * (5 << 20))\ntime.sleep(float(sys.argv[3]))\n"
-            "print('IN', ROOT, os.environ['TMPDIR'], flush=True)\nsys.exit(Path.home().name == 'box' and int(sys.argv[2]))\n")
+            "print('IN', ROOT, os.environ.get('TMPDIR'), flush=True)\nsys.exit(Path.home().name == 'box' and int(sys.argv[2]))\n")
         (self.t / "hosts.json").write_text(json.dumps([{"name": "here", "places": 1},
             {"name": "box", "ssh": "box", "root": "calicos", "places": 1, "ram": str(self.t / "ram"),
              "ramkeep": ramkeep, "ramonly": True}]))
