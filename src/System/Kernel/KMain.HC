@@ -110,14 +110,20 @@ I64 TscHz()
 {//How often the time stamp counter counts in a second. By the HPET, by what the processor says of itself, or by
 //a second of the clock chip. 0: nobody knows. Interrupts are off.
   CRAXRBCRCXRDX r;
-  I64 i,s,t,a,b,c;
-  if (cnts.HPET_freq) {
-    i=HPET;
-    t=GetTSC;
-    while (HPET-i<cnts.HPET_freq/50);
-    s=HPET-i;
-    t=GetTSC-t;
-    return (t*cnts.HPET_freq)/s;
+  I64 i,j,s,t,a,b,c,hz[5];
+  if (cnts.HPET_freq) {//Five times 10 ms, and the middle one: a wrong reading spoils one of them, or two
+    for (i=0;i<5;i++) {
+      s=HPET;
+      t=GetTSC;
+      Busy(10000);
+      s=HPET-s;
+      t=GetTSC-t;
+      a=0;
+      if (0<s<cnts.HPET_freq) a=(t*cnts.HPET_freq)/s;
+      for (j=i;j>0 && hz[j-1]>a;j--) hz[j]=hz[j-1];	//In order
+      hz[j]=a;
+    }
+    return hz[2];
   }
   CPUId(0,&r);
   if (r.rax&0xFFFFFFFF>=0x15) {
