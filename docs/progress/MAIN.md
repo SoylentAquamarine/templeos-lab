@@ -1,20 +1,19 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 04:59)
+## Now (2 Jan 2027, 08:18)
 
 **In short.** Build 14 of 0.1.4 is in main and on the HP and the MacBook. Both passed all automatic hardware tests. The HP runs tests under Linux again.
 
 **Next**
-1. The short wait `Busy()` must hold with a wrong clock reading: one that is too high makes it wait 43 s
+1. Build 15: an interim version passed the whole series. Still to come in: the Command Prompt's start without a desktop, questions without a desktop, and more work on the walls around programs. Then the series once more, VirtualBox and the three real computers
 2. The HP: our own starter, once at first, then for good. It is to switch between CalicOS and Linux. The network card after an ordinary restart out of Linux
-3. Build 15: code in documents, files that an ended program leaves open
-4. Also build 15, as far as it is ready: the Command Prompt (roadmap 16f), **required for 0.1.5** (Steve, 2 January)
-5. 0.1.5 when all of that is clean. It waits for no check by hand (Steve, 2 January): what only a person can hear or feel is listed as not tested
-6. The HP 17 laptop again with build 15: all its memory, its second disk, the clock
+3. The Command Prompt (roadmap 16f), steps 6 and 7, **required for 0.1.5** (Steve, 2 January)
+4. 0.1.5 when all of that is clean. It waits for no check by hand (Steve, 2 January): what only a person can hear or feel is listed as not tested
+5. The HP 17 laptop again with build 15: all its memory, its second disk, the clock
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
-**Jobs running:** the Command Prompt, steps 3 and 4, in their tests; code in documents (known problem 12); files that an ended program leaves open (known problem 123) and parts of the system that can still end; one table of all our computers' logs (docs/SEARCH-INDEX.md, step 1). Paused: RISC-V
+**Jobs running:** the Command Prompt, step 5, in its tests; questions without a desktop; the walls around programs; sound that loses pieces on a loaded computer. Paused: RISC-V
 
 **Waiting for Steve, no hurry**
 - Which things in the root of C should be hidden?
@@ -23,6 +22,14 @@
 - A real game controller, and Steve's own Atari disk images
 
 ## Log
+
+**2 Jan, 08:18. An interim build 15 passed the whole series.**
+- *Result:* all 155 steps, in two runs, on two images that differ by one repair. Merged since then and not yet through the whole series: the clock repair and the last small things of ring 3. Nothing of build 15 is on a real computer yet, and its code isn't in main yet
+- *In it:* locks and files of ended programs, code, pictures and songs in documents, the Command Prompt steps 1 to 4, memory and disks of the laptop, the clock beside Linux
+- *My mistake:* the clock repair beside Linux was merged without the ring 3 test. For ten minutes no walled program started in that build. Found by the next series and repaired
+- *Found:* started without a desktop, any question in a window restarted the computer. In Calico C, && and || stop early only in conditions, not in a return, and so a function was called that isn't there. Build 14 has it too. The repair is in its tests
+- *One wrong clock reading* no longer upsets the time or a wait: 0 of 2400, before 1000 of 1000
+- *Tests:* nine that stood beside the series belong to it now. The scheduler starts no random tests on a computer with too much to do, and it no longer stops all random tests while one test copies its image
 
 **2 Jan, 04:59. The laptop uses all its memory; the HP changes systems by itself.**
 - *Laptop:* 7880 MB instead of 1737, with the repaired loader. Memory, processor and device tests passed there

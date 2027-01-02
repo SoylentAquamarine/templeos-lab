@@ -62,7 +62,7 @@ class Machine(safe_vm.Safe):
                 return True
             if self.gone():
                 return False
-            if go > 2:
+            if go > 0:
                 self.type("exit\n")
                 time.sleep(3)
         return False

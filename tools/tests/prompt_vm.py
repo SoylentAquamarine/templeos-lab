@@ -28,11 +28,11 @@ from tools.tests import slot_vm as sv, ssh_guest as sg  # noqa: E402
 
 SRC = ("System/Prompt/MakePrompt.HC", "System/Prompt/Screen.HC", "System/Prompt/Language.HC",
        "System/Prompt/Commands.HC", "System/Prompt/Changes.HC", "System/Prompt/Open.HC",
-       "System/Prompt/Window.HC", "System/Ring3/Term.HC", "System/StartUp/Once.HC")
+       "System/Prompt/Window.HC", "System/Ring3/Term.HC", "System/StartUp/Once.HC", "System/StartUp/CmdStart.HC")
 KEYS = {"$": "shift-4", "~": "shift-grave_accent", "|": "shift-backslash", "^": "shift-6", "@": "shift-2",
         "?": "shift-slash", "`": "grave_accent", "\t": "tab"}
 COMMANDS = ("cd", "C:", "cls", "date", "dir", "drives", "exit", "help", "mem", "time", "type", "ver",
-            "copy", "del", "md", "move", "rd", "ren", "edit", "find")
+            "copy", "del", "md", "move", "rd", "ren", "edit", "find", "desktop", "restart", "shell", "shutdown")
 
 sys.path.insert(0, str(ROOT / "tools"))
 from calicos_compress import compress  # noqa: E402
@@ -156,18 +156,18 @@ def lang(g, say):
     say(all(re.search(rf"^  {re.escape(c)} ", r, re.M) for c in ("cd", "cls", "date", "dir", "drives", "exit", "help", "mem", "time",
                                                            "type", "ver", "copy", "del", "md", "move", "rd", "ren", "edit",
                                                            "find")) and "C:  D:" in r, "help lists every command", r)
-    say(not re.search(r"^  (shutdown|restart|shell|desktop) ", r, re.M),
-        "and none of a later step", r)
+    say(all(re.search(rf"^  {c} ", r, re.M) for c in ("shutdown", "restart", "shell", "desktop")),
+        "and the ones that start and end things", r)
     r = run(g, "help dir", "cd /?", "DIR /?", "help C:", "help d:", "help chdir")
     say("Type:     dir [name] [/w] [/p]" in r and "Example:  dir *.txt /p" in r and r.count("Goes to a folder") == 2
         and r.count("Goes to another drive") == 2 and "Also:     chdir" in r, "help name and name /?", r)
-    r = run(g, "help shutdown", "help dri", "help a b")
-    say('There is no help for "shutdown"' in r and "Did you mean help dir?" in r and "one command at a time" in r.replace("\n", " "), "help for what isn't there", r)
-    r = run(g, "dri", "DIT", "tpye x", "hepl", "ls", "quit", "shutdown", "zzzzzz")
+    r = run(g, "help format", "help dri", "help a b")
+    say('There is no help for "format"' in r and "Did you mean help dir?" in r and "one command at a time" in r.replace("\n", " "), "help for what isn't there", r)
+    r = run(g, "dri", "DIT", "tpye x", "hepl", "ls", "quit", "format", "zzzzzz")
     say(all(f'There is no command or program called "{w}". Did you mean {m}?' in r for w, m in
             (("dri", "dir"), ("DIT", "dir"), ("tpye", "type"), ("hepl", "help"), ("ls", "dir"), ("quit", "exit"))),
         "did you mean", r)
-    say('There is no command or program called "shutdown".' in r
+    say('There is no command or program called "format".' in r
         and 'There is no command or program called "zzzzzz".\nType help for the list.' in r,
         "no suggestion: where the list is", r)
     r = run(g, 'Dir;', 'Copy("a","b");')
@@ -517,31 +517,34 @@ def window(g, say):
     def asked(line):
         w.type(line + "\n")
         time.sleep(3)
-    asked("rd One")
+    g.ask('FileWrite("C:/Home/One/a.q","1",1);FileWrite("C:/Home/One/b.q","2",1);rb="";')
+    asked("del One\\*.q")
     w.shot("question")
     g.key("ret")
-    t = w.until(lambda t: "Nothing was changed." in t)
-    say("Nothing was changed." in t and there(g, "C:/Home/One"), "the question: Enter means No", t[-300:])
-    asked("rd One")
+    t = w.until(lambda t: "Nothing was deleted." in t)
+    say("Nothing was deleted." in t and there(g, "C:/Home/One/a.q"), "the question: Enter means No", t[-300:])
+    asked("del One\\*.q")
     g.key("right", "ret")
     w.until(lambda t: t.endswith("C:\\Home>"))
     time.sleep(1)
-    say(not there(g, "C:/Home/One"), "Yes, chosen by hand, does it")
+    say(not there(g, "C:/Home/One/a.q") and not there(g, "C:/Home/One/b.q"), "Yes, chosen by hand, does it")
+    g.ask('FileWrite("C:/Home/One/c.r","1",1);FileWrite("C:/Home/One/d.r","2",1);rb="";')
     g.ask(clip.format(lit("y\n")))
-    asked("del letter.txt")
+    asked("del One\\*.r")
     w.shot("question2")
     g.key("ctrl-v")
     time.sleep(1)
-    say(there(g, "C:/Home/letter.txt") and "Nothing was" not in w.text().split("del letter.txt")[-1], "pasting does not answer a question")
+    say(there(g, "C:/Home/One/c.r") and "Nothing was" not in w.text().split("del One\\*.r")[-1], "pasting does not answer a question")
     g.key("esc")
-    w.until(lambda t: "Nothing was deleted." in t)
-    t = w.text().split("del letter.txt")[-1]
-    say(there(g, "C:/Home/letter.txt") and "Nothing was deleted." in t, "Esc is No", t)
+    w.until(lambda t: "Nothing was deleted." in t.split("del One\\*.r")[-1])
+    t = w.text().split("del One\\*.r")[-1]
+    say(there(g, "C:/Home/One/c.r") and "Nothing was deleted." in t, "Esc is No", t)
     # New windows
     w.type("edit letter.txt\n")
     time.sleep(4)
     w.shot("edit")
-    say((g.folder / "edit.ppm").stat().st_size > 0, "edit opens a window (see edit.ppm)")
+    title = g.ask("Free(rb);rb=StrNew(sys_focus_task->task_title);")
+    say("Question" not in title, "edit opens a window, without a warning about a lower-case .txt (see edit.ppm)", title)
     g.key("shift-esc")
     time.sleep(2)
     w.type("hello\n")
@@ -651,12 +654,12 @@ def change(g, say):
         and "into itself" in r, "move stays in bounds", r)
     # del
     r = run(g, "del New\\letter.txt")
-    say("[asks: move this file to the Recycle Bin |" in r and "Nothing was deleted." in r and there(g, home + "New/letter.txt"),
-        "del asks, and No keeps it", r)
-    r = run(g, "del New\\letter.txt", yes=True)
-    say("1 file is in the Recycle Bin." in r and gone(home + "New/letter.txt"), "yes: into the Recycle Bin", r)
+    say("[asks" not in r and "1 file is in the Recycle Bin." in r and gone(home + "New/letter.txt"),
+        "del of one file: into the Recycle Bin, without a question", r)
     say(g.ask('CDirEntry *l=FilesFind("C:/RecycleBin/*letter.txt");rb=MStrPrint("%d",l!=NULL);DirTreeDel(l);') == "1",
         "and it can be put back from there")
+    r = run(g, "del Work\\*.dat")
+    say("move 2 files that fit" in r and "Nothing was deleted." in r and there(g, home + "Work/one.dat"), "del of several asks, and No keeps them", r)
     r = run(g, "del Work\\*.dat", yes=True)
     say("move 2 files that fit" in r and "2 files are in the Recycle Bin." in r and gone(home + "Work/one.dat")
         and there(g, home + "Work/three.log"), "del by a mask: one question with the number", r)
@@ -674,10 +677,17 @@ def change(g, say):
     # rd
     r = run(g, "rd New", "rd letter.txt", "rd nothing", "rd ssh", "rd C:\\System", "rd C:\\", "rd ..\\etc", yes=True)
     say("isn't empty" in r and there(g, home + "New") and there(g, home + "ssh/id.txt") and there(g, "C:/System"), "rd takes only an empty folder", r)
-    r = run(g, "md Gone", "rd Gone")
-    say("[asks: move this empty folder" in r and there(g, home + "Gone"), "rd asks, and No keeps it", r)
-    r = run(g, "rmdir Gone", yes=True)
-    say(gone(home + "Gone"), "yes: it is gone", r)
+    r = run(g, "md Gone", "rd Gone", "md Gone2", "rmdir Gone2")
+    say("[asks" not in r and gone(home + "Gone") and gone(home + "Gone2"), "rd of an empty folder: into the bin, without a question", r)
+    # the older file under the other spelling goes, also for several files
+    g.ask('DirMk("C:/Home/Spell");DirMk("C:/Home/SpellTo");FileWrite("C:/Home/Spell/a.txt","new a",5);'
+          'FileWrite("C:/Home/Spell/b.txt","new b",5);FileWrite("C:/Home/SpellTo/a.txt.Z","old a",5);rb="";')
+    r = run(g, "copy Spell\\*.txt SpellTo", yes=True)
+    say("replace 1 there" in r and read(g, home + "SpellTo/a.txt") == "new a"
+        and g.num(f"FileFind({lit(home + 'SpellTo/a.txt.Z')})") == 0
+        and there(g, home + "SpellTo/b.txt"), "copy of several over a packed file: the old one doesn't stay beside the new", r)
+    r = run(g, "copy Spell\\a.txt Spell\\a.txt.Z", "move Spell\\a.txt Spell\\a.txt.Z", yes=True)
+    say(r.count("That is the same file") == 2 and read(g, home + "Spell/a.txt") == "new a", "a file and its packed spelling are one", r)
     # names beyond ASCII
     u = "Gr\x81\xe1e"    # CalicOS's own letters
     r = run(g, f"md {u}", f"copy letter.txt {u}\\{u}.txt", f"ren {u}\\{u}.txt \x84.txt", f"type {u}\\\x84.txt", f"dir {u}")
@@ -775,6 +785,16 @@ def stick(g, say):
             f"del {c}:\\onlyread.txt", f"ren {c}:\\onlyread.txt z", f"edit {c}:\\new.txt", yes=True)
     say(there(g, "C:/Home/cd.txt") and not there(g, "C:/Home/y.txt") and r.count("can't be written to") >= 5,
         "a disk that can't be written to", r)
+    # A drive without a Recycle Bin: deleting is for good there, and always asks
+    g.ask(f"Fmt('{u}',TRUE,FALSE,FSt_REDSEA);Drv('C');rb=\"\";", seconds=120)
+    say(g.num(f"BinDrive('{u}')") == 0, "the stick is a drive without a Recycle Bin now")
+    g.ask(f'DirMk("{u}:/T");DirMk("{u}:/T/E");FileWrite("{u}:/T/one.txt","1",1);rb="";')
+    r = run(g, f"del {u}:\\T\\one.txt", f"rd {u}:\\T\\E")
+    say(r.count("[asks: delete") == 2 and there(g, f"{u}:/T/one.txt") and there(g, f"{u}:/T/E"),
+        "del of one file and rd ask where it would be for good, and No keeps both", r)
+    r = run(g, f"del {u}:\\T\\one.txt", f"rd {u}:\\T\\E", yes=True)
+    say("1 file deleted." in r and not there(g, f"{u}:/T/one.txt") and not there(g, f"{u}:/T/E"), "and yes deletes them", r)
+    g.ask(f"Fmt('{u}',TRUE,FALSE,FSt_FAT32);Drv('C');rb=\"\";", seconds=120)
     # Ctrl-Alt-C's way, without a window: the copy is broken off and its room is free again
     g.ask(BIG_MAKE, seconds=200)
     g.order(f'Free(rb);rb=CmdpRun("copy big.dat {u}:\\\\");', 1)

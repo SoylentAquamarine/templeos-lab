@@ -7,7 +7,7 @@ U0 TXTPutS(CDoc *doc,U8 *st,I64 *_col)
     switch (ch) {
       case '\t':
 	do {
-	  DocPutKey(doc,CH_SPACE,0);
+	  DocPutKey(doc,CH_SPACE,SCF_PRINTED);
 	  *_col=*_col+1;
 	} while (*_col&7);
 	break;
@@ -27,7 +27,7 @@ U0 TXTPutS(CDoc *doc,U8 *st,I64 *_col)
 
       default:
 	if (CH_SPACE<=ch<0x7F || ch=='\n')
-	  DocPutKey(doc,ch,0);
+	  DocPutKey(doc,ch,SCF_PRINTED);
 	else
 	  DocPrint(doc,".");
 	*_col=*_col+1;

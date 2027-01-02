@@ -29,15 +29,15 @@ SHORT = "smoke,ccfix_vm,kern_vm,shell_vm,ring3_vm,doc_vm,allow_vm,bin_vm"
 # and what came since. A test in tools/tests/*_vm.py that is not here is named by gate, so that none is forgotten
 FULL = ["shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for p in
         ("run+bad+copy+put", "card+use+large", "left+dead+cable", "screen+term+end")),
-        "smoke", "ccfix_vm", "kern_vm", "shell_vm", "ring3_vm", "calls_fuzz_vm", "doc_vm", "allow_vm", "pick_vm",
+        "smoke", "ccfix_vm", "kern_vm", "shell_vm", "ring3_vm", "calls_fuzz_vm", "press_vm", "esc_vm", "doc_vm", "allow_vm", "pick_vm",
         "song_vm", "efi_vm", "efi_slot", "safe_vm", "bin_vm", "parts_vm", "ring3_core_vm", "ring3_disk_vm", "net_vm",
         "ssh_server_vm", "ring3_sound_vm", "ring3_games_vm", "stream_vm", "music_player_vm", "mod_vm", "games_vm",
         "old_disks_vm", "usb_watch_vm", "slot_vm", *(f"shell_fuzz:--seed {s}" for s in range(51, 57)),
         "shell_fuzz:--constants", "shell_fuzz:--after-errors",
         "usb_plug_vm", "term_vm", "ring3_lines_vm", "dotdot_vm",
         *(f"worker_vm:--only {p}" for p in ("off+kinds+soak+ring3", "asks+asksfree", "log+page+switch+refuse", "debugger+record", "crash")), "video_vm", "disk_error_vm", "clock_vm",
-        "popup_vm", "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
-        "pad_vm", "high_screen_vm", "battery_vm", "last_block_vm", "prompt_vm", "packetview_vm", "macros_vm", "pictures_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
+        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
+        "pad_vm", "boot_vm", "popup_vm", "high_screen_vm", "battery_vm", "last_block_vm", "prompt_vm", "packetview_vm", "macros_vm", "pictures_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
 BY_HAND = {"vbox_vm", "arch_beside_vm", "raid_mode_vm", "update_vm"}      # VirtualBox, an Arch image, a kernel of its own, the key
 # Test -> (the dictionary in it that names its parts, or the parts; parts that are left out; parts in one run).
 # A part that is a list itself is a run with these parts. kern_vm: each run stays under about 7 minutes
@@ -52,6 +52,8 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
          "ring3_games_vm": (["1/3", "2/3", "3/3"], set(), 1),
          # Without holes-16: it takes 15 GB. By hand, when the computer does nothing else
          "mem_vm": (["plain-4", "holes-4", "holes-safe", "twice-4", "odd-4", "far-4", "vast-4", "full-4"], set(), 1),
+         "boot_vm": ([["uefi2", "uefi3", "uefi4", "uefi6"], ["bios2", "bios3", "bios4"], ["sata2", "nvme2", "usb2"],
+                      ["broken", "crash", "nostart", "desktop", "ends"]], set(), 1),
          "prompt_vm": ([["lang", "fuzz"], "change", "stick", "window"], set(), 1),
          "macros_vm": (["ask", ["walls", "file"], ["keep", "system"]], set(), 1),
          "popup_vm": (["uefi-2-1", "uefi-2-2", "uefi-3-1", "uefi-3-2", "bios-2-1", "bios-2-2", "bios-3-1", "bios-3-2"], set(), 2),

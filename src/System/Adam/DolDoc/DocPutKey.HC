@@ -10,6 +10,9 @@ public U0 DocPutKey(CDoc *doc,I64 ch=0,I64 sc=0)
 
   if (!doc && !(doc=DocPut) || doc->doc_signature!=DOC_SIGNATURE_VAL)
     return;
+//Printed text isn't typed: as keys, these are Save As, Paste, File Manager and so on
+  if (sc&SCF_PRINTED && ch<CH_SHIFT_SPACE && ch!='\t' && ch!='\n' && ch!='\r' && ch!=CH_BACKSPACE)
+    ch='.';
   if (doc->user_put_key && (*doc->user_put_key)(doc,doc->user_put_data,ch,sc))
     return;
   unlock=DocLock(doc);

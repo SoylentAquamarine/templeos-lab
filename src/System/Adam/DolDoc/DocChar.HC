@@ -481,8 +481,8 @@ U0 EdCharIns(I64 ch,I64 sc,CDoc *doc)
   if (ch=='\r') goto ic_done;
 
     ic_cont:
-  if ((ch==CH_SPACE || ch=='\n') &&
-	!(sc & (SCF_CTRL|SCF_SHIFT)) &&
+  if ((ch==CH_SPACE || ch=='\n') &&	//Only a key presses it, never text that is printed
+	!(sc & (SCF_CTRL|SCF_SHIFT|SCF_PRINTED)) &&
 	doc_ce->de_flags &
 	(DOCEF_LINK|DOCEF_TREE|DOCEF_LST|DOCEF_CHECK_COLLAPSABLE|
 	DOCEF_LEFT_MACRO|DOCEF_LEFT_EXP|DOCEF_LEFT_CB|DOCEF_LEFT_IN_STR |
@@ -492,7 +492,7 @@ U0 EdCharIns(I64 ch,I64 sc,CDoc *doc)
     DocLock(doc);
     goto ic_done;
   }
-  if (doc_ce->type_u8==DOCT_HEX_ED) {
+  if (doc_ce->type_u8==DOCT_HEX_ED && !(sc&SCF_PRINTED)) {	//It can be the memory itself
     if (doc_ce->de_flags&DOCEF_DEREF_DATA &&
 	  !(doc_ce->de_flags&DOCEF_REMALLOC_DATA))
       st=doc_ce->data;
