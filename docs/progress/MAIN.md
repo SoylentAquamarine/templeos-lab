@@ -1,6 +1,6 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 08:18)
+## Now (2 Jan 2027, 09:40)
 
 **In short.** Build 14 of 0.1.4 is in main and on the HP and the MacBook. Both passed all automatic hardware tests. The HP runs tests under Linux again.
 
@@ -13,7 +13,7 @@
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
-**Jobs running:** the Command Prompt, step 5, in its tests; questions without a desktop; the walls around programs; sound that loses pieces on a loaded computer. Paused: RISC-V
+**Jobs running:** the start menu's text and its tests; the walls around programs; the Command Prompt, steps 6 and 7; sound that loses pieces on a loaded computer; the HP's own starter; test files in memory instead of on the disk. Paused: RISC-V
 
 **Waiting for Steve, no hurry**
 - Which things in the root of C should be hidden?
@@ -22,6 +22,11 @@
 - A real game controller, and Steve's own Atari disk images
 
 ## Log
+
+**2 Jan, 09:40. Build 15: the Command Prompt can start alone; the SSD was jammed.**
+- *Merged, not yet on a real computer:* the start menu's numbers 2 to 4 (Command Prompt, two safe modes) and questions without a desktop
+- *Result of a series on most of it:* 67 of 72. The loader wrote only the first 254 characters of the longer start menu, and one shutdown test expected what was true before. Both are being repaired
+- *Failure:* from 09:10 to 09:32 the ThinkStation's SSD was so busy that even small commands took minutes. A test's disk of 128 GB, nearly empty, was copied in full. Tests and builds also wrote 1.9 TB in 20 hours, too much for this disk. Work files of tests move into memory. Failed results from those minutes are repeated
 
 **2 Jan, 08:18. An interim build 15 passed the whole series.**
 - *Result:* all 155 steps, in two runs, on two images that differ by one repair. Merged since then and not yet through the whole series: the clock repair and the last small things of ring 3. Nothing of build 15 is on a real computer yet, and its code isn't in main yet
