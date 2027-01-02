@@ -13,7 +13,7 @@ runs there can change everything. The goal is that only the kernel, the drivers 
 
 Each of the 152 was started in ring 3 and, where that worked, compared with how it was before: its text, its pictures, a few keys and the mouse.
 43 do the same there, so they run there since 2 January 2027, from Files and with F5 (`PW_EXAMPLES` in `DocPopUp.HC`).
-`MsgLoop` and `RandDemo` came last: of a link in printed text, a program in ring 3 shows the words. If one is changed and
+MsgLoop and RandDemo came last: of a link in printed text, a program in ring 3 shows the words. If one is changed and
 then needs more, it says so, and the question for full rights comes, as with a person's own program.
 
 What is different for those: when one has ended, its functions aren't there at the prompt. With `#include` at the prompt with full rights
@@ -42,7 +42,7 @@ everything is as before.
 | Shows the system's memory | `MemDemo` |
 | Names the processor and measures it (`CPURep`) | `Lectures/AndNotMod`, `Lectures/FixedPoint`, `Lectures/FixedPointAdvanced`, `Lectures/Optimization` |
 | Goes through the system's dictionary. Ring 3 gets one word at a time | `PhoneNumWords`, `SuggestSpelling`, `WordSearch` |
-| Keeps lines in the system's own registry, to be run at the next start (`Once`), or takes a value as the result of `RegExe`. In ring 3 that is always 0, without a word. Nothing else uses it: saved variables, as in `Templates/Registry1`, work | `OnceDemo`, `RegistryDemo` |
+| Keeps lines in the system's own registry, to be run at the next start (`Once`), or takes a value as the result of `RegExe`. In ring 3 that is always 0, without a word. Nothing else uses it: saved variables (Registry1 in Templates) work | `OnceDemo`, `RegistryDemo` |
 | SQLite is in the system's own task | `Sqlite` |
 | Only defines functions, to be used at the prompt afterwards. Those would be gone | `Templates/ODE1`, `Templates/Util1` |
 

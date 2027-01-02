@@ -89,7 +89,8 @@ def links(image, folder):
     lines = [f"{i}:{a}:".replace("$", "$$").replace('"', '\\"') for i, (a, _) in enumerate(LINKS)]
     source = "U0 T()\n{\n" + "".join(f'  "{x}\\n";\n' for x in lines) + "}\nT;\n"
     g = Guest(image, folder, extra=[("Home/Lk.HC", source.encode())])
-    g.ask('Adam("CTask *et=NULL,*et2=NULL;");et=User("DocClear;R3App(\\"C:/Home/Lk.HC\\");\\n");Sleep(4000);')
+    g.ask('Adam("CTask *et=NULL,*et2=NULL;");rb=StrNew("ok");')
+    g.ask('et=User("DocClear;R3App(\\"C:/Home/Lk.HC\\");\\n");Sleep(4000);')
     text = re.sub(r"\$FG,4\$|\$FG\$", "", g.ask('rb=DocSave(DocPut(et));'))
     for i, (a, b) in enumerate(LINKS):
         say(f"{i}:{b}:" in text, f"printed {a!r}: shown as {b!r}")
