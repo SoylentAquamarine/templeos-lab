@@ -92,7 +92,26 @@ SONGS = {
 DOCS = {**SIZES, **SLOW, **SONGS}
 SHOWN = ("good", "flood", "textempty", "splinezero")  # real pictures: these may be drawn
 HELP = r'''
-public CTask *xw=NULL;
+public Bool PsKept(U8 *name)
+{//Read, saved, and the saved one saved again: is the picture's data there, and the command?
+  I64 n1,n2,l1,l2;
+  U8 *to="C:/Home/Xkept.DD",*a,*b;
+  CDoc *d=DocRead(name);
+  Bool res;
+  StrCpy(d->filename.name,to);
+  DocWrite(d);
+  DocDel(d);
+  d=DocRead(to);
+  DocWrite(d);
+  DocDel(d);
+  a=FileRead(name,&n1);
+  b=FileRead(to,&n2);
+  l1=StrLen(a)+1+16; l2=StrLen(b)+1+16;
+  res=StrMatch("$$SP",b) && n1-l1==n2-l2 && !MemCmp(a+l1,b+l2,n1-l1);
+  Free(a);
+  Free(b);
+  return res;
+}
 public I64 ps_n=0,ps_bad=0,ps_cost=0,ps_songs=0;
 public U8 *ps_list=NULL;
 public F64 ps_ms=0;
@@ -137,26 +156,6 @@ public U0 PsTree(CDirEntry *de)
       Yield;
     }
   DCDel(dc);
-}
-public Bool PsKept(U8 *name)
-{//Read, saved, and the saved one saved again: is the picture's data there, and the command?
-  I64 n1,n2,l1,l2;
-  U8 *to="C:/Home/Xkept.DD",*a,*b;
-  CDoc *d=DocRead(name);
-  Bool res;
-  StrCpy(d->filename.name,to);
-  DocWrite(d);
-  DocDel(d);
-  d=DocRead(to);
-  DocWrite(d);
-  DocDel(d);
-  a=FileRead(name,&n1);
-  b=FileRead(to,&n2);
-  l1=StrLen(a)+1+16; l2=StrLen(b)+1+16;
-  res=StrMatch("$$SP",b) && n1-l1==n2-l2 && !MemCmp(a+l1,b+l2,n1-l1);
-  Free(a);
-  Free(b);
-  return res;
 }
 '''
 RANDOM = r'''
