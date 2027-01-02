@@ -266,8 +266,14 @@ VECTORS
   Is(AcctCheck("P32","x"),ACCTE_OK,"the last one gets in");
 
   Say("a disk that can't be written");
-  acct_dir="C:/Home/NotThere/AcT";
+  DirMk("C:/Home/AcT2");
+  DirMk("C:/Home/AcT2/secrets.txt");	//A folder is in the way
+  acct_dir="C:/Home/AcT2";
   Is(AcctAdd("Steve","x",ACCTL_ADMIN),ACCTE_WRITE,"says so");
+  Check(AcctState==ACCTS_NONE,"and there is no half account");
+  acct_dir="Q:/etc";
+  Check(AcctState==ACCTS_DAMAGED,"a disk that can't be read: damaged, not without accounts");
+  Is(AcctAdd("Steve","x",ACCTL_ADMIN),ACCTE_DAMAGED,"and nobody begins anew there");
   acct_dir="C:/Home/AcT";
   Check(!acct_lock && !acct_task,"the lock is open");
 }
