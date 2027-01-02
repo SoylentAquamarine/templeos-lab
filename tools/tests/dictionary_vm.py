@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.tests import slot_vm as sv  # noqa: E402
+from tools.tests import attic, slot_vm as sv  # noqa: E402
 
 SRC = ROOT / "src/System/Adam/AutoComplete"
 RUN = r'''
@@ -147,6 +147,7 @@ def main():
     sv.run("mcopy", "-o", "-i", c, "-", "::/System/StartUp/Once.HC",
            data=once.replace(sv.MARK, b'Adam("#include \\"::/Home/Dt\\";");\n' + sv.MARK))
     sv.run("mcopy", "-o", "-i", c, "-", "::/Home/Dt.HC", data=RUN.encode("latin-1"))
+    attic.put(c, ["PhoneNumWords.HC", "SuggestSpelling.HC", "WordSearch.HC"])
     said = lambda: sv.run("mtype", "-i", c, "::/Logs/Dict.TXT", ok=False).decode("latin-1")  # noqa: E731
     sv.start(raw, folder, 240, lambda s, w: "\nEND" in said())
     text = said()

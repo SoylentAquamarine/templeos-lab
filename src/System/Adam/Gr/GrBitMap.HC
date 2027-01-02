@@ -1727,7 +1727,7 @@ gr_done:
 public I64 GrHLine(CDC *dc=GR_DC,I64 x1,I64 x2,I64 y,I64 z1=0,I64 z2=0)
 {//3D. No transformation or thick.
 //Returns cnt of pixs changed
-  //Uses $LK,"fixed-point",A="FI:::/Programs/Examples/Lectures/FixedPoint.HC"$.
+  //Uses fixed-point.
   I64 dist,dx,dz,z,res=0,i,j,d;
   U8 *dst;
   CColorROPU32 c,c2,color=dc->color,bkcolor=dc->bkcolor,dither_colors;
@@ -1896,7 +1896,7 @@ gr_done:
 public I64 GrVLine(CDC *dc=GR_DC,I64 x,I64 y1,I64 y2,I64 z1=0,I64 z2=0)
 {//3D. No transformation or thick.
 //Returns cnt of pixs changed
-  //Uses $LK,"fixed-point",A="FI:::/Programs/Examples/Lectures/FixedPoint.HC"$.
+  //Uses fixed-point.
   I64 dist,dy,dz,z,res=0,i,j,d;
   U8 *dst;
   CColorROPU32 c,c2,color=dc->color,bkcolor=dc->bkcolor,dither_colors;

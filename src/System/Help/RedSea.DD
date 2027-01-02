@@ -41,4 +41,4 @@ RedSea file system has no bad block table and no redundant allocation table.
 
 RedSea keeps only a bitmap of the blocks that are in use. It has no chain of blocks and no FAT table. So every file lies in one piece and cannot grow, and programs read and write whole files. This is also why compressed files work: a file is packed and unpacked whole.
 
-A program that must change parts of a file gives the size when it makes the file with $LK,"FOpen",A="MN:FOpen"$(). After that it reads and writes blocks, counted from the start of the file, with $LK,"FBlkRead",A="MN:FBlkRead"$() and $LK,"FBlkWrite",A="MN:FBlkWrite"$(). The size cannot change later. See $LK,"::/Programs/Examples/Dsk/DataBase.HC"$.
+A program that must change parts of a file gives the size when it makes the file with $LK,"FOpen",A="MN:FOpen"$(). After that it reads and writes blocks, counted from the start of the file, with $LK,"FBlkRead",A="MN:FBlkRead"$() and $LK,"FBlkWrite",A="MN:FBlkWrite"$(). The size cannot change later.

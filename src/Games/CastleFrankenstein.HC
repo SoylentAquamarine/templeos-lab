@@ -1,4 +1,4 @@
-//Uses $LK,"fixed-point",A="FI:::/Programs/Examples/Lectures/FixedPoint.HC"$.
+//Uses fixed-point.
 
 RegDft("CalicOS/CastleFrankenstein","F64 best_score=9999;\n");
 RegExe("CalicOS/CastleFrankenstein");

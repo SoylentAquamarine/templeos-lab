@@ -480,20 +480,20 @@ I64 pmTab=0,pmItem=0;
 U8 *pmTabs[4]={"Essentials","Explore","Games","Code"};
 U8 *pmTitle[24]={
   "Welcome","Help index","Demo index","Applications","Home files","Original menu",
-  "Graphics","Sound","Documents","Lectures","Games folder","Examples",
+  "Graphics","Sound","Documents","Tests","Games folder","Examples",
   "Titanium","Black Diamond","Flap Bat","Varoom","Flat Tops","Bomber Golf",
-  "Kernel","Compiler","Adam","Assembly","Multicore","Startup file"};
+  "Kernel","Compiler","Adam","Drivers","Network","Startup file"};
 U8 *pmSub[24]={
   "Read the guide","Look up commands","Browse examples","Installed programs","Your workspace","Classic Ctrl+M view",
-  "Drawing & animation","Music & effects","DolDoc samples","Programming lessons","All game sources","Browse all demos",
+  "Drawing library","Example songs","Help pages","System tests","All game sources","A database program",
   "Take flight","Mountain slopes","Dodge obstacles","Motor racing","Naval strategy","Aerial challenge",
-  "System internals","Calico C toolchain","Desktop services","Low-level demos","Parallel examples","View StartOS.HC"};
+  "System internals","Calico C toolchain","Desktop services","Hardware support","Network code","View StartOS.HC"};
 U8 *pmPath[24]={
   "Welcome","HelpIndex","DemoIndex","::/Programs","~","",
-  "::/Programs/Examples/Graphics","::/Programs/Examples/Snd","::/Programs/Examples/DolDoc","::/Programs/Examples/Lectures","::/Games","::/Programs/Examples",
+  "::/System/Adam/Gr","::/Programs/CalicoMusic/Examples","::/System/Help","::/System/Tests","::/Games","::/Programs/Examples",
   "::/Games/Titanium/Run","::/Games/BlackDiamond.HC","::/Games/FlapBat.HC",
   "::/Games/Varoom.HC","::/Games/FlatTops.HC","::/Games/BomberGolf.HC",
-  "::/System/Kernel","::/System/Compiler","::/System/Adam","::/Programs/Examples/Asm","::/Programs/Examples/MultiCore","::/StartOS.HC"};
+  "::/System/Kernel","::/System/Compiler","::/System/Adam","::/System/Drivers","::/System/Network","::/StartOS.HC"};
 U8 pmIcon[24]={4,4,4,1,1,6,1,3,4,4,2,1,2,2,2,2,2,2,1,1,1,0,0,4};
 
 U0 PMDraw(CDC *d)
@@ -652,12 +652,11 @@ U8 *smProgCmd[SM_PROG_N]={"!prompt","Explorer;","Cd(\"::/Games\");FileMgr;",
   "R3App(\"::/Programs/Logic/Run.HC\");","R3App(\"::/Programs/Span/Run.HC\");",
   "R3App(\"::/Programs/Strut/Run.HC\");","#include \"::/Programs/GrModels/Run\";","R3App(\"::/Programs/Eyes/Run.HC\");",
   "!read","!tools"};
-#define SM_DEV_N	10
-U8 *smDev[SM_DEV_N]={"Development window","Calico C Shell","Kernel source","Compiler source","Adam source","Demos","Assembly demos",
-  "Multicore demos","Startup file","Personal Menu"};
+#define SM_DEV_N	7
+U8 *smDev[SM_DEV_N]={"Development window","Calico C Shell","Kernel source","Compiler source","Adam source",
+  "Startup file","Personal Menu"};
 U8 *smDevCmd[SM_DEV_N]={"!dev","!user","Cd(\"::/System/Kernel\");FileMgr;","Cd(\"::/System/Compiler\");FileMgr;",
-  "Cd(\"::/System/Adam\");FileMgr;","Cd(\"::/Programs/Examples\");FileMgr;","Cd(\"::/Programs/Examples/Asm\");FileMgr;",
-  "Cd(\"::/Programs/Examples/MultiCore\");FileMgr;","Type(\"::/StartOS.HC\");DocTop;View;","!pm"};
+  "Cd(\"::/System/Adam\");FileMgr;","Type(\"::/StartOS.HC\");DocTop;View;","!pm"};
 #define SM_SYS_N	10
 U8 *smSys[SM_SYS_N]={"Task manager","Messages","Processors and drives","Memory","USB devices","Start-up log",
   "Network status","Packet viewer","Install CalicOS","C Shell with full rights"};

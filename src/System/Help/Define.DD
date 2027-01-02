@@ -4,6 +4,5 @@ If you have an $FG,2$@$FG$ as the first char of a define list entry, it is an al
 
 Each task can load its own Define strings.  Remember, when a $LK,"Hash",A="HI:Hash"$ table is searched for a string, if it is not found, the parent task's table is searched.
 
-The $LK,"DolDoc",A="FI:::/System/Help/DolDocOverview.DD"$ framework supports text that changes based on entries in the task's symbol table.  Set a text entry with a $FG,2$D=$FG$ arg, as in $FG,2$$$TX,"",D="DD_MYSTRING"$$$FG$.  See $LK,"::/Programs/Examples/DolDoc/DefineStr.HC"$, $LK,"::/System/Adam/ADefine.HC"$ and $LK,"::/System/Help/MemOverview.DD"$.
+The $LK,"DolDoc",A="FI:::/System/Help/DolDocOverview.DD"$ framework supports text that changes based on entries in the task's symbol table.  Set a text entry with a $FG,2$D=$FG$ arg, as in $FG,2$$$TX,"",D="DD_MYSTRING"$$$FG$.  See $LK,"::/System/Adam/ADefine.HC"$ and $LK,"::/System/Help/MemOverview.DD"$.
 
-See $LK,"::/Programs/Examples/Define.HC"$.

@@ -261,7 +261,7 @@ Bool JobResScan(CJob *rqst=NULL,I64 *_res=NULL)
 }
 
 I64 JobResGet(CJob *rqst=NULL)
-{//See $LK,"::/Programs/Examples/MultiCore/Lock.HC"$
+{
   I64 res;
   CJob *tmpc1;
   Bool ran;

@@ -64,8 +64,10 @@ open(sys.argv[3], "wb").write(compress(open(sys.argv[2], "rb").read()))' \
   cp "$base/files.txt" "$out/files.txt" || exit 2	# the same files as the base
 else
   # Every .HC file of these folders, less skip.txt.
-  (cd "$top/src" && find Programs Games System/Adam System/Network System/Drivers System/Settings \
-      System/Desktop System/Ring3 -name '*.HC' | LC_ALL=C sort) > "$out/all.txt"
+  { (cd "$top/src" && find Programs Games System/Adam System/Network System/Drivers System/Settings \
+      System/Desktop System/Ring3 -name '*.HC')
+    (cd "$top/attic" && find Examples -name '*.HC' | sed 's|^|Programs/|')	# put in below
+  } | LC_ALL=C sort > "$out/all.txt"
   python3 -I - "$out/all.txt" "$here/skip.txt" > "$out/files.txt" <<'PY' || exit 2
 import sys
 files = open(sys.argv[1]).read().split()
@@ -84,6 +86,9 @@ for f in files:
 assert used == set(skip), 'skip.txt: matches nothing: %s' % (set(skip) - used)
 PY
 fi
+# The examples are part of what is compiled, though no longer of the image.
+python3 -B "$top/tools/tests/attic.py" "$image" "$out/with-examples.raw" || exit 2
+image=$out/with-examples.raw
 echo "codegen: $(wc -l < "$out/files.txt") files, FULL=$full PAD=$pad"
 
 { echo "#define SD_FULL $full"; echo "#define SD_PAD $pad"; cat "$here/SafeDump.HC"; } > "$out/Job.HC"

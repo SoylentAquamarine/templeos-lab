@@ -14,7 +14,7 @@ The regular page tables are marked "cached" for usable memory only.  What the fi
 
 During an extended powered-on session of CalicOS, in theory, memory will become fragmented, requiring a reboot.  It has never happened to me.
 
-See $LK,"MemRep",A="MN:MemRep"$() and $LK,"::/Programs/Examples/MemDemo.HC"$.
+See $LK,"MemRep",A="MN:MemRep"$().
 
 
 $FG,5$$TX+CX,"Single System-wide Mem Map"$

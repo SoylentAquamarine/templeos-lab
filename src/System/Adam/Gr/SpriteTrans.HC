@@ -443,7 +443,7 @@ I64 SpriteQueSelAll(CSprite *head,Bool val=TRUE)
 
 #help_index "Graphics/Sprite;Sprites;Graphics/Math/3D Transformation"
 public U8 *SpriteTransform(U8 *elems,I64 *r)
-{//Rotate Sprite using 4x4 matrix. Uses $LK,"fixed-point",A="FI:::/Programs/Examples/Lectures/FixedPoint.HC"$.
+{//Rotate Sprite using 4x4 matrix. Uses fixed-point.
   U8 *res;
   CSprite *head=Sprite2SpriteQue(elems);
   SpriteQueSelAll(head);

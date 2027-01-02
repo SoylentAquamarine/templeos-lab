@@ -49,7 +49,7 @@ U0 LexPopNoRestore(CCmpCtrl *cc)
 }
 
 I64 MemberMetaData(U8 *needle_str,CMemberLst *haystack_member_lst)
-{//Find meta data name, return meta data val. See $LK,"::/Programs/Examples/ClassMeta.HC"$.
+{//Find meta data name, return meta data val.
   CMemberLstMeta *meta=haystack_member_lst->meta;
   while (meta) {
     if (!StrCmp(meta->str,needle_str))
@@ -60,7 +60,7 @@ I64 MemberMetaData(U8 *needle_str,CMemberLst *haystack_member_lst)
 }
 
 CMemberLstMeta *MemberMetaFind(U8 *needle_str,CMemberLst *haystack_member_lst)
-{//Find meta data name, return meta data struct. See $LK,"::/Programs/Examples/ClassMeta.HC"$.
+{//Find meta data name, return meta data struct.
   CMemberLstMeta *meta=haystack_member_lst->meta;
   while (meta) {
     if (!StrCmp(meta->str,needle_str))

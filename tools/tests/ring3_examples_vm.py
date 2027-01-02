@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The examples, started as Files starts them: python3 -B tools/tests/ring3_examples_vm.py build/calicos-REV.raw [N/M] [NAME...]
 
-Those in PW_EXAMPLES (Adam/DolDoc/DocPopUp.HC) must run behind walls, without an error and without a question.
-A few others must still start with the system's rights. N/M: one part of M, to run parts side by side; all in one
-take about 10 minutes. Every example must be in that list or in the table of docs/ring3/STILL-RING-0.md.
+Those in WALLED must run behind walls, without an error and without a question. Nothing in that folder but Sqlite.HC
+may start with the system's rights by itself: a few that need them (ASKS) must not get them without a question.
+N/M: one part of M, to run parts side by side; all in one take about 10 minutes. Every example must be in that list or in the table of docs/ring3/STILL-RING-0.md.
 """
 import re
 import sys
@@ -12,12 +12,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from tools.tests import attic  # noqa: E402
 from tools.tests.ssh_guest import Guest  # noqa: E402
 
 OUT = ROOT / "build/ring3_examples"
-FOLDER = ROOT / "src/Programs/Examples"
-RING0 = ["Directives", "DolDoc/TextDemo", "MultiCore/Lock", "PullDownMenu", "RegistryDemo"]
-MENU = {"Templates/Game1": "Play", "PullDownMenu": "Misc"}  # An entry of its own menu
+FOLDERS = [ROOT / "src/Programs/Examples", attic.FOLDER]  # those in the image, and those put in for this test
+WALLED = """Asm/BuzzFizz Asm/DivByHand Asm/MulByHand Asm/PutDec DateTime Define Exceptions Graphics/3DPoly Graphics/BSpline
+    Graphics/Bounce Graphics/Box Graphics/Collision Graphics/CommonAncestor Graphics/Elephant Graphics/Extents
+    Graphics/Life Graphics/Lines Graphics/LowPassFilter Graphics/MathAudioDemo Graphics/MouseDemo Graphics/NetOfDots
+    Graphics/Pick Graphics/Pick3D Graphics/PredatorPrey Graphics/RotateTank Graphics/ScrollBars Graphics/Shadow
+    Graphics/Slider Graphics/SpritePlot Graphics/SpritePlot3D Graphics/Symmetry KeyBitMap MsgLoop NullCase Print
+    RadixSort RandDemo ScrnCodes Snd/OhGreat SubIntAccess SubSwitch Templates/Game1 Templates/Registry1""".split()
+ASKS = ["Directives", "DolDoc/TextDemo", "MultiCore/Lock", "PullDownMenu", "RegistryDemo"]
+MENU = {"Templates/Game1": "Play"}  # An entry of its own menu
 # What a program says when it has run: the same words as with the system's rights
 SAYS = {"Asm/DivByHand": "123456/10=12345", "Asm/MulByHand": "0x0123466789ABCDEF*0x1000001=0x", "ParenWarn": "",
         "Graphics/SpritePlot": "Image size:167", "Exceptions": "", "SubIntAccess": "q.i32[0].i8[1]",
@@ -32,15 +39,10 @@ def say(ok, text):
         fails.append(text)
 
 
-def listed():
-    source = (ROOT / "src/System/Adam/DolDoc/DocPopUp.HC").read_text("latin-1")
-    return re.search(r'#define PW_EXAMPLES\t"(.*)"', source)[1].strip("\\0").split("\\0")
-
-
 def table():
     """Every example is accounted for"""
-    everything = {str(p.relative_to(FOLDER))[:-3] for p in FOLDER.rglob("*.HC")}
-    walled, text = set(listed()), (ROOT / "docs/ring3/STILL-RING-0.md").read_text()
+    everything = {str(p.relative_to(f))[:-3] for f in FOLDERS for p in f.rglob("*.HC")}
+    walled, text = set(WALLED), (ROOT / "docs/ring3/STILL-RING-0.md").read_text()
     say(walled <= everything, f"the list names only examples that are there: {sorted(walled - everything)}")
     stay = {n for n in everything if f"`{n}`" in text}
     say(not walled & stay, f"none is in the list and in the table: {sorted(walled & stay)}")
@@ -62,7 +64,7 @@ def one(g, name, walled):
     text = g.ask('if (TaskValidate(et2)) rb=DocSave(DocPut(et2)); else rb=StrNew("GONE");')
     (g.folder / (name.replace("/", "-") + ".txt")).write_text(text)
     g.shot(name.replace("/", "-"))
-    if name in MENU:
+    if walled and name in MENU:
         say(g.num(f'TaskValidate(et2) && et2->cur_menu && MenuEntryFind(et2->cur_menu,"{MENU[name]}")!=NULL') == 1,
             f"{name}: its own menu is there")
     ring0 = "ExeFile2" in text
@@ -71,7 +73,7 @@ def one(g, name, walled):
         say(not ring0 and not wrong and "GONE" not in text and SAYS.get(name, "") in text,
             f"{name}: behind walls{', still running' if in3 else ''} {wrong if wrong else ''}{' RING 0' if ring0 else ''}")
     else:
-        say(ring0 and not wrong, f"{name}: with the system's rights, as before {wrong if wrong else ''}")
+        say(not ring0, f"{name}: no full rights without a question{' RING 0' if ring0 else ''}")
     g.ask('if (TaskValidate(et2)) Kill(et2,FALSE);Sleep(300);if (TaskValidate(et)) Kill(et,FALSE);'
           'Sleep(500);rb=MStrPrint("%d",TaskValidate(et));')
     say(g.num("TaskValidate(et)") == 0, f"{name}: and it ends")
@@ -105,12 +107,12 @@ def main():
     n = m = 1
     if args and re.fullmatch(r"\d+/\d+", args[0]):
         n, m = map(int, args.pop(0).split("/"))
-    walled = listed()
-    names = args or (walled + RING0)[n - 1::m]
+    names = args or (WALLED + ASKS)[n - 1::m]
     if n == 1:
         table()
     folder = OUT / str(n)
     folder.mkdir(parents=True, exist_ok=True)
+    image = attic.image(image, folder / "examples.raw")
     g = None
     try:
         if n == 1 and not args:
@@ -120,7 +122,7 @@ def main():
                 if not g:
                     g = Guest(image, folder)
                     g.ask('Adam("CTask *et=NULL,*et2=NULL;");rb=StrNew("ok");')
-                one(g, name, name in walled)
+                one(g, name, name in WALLED)
             except (TimeoutError, RuntimeError, OSError, ValueError) as e:
                 say(False, f"{name}: the computer stopped answering ({type(e).__name__})")
                 if g:
@@ -131,6 +133,7 @@ def main():
         if g:
             g.stop()
         (folder / "disk.raw").unlink(missing_ok=True)
+        image.unlink(missing_ok=True)
     print(f"{len(fails)} failures")
     sys.exit(bool(fails))
 
