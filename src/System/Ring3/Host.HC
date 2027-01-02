@@ -348,8 +348,11 @@ Bool R3MenuList(U8 **_st,CMenuEntry **_list,I64 deep)
       e->msg_code=val[0];
       e->arg1=val[1];
       e->arg2=val[2];
+      e->walled=TRUE;
+      if (e->msg_code!=MSG_CMD && e->msg_code!=MSG_KEY_DOWN && e->msg_code!=MSG_KEY_DOWN_UP && e->msg_code!=MSG_KEY_UP)
+	return FALSE;	//It can only do what a command or a key does
       if (e->msg_code==MSG_KEY_DOWN || e->msg_code==MSG_KEY_DOWN_UP || e->msg_code==MSG_KEY_UP)
-	e->arg2&=~SCF_PRINTED;	//Whoever clicks it is a person
+	e->arg2&=~(SCF_PRINTED|SCF_FROM_PROG);	//The system says that itself
     }
   }
 }
@@ -1171,6 +1174,7 @@ I64 R3GetMsg(CR3Proc *p,I64 mask,I64 wait,I64 user)
     res=GetMsg(&args[0],&args[1],mask);
   else
     res=ScanMsg(&args[0],&args[1],mask);
+  if (res==MSG_KEY_DOWN || res==MSG_KEY_UP) args[1]&=~SCF_FROM_PROG;	//From its own menu: to it a key like any other
   R3Arm(p);
   MemCpy(user,args,16);
   return res;
@@ -1774,6 +1778,7 @@ public I64 R3App(U8 *src,Bool shell=FALSE,U8 *lines=NULL,U8 *open=NULL,Bool song
 	R3Give(Fs,open);
 	Free(open);
       }
+      if (DocPut) DocPut->flags|=DOCF_STRANGE;	//Its text stays there when it has ended
       old_draw=Fs->draw_it;
       SettingsPush;	//However it ends, the window is as it was
       set=TRUE;

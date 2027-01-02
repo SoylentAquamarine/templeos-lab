@@ -444,7 +444,7 @@ U0 EdCharIns(I64 ch,I64 sc,CDoc *doc)
   Bool walled;
 
   if (doc->flags & DOCF_IN_DOLLAR) {
-    if (Bt(&Fs->display_flags,DISPLAYf_WALLED)) doc->flags|=DOCF_CMD_WALLED;
+    if (Bt(&Fs->display_flags,DISPLAYf_WALLED) || sc&SCF_FROM_PROG) doc->flags|=DOCF_CMD_WALLED;
     if (!Bt(char_bmp_printable,ch))
       goto ic_done;
     ChkDollarBufSize(doc);
@@ -472,7 +472,7 @@ U0 EdCharIns(I64 ch,I64 sc,CDoc *doc)
   }
   if (ch=='$$' && !(doc->flags & (DOCF_PLAIN_TEXT|DOCF_PLAIN_TEXT_TABS))) {
     doc->flags|=DOCF_IN_DOLLAR;
-    if (Bt(&Fs->display_flags,DISPLAYf_WALLED)) doc->flags|=DOCF_CMD_WALLED;
+    if (Bt(&Fs->display_flags,DISPLAYf_WALLED) || sc&SCF_FROM_PROG) doc->flags|=DOCF_CMD_WALLED;
     else doc->flags&=~DOCF_CMD_WALLED;
     doc->dollar_buf_ptr=0;
     doc->dollar_buf[doc->dollar_buf_ptr++]=ch;
