@@ -31,7 +31,7 @@ must:     a restart that the system needs isn't lost when a person cancels anoth
 enter:    a repeat of the Enter that was held when the box opened is no answer.
 gate:     the gate for new files: who begins one waits and isn't counted, a write inside a write goes on.
 lost:     the shutdown's own task is ended: the box goes, and a new shutdown can be asked for.
-textonly: in the text-only start no settings are loaded, and the power button's hardware is left alone.
+textonly: the start without a desktop: the power button switches off, and with the setting "do nothing" it is left alone.
 finish:   the shutdown's own task is ended after programs were: the computer is switched off all the same.
 refuses:  a second disk can't put down what it was given: the log and the box name it.
 holder:   which disk counts for the shutdown after its holder was ended (the choice alone, flags set by hand).
@@ -1904,28 +1904,45 @@ def loader_menu(vm):
 
 
 def textonly(image):
-    """The text-only start loads no settings, so nobody knows whether the power button is set to "do nothing":
-    its hardware is left alone there, and the button does nothing."""
-    vm, bad = VM(image, "textonly", uefi=True), []
-    vm.start()
-    try:
-        if not vm.wait(60, lambda: loader_menu(vm)):
-            return ["the loader's menu didn't come: no test"]
-        vm.say("sendkey 2")
-        if not vm.wait_log(r"Start \d+: CalicOS .*command prompt", 120):
-            return ["no text-only start: no test"]
-        vm.wait(10)
-        vm.say("system_powerdown")
-        off = vm.off_within(20)
-        vm.stop()
-        text = vm.log()
-        if off is not None or "asked for by the power button" in text:
-            bad.append("the power button switched off in the text-only start: its hardware was set up without the settings")
-        found = re.search(r"Power: .*button watched: \d", text)
-        if found:
-            bad.append("the log says: " + found.group(0))
-    finally:
-        vm.done()
+    """The Command Prompt without a desktop loads the settings too, so the power button goes by its setting there:
+    it switches off in order, and with "do nothing" its hardware is left alone."""
+    bad, took = [], 0
+    for value in (0, 3):
+        name = "textonly" + ("-nothing" if value else "")
+        vm = VM(image, name, uefi=True, files=[("etc/Settings.TXT", f"power_button={value}\n".encode())])
+        vm.start()
+        try:
+            if not vm.wait(60, lambda: loader_menu(vm)):
+                return bad + [f"{name}: the loader's menu didn't come: no test"]
+            vm.say("sendkey 2")
+            if not vm.wait_log(r"Start \d+: CalicOS .*command prompt", 120):
+                return bad + [f"{name}: no start without a desktop: no test"]
+            t = time.time()
+            if not value:
+                if not vm.wait_log(r"Power: .*button watched: 1", 60):
+                    return [f"{name}: the power button isn't watched"]
+                took = time.time() - t
+                print(f"    watched {took:.0f} s after the start's line in the log")
+            else:
+                vm.wait(2 * took + 15)        # Long after the other one was watched
+            vm.say("system_powerdown")
+            off = vm.off_within(30)
+            vm.stop()
+            text = vm.log()
+            if not value:
+                if off is None:
+                    bad.append(f"{name}: the machine is still on 30 s after the power button")
+                lines(vm, r"note start ShutDown Power off asked for by the power button", r"Shutdown steps:", r"Clean stop",
+                      bad=bad, what=name + ": ")
+                clean_disk(vm, bad)
+            else:
+                if off is not None or "asked for by the power button" in text:
+                    bad.append(f"{name}: the power button switched off, although it is set to do nothing")
+                found = re.search(r"Power: .*button watched: \d", text)
+                if found:
+                    bad.append(f"{name}: the log says: " + found.group(0))
+        finally:
+            vm.done()
     return bad
 
 
