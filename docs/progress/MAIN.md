@@ -25,6 +25,8 @@
 - *Seven branches are in it.* Each passed its own tests. Three tests failed on the way through faults of their own (`login_vm` dev, `kern_vm` ownspawn, `efi_m7` oldmenu). Corrected, they pass
 - *The compiler, 0.16:* every difference in the code it makes was sorted by cause, and each belongs to a repair. The SQLite series passed whole
 - *Unit tests all at once* found three new tests that no series would have run. They are on the lists now
+- *A wrong number:* build 16 calls itself "build 15" on the MacBook and the laptop. The number is changed by hand and was forgotten. Build 17 says 17, and its installation stops if the number is wrong
+- *The series so far:* 44 of 178 passed. Two steps failed through faults of the tests (unit tests in the copy they run in, the terminal's new name in `login_vm`). Corrected, both pass
 - *Note 73:* the claude.ai connectors are off. The older notes were looked through by a helper (Haiku): two are done (15, 36), the others all have something left
 
 **2 Jan, 14:30. Build 16 passed everything except on the HP, where it isn't yet.**
