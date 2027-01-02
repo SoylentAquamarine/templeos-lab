@@ -28,7 +28,7 @@ Written on 2 January 2027, 13:15, by the planning chat that ran from 27 December
 
 ## Open with Steve
 
-1. **His roadmap questions are all answered** (Q11 and Q25 on 2 January, 13:20). Claude Code carries them over when it pulls. **The report to lwIP (Q25)** is for him and the planning chat, once Claude Code has explained the faults to him (note 71). No details in this repository
+1. **His roadmap questions are all answered** (Q11 and Q25 on 2 January, 13:20). Claude Code carries them over when it pulls. **The report to lwIP (Q25)** is for him and the planning chat, once Claude Code has explained the faults to the planning chat (note 71: the answer under Done in NOTES.md, the details in the private AI-HQ, `handoff/lwip-faults.md`). No details in this repository
 2. **Computers that choose one among them** to gather everyone's logs and lists of shared files. Tentative, he says: for development mode for now, and the details have to be worked out with him. Written down at the end of [PARTNERS.md](../PARTNERS.md)
 3. The plan for the clean history (note 68), when Claude Code has written it: he reads it and names the day
 4. The network icon (note 69), and where Terry's old menu goes (F12 now): GUI time
