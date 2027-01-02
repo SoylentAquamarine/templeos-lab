@@ -251,6 +251,10 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - *Not new:* the driver is the same file as in build 16
 - *Planned:* the sound is refilled from the timer (branch claude/sound-load2, half done)
 
+**150. A clock that is read in two halves (HPET) gave one wrong time in 2.9 million reads.** Low. Cause not known.
+- *Found:* 2 January, 16:03, a random run of `clock_vm.py` with build 17 in QEMU on the ThinkStation, part "halves", which makes such a clock up. All other parts passed
+- *Not ruled out:* that the host held the test's processor at a moment the test doesn't count. Seen once. To do: run that part alone many times, when the clock's turn comes
+
 **140. Without a usable picture from UEFI, number 4 of the start menu starts the Command Prompt instead of the Calico C Shell.** Low.
 - *Course:* the loader can only hand over the choice together with the picture
 - *Found:* 2 January, a review by Codex. Read in the source, not seen on a computer
