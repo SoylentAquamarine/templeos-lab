@@ -346,5 +346,43 @@ U0 CmdpFindCmd(CCmdp *c,CCmdpLine *a)
   Free(dir);
 }
 
+//================================ Starting and ending
+
+U0 CmdpDesktop(CCmdp *c,CCmdpLine *a)
+{//Drivers aren't loaded without a desktop, and loading them late is a risk: the computer starts again
+  if (!CmdpNoDesktop)
+    CmdpPut(c,"The desktop is running already.\n");
+  else {
+    CmdpPut(c,"The desktop starts with the computer: it restarts now. In the start menu choose 1, Start CalicOS,\n"
+	  "or wait: that is what it does by itself.\n");
+    if (!CmdpYes(c,"restart the computer, to start the desktop",""))
+      CmdpPut(c,"Nothing was done.\n");
+    else if (c->headless) CmdpPut(c,"[restart]\n");
+    else ShutDown(SD_RESTART|SDF_PERSON,0,"the Command Prompt");
+  }
+}
+
+U0 CmdpShell(CCmdp *c,CCmdpLine *a)
+{
+  if (c->headless) CmdpPut(c,"[shell]\n");
+  else CtrlAltTerm(0);	//As the key does it: Adam/DolDoc/DocTerm.HC
+}
+
+U0 CmdpShutdown(CCmdp *c,CCmdpLine *a)
+{
+  if (c->headless) CmdpPut(c,"[shut down]\n");
+  else ShutDown(SD_OFF,-1,"the Command Prompt");
+}
+
+U0 CmdpRestart(CCmdp *c,CCmdpLine *a)
+{
+  if (c->headless) CmdpPut(c,"[restart]\n");
+  else ShutDown(SD_RESTART,-1,"the Command Prompt");
+}
+
+CmdpAdd("desktop","",&CmdpDesktop,"","desktop","Starts the desktop, when there is none.","desktop");
+CmdpAdd("restart","",&CmdpRestart,"","restart","Starts the computer again.","restart");
+CmdpAdd("shell","",&CmdpShell,"","shell","Opens the Calico C Shell.","shell");
+CmdpAdd("shutdown","",&CmdpShutdown,"","shutdown","Switches the computer off.","shutdown");
 CmdpAdd("edit","",&CmdpEdit,"","edit file","Opens a file in the editor, or starts one.","edit notes.txt");
 CmdpAdd("find","",&CmdpFindCmd,"tp","find words [folder] [/t]","Finds files by name. /t: words inside them.","find /t \"dear Anna\"");

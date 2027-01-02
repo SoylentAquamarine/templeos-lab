@@ -41,12 +41,19 @@ catch
   PutExcept;
 //Boot menu digit, passed by BootMHD2/BootHD in sys_boot_blk.
 switch (sys_boot_blk) {
-  case 2:
-    "\nCommand line mode. Drivers are not loaded.\n"
-	  "Type Help; for help.\n";
+  case 2:	//The Command Prompt is started from a file of its own: nothing in it can stop the desktop
+    "\nCommand Prompt mode: no desktop. Drivers are not loaded.\n";
+    try
+      ExeFile("::/System/StartUp/CmdStart");
+    catch
+      PutExcept;
     break;
   case 3:
     "\nSAFE MODE: text screen, 1 CPU, 128 MB, start-up disk and USB only, no drivers.\n";
+    try
+      ExeFile("::/System/StartUp/CmdStart");
+    catch
+      PutExcept;
     break;
   default:
     if (Bt(kbd.down_bitmap,SC_SHIFT)) gr_boot[0]=0;

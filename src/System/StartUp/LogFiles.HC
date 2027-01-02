@@ -463,7 +463,7 @@ U0 LwStartSay()
   flags=LwExport("SlotFlags");
   if (flags) f=(*flags)();
   if (f&8) sys="B";
-  if (sys_boot_blk==2) how="command line";
+  if (sys_boot_blk==2) how="command prompt";
   else if (sys_boot_blk==3) how="safe mode";
   else if (f&16) how="trying a new system";
   if (lw_ready) {

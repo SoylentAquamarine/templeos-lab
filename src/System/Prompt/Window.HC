@@ -7,12 +7,17 @@
 CCmdp *cmdp_front=NULL;		//The one that was started last, and its task: CmdpScreenText
 CTask *cmdp_front_task=NULL;
 I64 cmdp_front_num;
+Bool cmdp_drawn=FALSE;	//A prompt has drawn itself: CmdpBoot waits for that
 
 //================================ The picture
 
-U0 CmdpRow(CDC *dc,I64 x,I64 y,U8 *s,I64 n,Bool tall)
-{
+U0 CmdpRow(CTask *task,CDC *dc,I64 x,I64 y,U8 *s,I64 n,Bool tall,Bool chars)
+{//chars: a text screen (safe mode from BIOS). x and y are then places for letters, not dots
   I64 i;
+  if (chars) {
+    TextLenStr(task,x,y,n,(BLACK<<4|CMDP_FG)<<8,s);
+    return;
+  }
   for (i=0;i<n;i++)
     if (tall) GrPutCharTall(dc,x+i*FONT_WIDTH,y,s[i]);
     else GrPutChar(dc,x+i*FONT_WIDTH,y,s[i]);
@@ -23,16 +28,30 @@ U0 CmdpDraw(CTask *task,CDC *dc)
   CCmdp *c=task->user_data(CCmdp *);
   I64 x0=-task->scroll_x,y0=-task->scroll_y,h=FONT_HEIGHT,cols,rows,i,n,r,row,total,cur,last,skip,top;
   U8 *tail,*s;
-  Bool tall=Bt(&task->display_flags,DISPLAYf_TALL_TEXT);
+  Bool tall=Bt(&task->display_flags,DISPLAYf_TALL_TEXT),chars=!Bt(&sys_run_level,RLf_VGA);
+  I64 w=FONT_WIDTH;
   if (!c) return;
   if (tall) h*=2;
+  if (chars) {
+    tall=FALSE;
+    w=h=1;
+    x0=y0=0;
+  }
   cols=ClampI64((task->pix_right-task->pix_left+1)/FONT_WIDTH,1,CMDP_W);
   rows=MaxI64((task->pix_bottom-task->pix_top+1)/h,1);
+  if (chars) {
+    cols=ClampI64(task->win_right-task->win_left+1,1,CMDP_W);
+    rows=MaxI64(task->win_bottom-task->win_top+1,1);
+  }
   c->cols=cols;
   c->rows=rows;
-  dc->color=BLACK;
-  GrRect(dc,x0,y0,task->pix_right-task->pix_left+1,task->pix_bottom-task->pix_top+1);
-  dc->color=CMDP_FG;
+  if (chars)
+    TextRect(task->win_left,task->win_right,task->win_top,task->win_bottom,(BLACK<<4|CMDP_FG)<<8+' ');
+  else {
+    dc->color=BLACK;
+    GrRect(dc,x0,y0,task->pix_right-task->pix_left+1,task->pix_bottom-task->pix_top+1);
+    dc->color=CMDP_FG;
+  }
   tail=MAlloc(CMDP_W+CMDP_PMT+CMDP_IN);
   StrCpy(tail,CmdpLineAt(c,c->lines-1));
   cur=0;
@@ -59,13 +78,18 @@ U0 CmdpDraw(CTask *task,CDC *dc)
     else r=last;
     for (skip=MaxI64(0,top-row);skip<r && row+skip<top+rows;skip++)
       if (skip*cols<n)
-	CmdpRow(dc,x0,y0+(row+skip-top)*h,s+skip*cols,MinI64(cols,n-skip*cols),tall);
+	CmdpRow(task,dc,x0,y0+(row+skip-top)*h,s+skip*cols,MinI64(cols,n-skip*cols),tall,chars);
     if (i==c->lines-1 && c->typing && !((cnts.jiffies-c->blink)/(JIFFY_FREQ/2)&1) &&
-	  row+cur/cols>=top && row+cur/cols<top+rows)
-      GrRect(dc,x0+cur%cols*FONT_WIDTH,y0+(row+cur/cols-top+1)*h-2,FONT_WIDTH,2);
+	  row+cur/cols>=top && row+cur/cols<top+rows) {
+      if (chars)
+	TextLenStr(task,cur%cols,row+cur/cols-top,1,(BLACK<<4|CMDP_FG)<<8,"_");
+      else
+	GrRect(dc,x0+cur%cols*w,y0+(row+cur/cols-top+1)*h-2,FONT_WIDTH,2);
+    }
     row+=r;
   }
   Free(tail);
+  cmdp_drawn=TRUE;
 }
 
 //================================ Earlier lines and Tab
@@ -364,6 +388,33 @@ public U0 CmdPromptHere()
   Silent(old_silent);
   CmdpTabEnd(c);
   CmdpDel(c);
+}
+
+public Bool CmdpBoot()
+{//The Command Prompt on the whole screen, when the computer starts without a desktop (StartUp/Once.HC).
+//FALSE: it didn't come up, and its window is gone again
+  CTask *task;
+  I64 i,num;
+  cmdp_drawn=FALSE;
+  task=User("WinBorder(OFF);WinHorz(0,TEXT_COLS-1);WinVert(0,TEXT_ROWS-1);DocClear;CmdPromptHere;Exit;\n");
+  num=task->task_num;
+  for (i=0;i<1500 && !cmdp_drawn;i++)	//15 s at the most
+    Sleep(10);
+  Sleep(500);	//It has to live on
+  if (cmdp_drawn && TaskValidate(task) && task->task_num==num && cmdp_front_task==task) {
+    //No list of words over the prompt. The start-up's other half turns it on when its words are read
+    //(AutoComplete/ACInit.HC): off again after that
+    for (i=0;i<1500 && !Bt(&sys_run_level,RLf_AUTO_COMPLETE);i++)
+      Sleep(10);
+    Sleep(500);
+    AutoComplete(OFF);
+    return TRUE;
+  }
+  if (TaskValidate(task) && task->task_num==num) {
+    task->draw_it=NULL;
+    Kill(task);
+  }
+  return FALSE;
 }
 
 public U0 CmdPrompt()

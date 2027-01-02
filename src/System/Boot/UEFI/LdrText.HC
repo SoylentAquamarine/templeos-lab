@@ -107,11 +107,11 @@ U0 LdrLoud()
 
 CHAR16 *LdrMenuWords()
 {
-  return L"\nCalicOS (UEFI)\n\n  1. Start CalicOS\n  2. Command line, for experts\n  3. Safe mode, if CalicOS doesn't start\n  4. Safe mode, simple screen\n  5. Simple screen, if the picture is wrong\n\nSelection (Enter = 1, 1 in 5 s): ";
+  return L"\nCalicOS (UEFI)\n\n  1. Start CalicOS\n  2. Command Prompt, no desktop\n  3. Safe mode with Command Prompt, if CalicOS doesn't start\n  4. Safe mode with Calico C Shell\n  5. Simple screen, if the picture is wrong\n  6. Safe mode, simple screen\n\nSelection (Enter = 1, 1 in 5 s): ";
 }
 
 U64i LdrMenuText()
-{//The menu as text, for a screen LdrMenu can't draw on. Returns 1 to 5.
+{//The menu as text, for a screen LdrMenu can't draw on. Returns 1 to 6.
   CLdr *l=LDR;
   CEfiTextIn *in=l->st->ConIn;
   CEfiInputKey key;
@@ -119,7 +119,7 @@ U64i LdrMenuText()
   LdrPuts(LdrMenuWords);
   for (t=0;t<500;t++) {
     if (!(*in->ReadKeyStroke)(in,&key)) {
-      if ('1'<=key.UnicodeChar && key.UnicodeChar<='5')
+      if ('1'<=key.UnicodeChar && key.UnicodeChar<='6')
         return key.UnicodeChar-'0';
       if (key.UnicodeChar=='\r')
         return 1;
