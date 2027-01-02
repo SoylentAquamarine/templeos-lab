@@ -43,6 +43,6 @@ Use `~/bin/fleet` for single tests, so that no computer stands idle. It waits fo
 - `fleet standing WORKTREE IMAGE` keeps random tests going in free places; they are ended when other work waits.
 - The queue needs the service (`fleet serve --install` writes the unit). A finished job's source copy goes; logs stay, and the images of failed jobs.
 - A finished branch: `gate WORKTREE --tests short` (or `full`, or names: `smoke,kern_vm`). It merges main into the branch, builds once, runs the tests side by side and ends with READY or NOT READY. It never touches main.
-- Logic tests without virtual machines: `python3 -B -m unittest tools.tests.test_fleet tools.tests.test_fleetq`.
+- Unit tests (`tools/tests/test_*.py`, no virtual machine): `python3 -B tools/tests/units.py`, all side by side in about 2 minutes. "short" and "full" run it too. A new test in them must not depend on how fast the computer is: wait for what it needs, never a fixed time, and look for no process or file that a second run beside it would have too.
 
 Notes from Steve's planning chat are in docs/progress/NOTES.md. The overseeing Claude Code session checks them with tools/notes.sh when it starts and after each step. It does not keep a timer running for this (Steve, 30 December 2026). Other agents leave them alone.

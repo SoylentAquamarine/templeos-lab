@@ -13,6 +13,7 @@
 "run" waits for a place on any computer, runs TEST there with IMAGE as its first argument, and gives back its
 output and exit code. IMAGE and TEST are relative to WORKTREE. What a failed test left in build/NAME on another
 computer comes back as build/NAME.on-COMPUTER.
+The unit tests (tools/tests/units.py) start no virtual machine: "run" starts them here at once, without a place.
 Exit 75: no computer could run it. No server: each "run" looks for itself. Every computer keeps its own
 vmslot sheet, so the people on it see who runs. VM_WHO and VM_LIMIT work as with vmslot.
 """
@@ -1530,6 +1531,14 @@ def cmd_report(hours):
         print(f"{name} disk {mount}: {gb:.1f} GB written per hour, busy {100 * busy:.0f} % of the time")
 
 
+def no_machine(worktree, image, test, *args):
+    """A test without a virtual machine: nothing to wait for and nothing to copy."""
+    start = time.time()
+    r = subprocess.run([sys.executable, "-B", test, image, *args], cwd=worktree, stdin=subprocess.DEVNULL).returncode
+    say(f"done: exit {r} on here, waited 0 s, ran {time.time() - start:.0f} s")
+    return r
+
+
 def main(argv):
     cmd, rest = (argv[0], argv[1:]) if argv else ("help", [])
     if cmd in ("build", "add", "queue", "cancel", "serve", "status", "news", "standing", "_step", "hp", "_hp"):
@@ -1572,6 +1581,8 @@ def main(argv):
                 sys.exit(f"fleet: unknown option {o}")
         if len(rest) < 3:
             sys.exit("fleet run [--mem MB] [--here] [--prio core|side] WORKTREE IMAGE TEST [ARGS...]")
+        if rest[2].endswith("tools/tests/units.py"):
+            return no_machine(*rest)
         return Run(rest[0], rest[1], rest[2], rest[3:], **opt).main()
     elif cmd == "list":
         cmd_list()
