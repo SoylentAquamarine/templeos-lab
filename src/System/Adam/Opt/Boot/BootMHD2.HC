@@ -180,6 +180,9 @@ BMHD2_COUNT_OFF:: DU16 0;
 BMHD2_LBA_OFF:: DU16 0;
 BS_TARGET: DU16 0;
 BS_LEFT_BAD: DU8 0;
+BS_LONE: DU8 0; //Copies of the record that can't be read
+BS_STOP_MSG:
+	DU8	"\n\r\n\rCalicOS can't start: system B is damaged and A isn't whole.\n\rRestart with 3, if it is there, or from a stick.\n\r",0;
 
 // AX relative sector, DI buffer. EDD can change the transfer count.
 // BIOS has no portable cache flush. Never retry or assume a failed write stuck.
@@ -291,14 +294,33 @@ BS_OK:
 	CLC
 	RET
 
+// One copy is enough. One that can't be read becomes what is neither valid nor
+// empty. Carry set if none can be read.
 BS_PAIR:
+	MOV	U8 [BS_LONE-BMHD2_START],0
 	MOV	AX,16
 	MOV	DI,BS_LEFT
 	CALL	BS_READ
-	JC	I16 BS_BAD
-	MOV	AX,24
+	JNC	@@31
+	MOV	DI,BS_LEFT
+	CALL	BS_UNREAD
+@@31:	MOV	AX,24
 	MOV	DI,BS_RIGHT
 	CALL	BS_READ
+	JNC	@@32
+	MOV	DI,BS_RIGHT
+	CALL	BS_UNREAD
+@@32:	CMP	U8 [BS_LONE-BMHD2_START],2
+	CMC	//Carry if 2
+	RET
+BS_UNREAD:
+	INC	U8 [BS_LONE-BMHD2_START]
+	MOV	AL,0xFF
+	MOV	CX,512
+	REP_STOSB
+	XOR	AH,AH	//Reset the drive after an error
+	MOV	DL,U8 [BMHD2_BIOS_DRV_NUM-BMHD2_START]
+	INT	0x13
 	RET
 BS_SAME:
 	MOV	CX,512
@@ -512,6 +534,10 @@ BS_GEOMETRY:
 	JC	I16 BS_SKIP
 	CALL	BS_CHOOSE
 	JC	I16 BS_SKIP
+// With one copy the other may be the newer one: the active system of this one,
+// no try, no other system and no writing.
+	CMP	U8 [BS_LONE-BMHD2_START],0
+	JNE	BS_ACTIVE
 	CMP	U8 22[EBX],1
 	JNE	@@29
 // A try only in a normal start: without a desktop SlotWatch would call it bad
@@ -531,14 +557,31 @@ BS_GEOMETRY:
 BS_ACTIVE:
 	MOV	AL,U8 20[EBX]
 	CALL	BS_EXTENT
-	JNC	BS_HAVE_ACTIVE
-	CMP	U8 20[EBX],2
-	JNE	BS_FALLBACK
-	MOV	AL,1
+	JNC	I16 BS_HAVE_ACTIVE
+// The active system has no usable map. The other one only from a settled record
+// that knows it, as the UEFI loader does: never one that has just failed its try
+// or is being overwritten. EBX is still the record as it was read.
+	CMP	U8 [BS_LONE-BMHD2_START],0
+	JNE	@@33
+	CMP	U8 22[EBX],0
+	JNE	@@33
+	MOV	AL,3
+	SUB	AL,U8 20[EBX]
+	CALL	BS_KNOWN
+	JZ	@@33
+	MOV	AL,3
+	SUB	AL,U8 20[EBX]
+	PUSH	AX
 	CALL	BS_EXTENT
-	JC	BS_FALLBACK
-	MOV	AL,1
-	JMP	BS_PATCH
+	POP	AX
+	JNC	BS_PATCH
+	JMP	BS_FALLBACK
+// No other one to start. The boot sector's own kernel is A's.
+@@33:	CMP	U8 20[EBX],2
+	JNE	BS_FALLBACK
+	MOV	SI,BS_STOP_MSG-BMHD2_START
+	CALL	BMHD2_PUTS
+	JMP	I16 BS_STOP
 BS_HAVE_ACTIVE:
 	MOV	AL,U8 20[EBX]
 BS_PATCH:
