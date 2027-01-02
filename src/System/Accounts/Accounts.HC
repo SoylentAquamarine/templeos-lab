@@ -227,6 +227,16 @@ Bool AcctThere(U8 *name)
   return res;
 }
 
+Bool AcctFolder()
+{
+  Bool res=FALSE;
+  try
+    res=FileFind(acct_dir,NULL,FUF_JUST_DIRS);
+  catch
+    Fs->catch_except=TRUE;
+  return res;
+}
+
 U8 *AcctRead(U8 *name,I64 *_size)
 {//The text of a file without its last line, if that has the right checksum. NULL: there is none, or it is damaged
   U8 *path=AcctPath(name),*b=NULL,*last,sum[32],hex[65];
@@ -442,8 +452,11 @@ CAccts *AcctLoad()
 {//Both files as they are now. AcctFree it
   CAccts *c=CAlloc(sizeof(CAccts));
   I64 u,s,i;
-  if (!AcctThere("users.txt") && !AcctThere("users.bak")) {//Secrets alone: the first account was never finished
+  if (!AcctThere("users.txt") && !AcctThere("users.bak")) {
     c->next=1;
+    //Secrets alone: the first account was never finished. But the start always makes the folder (Once.HC), so if that
+    //isn't there either, the drive can't be read
+    if (!AcctFolder) c->state=ACCTS_DAMAGED;
     return c;
   }
   u=AcctUsersRead(c,"users.txt");

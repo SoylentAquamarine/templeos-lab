@@ -102,6 +102,41 @@ U0 Names()
   Is(AcctAdd("Ann",""),ACCTE_PASS,"no password");
   Is(AcctAdd("Ann","a\tb"),ACCTE_PASS,"a tab in a password");
 }
+Bool (*g_disk)(U8 *buf,I64 blk,I64 cnt,Bool wr);
+Bool g_no_read=FALSE,g_no_write=FALSE;
+I64 g_failed=0;
+CTask *g_me=Fs;
+Bool Faulty(U8 *buf,I64 blk,I64 cnt,Bool wr)
+{//The disk, but for this task it fails
+  if (Fs==g_me && buf && (wr && g_no_write || !wr && g_no_read)) {
+    g_failed++;
+    return FALSE;
+  }
+  return (*g_disk)(buf,blk,cnt,wr);
+}
+U0 DiskErrors()
+{
+  CDrv *dv=Let2Drv('C');
+  CBlkDev *bd=dv->bd;
+  Say("a disk with errors");
+  g_disk=bd->RAM_dsk;
+  bd->RAM_dsk=&Faulty;
+  g_no_read=TRUE;
+  DskCacheInvalidate(dv);
+  Is(AcctAdd("Evil","x",ACCTL_ADMIN),ACCTE_DAMAGED,"it can't be read: nobody begins anew");
+  g_no_read=FALSE;
+  Check(g_failed>0,"%d reads failed",g_failed);
+  g_failed=0;
+  g_no_write=TRUE;
+  Is(AcctPass(1,"never kept"),ACCTE_WRITE,"it can't be written: says so");
+  g_no_write=FALSE;
+  bd->RAM_dsk=g_disk;
+  bd->flags&=~BDF_FLUSH_FAILED;	//After a failed write nothing more is written, on purpose
+  Check(g_failed>0,"%d writes failed",g_failed);
+  Check(!acct_lock && !acct_task,"the lock is open");
+  DskCacheInvalidate(dv);
+  Is(AcctCheck("Steve","correct horse"),ACCTE_OK,"the old password still counts");
+}
 U0 Main()
 {
   I64 n,m,i,ms;
@@ -276,6 +311,7 @@ VECTORS
   Is(AcctAdd("Steve","x",ACCTL_ADMIN),ACCTE_DAMAGED,"and nobody begins anew there");
   acct_dir="C:/Home/AcT";
   Check(!acct_lock && !acct_task,"the lock is open");
+  DiskErrors;
 }
 '''
 CUT = LOAD + r'''
