@@ -26,6 +26,9 @@ Older faults, all from TempleOS. They were found while `&&` and `||` were worked
   Test: [CcJump.HC](../tools/tests/ccfix/CcJump.HC).
 - **`x=!f`, `return !f`, `x=!(f<g)`** with F64 gave 0, always. `~(f<g)` gave 0x8000000000000000. The result of `!` is a whole number
   now. In conditions it was right. Test: [CcF64.HC](../tools/tests/ccfix/CcF64.HC).
+- **-0.0 is zero** in `if (f)`, `while (f)`, and for `!`, `&&`, `||` and `^^`. It counted as true, and `0.0*-1.5` is enough to get one.
+  Test: [CcZero.HC](../tools/tests/ccfix/CcZero.HC). Not repaired: `==` and `!=` on F64 compare the bits, and `f<0.0` looks at the
+  sign only ([known problem 143](KNOWN-PROBLEMS.md)).
 
 ## Calico C 0.15 (1 Jan 2027): bits, shifts, remainders and F64 results
 

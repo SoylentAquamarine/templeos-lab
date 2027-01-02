@@ -456,6 +456,25 @@ Bool ICJmpToNext(CIntermediateCode *tmpi,CCodeMisc *lb)
   return FALSE;
 }
 
+U0 ICTestVal(CIntermediateCode *tmpi,CICType t,I64 r)
+{//Is the value in r zero? -0.0 is zero too, its top bit is only the sign
+  I64 i=0x1C8D48; //LEA RBX,[R+R]
+  if (t.raw_type==RT_F64) {
+    if (r>7) {
+      i+=3;
+      r&=7;
+    }
+    if (r==5) //RBP and R13 need a displacement
+      i+=0x400000;
+    ICU24(tmpi,i);
+    ICU8(tmpi,r+r<<3);
+    if (r==5)
+      ICU8(tmpi,0);
+    r=REG_RBX;
+  }
+  ICTest(tmpi,r);
+}
+
 I64 ICBuiltInFloatConst(F64 d)
 {//Returns 2-byte opcode for FLD const or zero
   if (!d)

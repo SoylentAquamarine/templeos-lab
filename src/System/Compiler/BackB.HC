@@ -19,7 +19,7 @@ U0 ICNot(CIntermediateCode *tmpi,I64 rip)
   } else {
     ICMov(tmpi,MDF_REG+RT_I64,REG_RAX,0,
 	  tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip);
-    ICTest(tmpi,REG_RAX);
+    ICTestVal(tmpi,tmpi->arg1.type,REG_RAX);
   }
   ICU24(tmpi,0xC0940F);   //SETZ AL
   ICU32(tmpi,0xC0B60F48); //MOVZX RAX,AL
@@ -32,9 +32,13 @@ U0 ICAndAnd(CIntermediateCode *tmpi,I64 rip)
   I64 r2;
   ICMov(tmpi,MDF_REG+RT_I64,REG_RCX,0,
 	tmpi->arg2.type,tmpi->arg2.reg,tmpi->arg2.disp,rip);
-  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.reg==REG_RAX) {
+  if (tmpi->arg2.type.raw_type==RT_F64)
+    ICU24(tmpi,0xC90348); //ADD RCX,RCX: -0.0 is zero, its top bit is only the sign
+  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.reg==REG_RAX || tmpi->arg1.type.raw_type==RT_F64) {
     ICMov(tmpi,MDF_REG+RT_I64,REG_RDX,0,
 	  tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip);
+    if (tmpi->arg1.type.raw_type==RT_F64)
+      ICU24(tmpi,0xD20348); //ADD RDX,RDX
     r2=REG_RDX;
   } else
     r2=tmpi->arg1.reg;
@@ -53,9 +57,13 @@ U0 ICOrOr(CIntermediateCode *tmpi,I64 rip)
   I64 i=0x48,r2;
   ICMov(tmpi,MDF_REG+RT_I64,REG_RCX,0,
 	tmpi->arg2.type,tmpi->arg2.reg,tmpi->arg2.disp,rip);
-  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.reg==REG_RAX) {
+  if (tmpi->arg2.type.raw_type==RT_F64)
+    ICU24(tmpi,0xC90348); //ADD RCX,RCX: -0.0 is zero, its top bit is only the sign
+  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.reg==REG_RAX || tmpi->arg1.type.raw_type==RT_F64) {
     ICMov(tmpi,MDF_REG+RT_I64,REG_RDX,0,
 	  tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip);
+    if (tmpi->arg1.type.raw_type==RT_F64)
+      ICU24(tmpi,0xD20348); //ADD RDX,RDX
     r2=REG_RDX;
   } else
     r2=tmpi->arg1.reg;
@@ -77,9 +85,13 @@ U0 ICXorXor(CIntermediateCode *tmpi,I64 rip)
   I64 r2;
   ICMov(tmpi,MDF_REG+RT_I64,REG_RCX,0,
 	tmpi->arg2.type,tmpi->arg2.reg,tmpi->arg2.disp,rip);
-  if (!(tmpi->arg1.type&MDF_REG)) {
+  if (tmpi->arg2.type.raw_type==RT_F64)
+    ICU24(tmpi,0xC90348); //ADD RCX,RCX: -0.0 is zero, its top bit is only the sign
+  if (!(tmpi->arg1.type&MDF_REG) || tmpi->arg1.type.raw_type==RT_F64) {
     ICMov(tmpi,MDF_REG+RT_I64,REG_RDX,0,
 	  tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip);
+    if (tmpi->arg1.type.raw_type==RT_F64)
+      ICU24(tmpi,0xD20348); //ADD RDX,RDX
     r2=REG_RDX;
   } else
     r2=tmpi->arg1.reg;
@@ -696,10 +708,10 @@ U0 ICTestAndBranch(CIntermediateCode *tmpi,I64 rip,I64 is,U8 *buf,I64 rip2)
     } else {
       ICMov(tmpi,MDF_REG+RT_I64,REG_RAX,0,
 	    tmpi->arg1.type,tmpi->arg1.reg,tmpi->arg1.disp,rip2);
-      ICTest(tmpi,REG_RAX);
+      ICTestVal(tmpi,tmpi->arg1.type,REG_RAX);
     }
   } else
-    ICTest(tmpi,tmpi->arg1.reg);
+    ICTestVal(tmpi,tmpi->arg1.type,tmpi->arg1.reg);
 
   rip+=tmpi->ic_cnt;
   lb=OptLabelFwd(tmpi->ic_data);

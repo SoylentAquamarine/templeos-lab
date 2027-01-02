@@ -93,6 +93,12 @@ I64 CmpOffset2Reg(I64 offset,COptReg *reg_offsets)
 #define FBO1_INT	1
 #define FBO1_F64	2
 
+U0 OptMinusZero(CIntermediateCode *tmpi)
+{//A constant -0.0 that is only asked for zero or not
+  if (tmpi->ic_code==IC_IMM_F64 && !(tmpi->ic_data<<1))
+    tmpi->ic_data=0;
+}
+
 Bool OptFixupBinaryOp1(CIntermediateCode *tmpi,
      CIntermediateCode *tmpi1,CIntermediateCode *tmpi2,
      Bool *is_unsigned)
