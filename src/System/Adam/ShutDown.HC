@@ -1596,9 +1596,11 @@ I64 SdFileSet(U8 *name,I64 dft)
   return res;
 }
 
+I64 sd_btn_set=0;	//What the file said at a start without a desktop, before the settings are loaded
+
 U0 SdButton()
 {//A short press of the power button, by the setting "power_button": 0 off, 1 restart, 2 ask, 3 nothing
-  I64 what=SdSet("power_button",SdFileSet("power_button",0),0,3);	//The settings may not be loaded yet
+  I64 what=SdSet("power_button",sd_btn_set,0,3);	//Nothing is read from the disk here: it may be stuck
   Bool *ask=SdVar("cdShut");
   I64 *sel=SdVar("sdSel");
   LogPut(LP_START,LL_DETAIL,"The power button was pressed");
@@ -1623,7 +1625,9 @@ U0 SdWatchTask(I64)
   Bool btn=FALSE,tried=FALSE,moved,desk=sys_boot_blk!=2 && sys_boot_blk!=3;
   if (sys_boot_blk==2) {//No desktop comes, and the settings only in some seconds. The hardware keeps a press until
     //then. The press that switched the computer on is forgotten here, before anyone can have meant another one
-    if (SdFileSet("power_button",0)!=3) {
+    sd_btn_set=SdFileSet("power_button",0);
+    if (sd_btn_set>3) sd_btn_set=0;
+    if (sd_btn_set!=3) {
       tried=TRUE;
       btn=PowerButtonOn;
       LogPut(LP_START,LL_DETAIL,"Power: %s, button watched: %d",acpi.how,btn);
