@@ -16,7 +16,7 @@ Bool CmdpAsk(CCmdp *c,U8 *what,U8 *st,U8 *to)
 //pasted ahead is thrown away first
   I64 ch,sc,n=0;
   U8 word[8],*line;
-  if (Unattended("a change to files") || Fs!=sys_focus_task) return FALSE;	//Nobody there to ask
+  if (Fs!=sys_focus_task) return FALSE;	//Nobody there to ask. (Test jobs, Unattended, run only with a desktop)
   CmdpPrint(c,"The command line wants to %s\n  %s\n",what,st);
   if (to) {
     CmdpPrint(c,"to\n  %s\n",to);

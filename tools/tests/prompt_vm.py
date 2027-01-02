@@ -156,18 +156,18 @@ def lang(g, say):
     say(all(re.search(rf"^  {re.escape(c)} ", r, re.M) for c in ("cd", "cls", "date", "dir", "drives", "exit", "help", "mem", "time",
                                                            "type", "ver", "copy", "del", "md", "move", "rd", "ren", "edit",
                                                            "find")) and "C:  D:" in r, "help lists every command", r)
-    say(not re.search(r"^  (shutdown|restart|shell|desktop) ", r, re.M),
-        "and none of a later step", r)
+    say(all(re.search(rf"^  {c} ", r, re.M) for c in ("shutdown", "restart", "shell", "desktop")),
+        "and the ones that start and end things", r)
     r = run(g, "help dir", "cd /?", "DIR /?", "help C:", "help d:", "help chdir")
     say("Type:     dir [name] [/w] [/p]" in r and "Example:  dir *.txt /p" in r and r.count("Goes to a folder") == 2
         and r.count("Goes to another drive") == 2 and "Also:     chdir" in r, "help name and name /?", r)
-    r = run(g, "help shutdown", "help dri", "help a b")
-    say('There is no help for "shutdown"' in r and "Did you mean help dir?" in r and "one command at a time" in r.replace("\n", " "), "help for what isn't there", r)
-    r = run(g, "dri", "DIT", "tpye x", "hepl", "ls", "quit", "shutdown", "zzzzzz")
+    r = run(g, "help format", "help dri", "help a b")
+    say('There is no help for "format"' in r and "Did you mean help dir?" in r and "one command at a time" in r.replace("\n", " "), "help for what isn't there", r)
+    r = run(g, "dri", "DIT", "tpye x", "hepl", "ls", "quit", "format", "zzzzzz")
     say(all(f'There is no command or program called "{w}". Did you mean {m}?' in r for w, m in
             (("dri", "dir"), ("DIT", "dir"), ("tpye", "type"), ("hepl", "help"), ("ls", "dir"), ("quit", "exit"))),
         "did you mean", r)
-    say('There is no command or program called "shutdown".' in r
+    say('There is no command or program called "format".' in r
         and 'There is no command or program called "zzzzzz".\nType help for the list.' in r,
         "no suggestion: where the list is", r)
     r = run(g, 'Dir;', 'Copy("a","b");')
