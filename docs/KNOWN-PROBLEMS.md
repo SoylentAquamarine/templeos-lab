@@ -188,6 +188,44 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 **23. `&&` and `||` run both sides outside of conditions.** Medium, for programmers.
 - `return p && p->x;` reads `p->x` even when `p` is empty. As in TempleOS. Changing it could change old programs
 
+**141. The compiler: `x=!f` with an F64 is always 0.** High: wrong results without a word. Inherited from TempleOS.
+- *Found:* 2 January, by random expressions, and then shown with the compiler of build 14 too
+- *What was wrong:* `x=!f;`, `return !f;` and `x=!(f<g);` gave 0, always. `~(f<g)` gave 0x8000000000000000. In `if`, `while` and `for` it was right, so it didn't show
+- *Also:* -0.0 counted as true in `if (f)`, `while (f)` and for `!`, `&&`, `||` and `^^`. `0.0*-1.5` is -0.0
+- *Cause:* the result kept the type F64, so the whole number 1 was read as a tiny F64. For -0.0 only the bits were looked at
+- *Repaired* with Calico C 0.16 (branch claude/ccjump). Tests: `CcF64.HC` and `CcZero.HC` in `ccfix_vm.py`
+
+**142. The compiler: a jump to a wrong place in functions of an unlucky length.** High: the program crashes or hangs. Inherited from TempleOS.
+- *Found:* 2 January, by random expressions. `for (i=0;i<2;i++) x=x*3+ToI64((0.0+(0<=c<1))*F(1));` ended with an invalid opcode
+- *Cause:* a jump that reaches 127 bytes was chosen in an early pass and never checked again. Code with an F64 can grow back a little in a later pass. The jump then went backwards into other code
+- *Repaired* with Calico C 0.16 (branch claude/ccjump): the passes go on until nothing moves, and the compiler stops with an error before it writes such a jump. Test: `CcJump.HC`, loops and conditions of 96 lengths each
+
+**143. The compiler: 0.0 and -0.0 were not equal.** Low, for programmers. Inherited from TempleOS.
+- *Found:* 2 January, in the tests for 141
+- *What was wrong:* `f==g` and `f!=g` compared the bits. `f<0.0` was true for -0.0, and `f>=0.0` false: only the sign was looked at
+- *Repaired* with Calico C 0.16 (branch claude/ccjump). Test: `CcZero.HC`, every comparison as a value and in an `if`
+- *Open:* `(!p)+1` with a pointer `p` counts in steps of what `p` points to: 9 and not 2
+
+**145. The compiler: a `goto` into an `asm` block is refused in a file made with `Cmp`.** Low, for programmers. Inherited from TempleOS, not repaired.
+- *Found:* 2 January, by Codex's review of claude/ccjump, and confirmed with the compiler of build 15
+- *What happens:* `goto L; asm {L: NOP}` in a function ends with "Undefined goto label". In a program that is included it works
+- *Cause:* in such a file the block is compiled with a list of its own, and the label stays there
+
+**146. The compiler: comparing with NaN gives different answers.** Low, for programmers. Inherited from TempleOS, not repaired.
+- *Found:* 2 January, by Codex's review. That `nan<1.0` is true was known from SQLite, which finds NaN by its bits
+- *What happens:* as a value `nan<1.0`, `1.0<nan`, `nan>1.0` are 1 and `nan<=1.0`, `nan>=1.0` are 0. In an `if`, `nan>1.0` and `nan>=1.0` are true and the others false. `nan==nan` is true. Since 0.16 `nan<0.0` is 1 as well: until then only the sign was looked at
+- *Until then:* ask for NaN by its bits, never by comparing
+
+**147. The compiler: `~f` with an F64 gives a useless number.** Low, for programmers. Inherited from TempleOS, not repaired.
+- *Found:* 2 January, by Codex's review
+- *What happens:* `I64 i=~f;` turns the bits of `f` around and then reads them as an F64: 0x8000000000000000 for 0.0, and 0 for 5.0. It isn't decided what it should mean
+- *Until then:* write `~f(I64)` for the bits, or `~ToI64(f)` for the number
+
+**148. The compiler: `asm` in a function, `goto` into it and its size.** Medium, for programmers. Inherited from TempleOS.
+- *Found:* 2 January, by Codex's review of claude/ccjump
+- *What was wrong:* a `goto` to a label inside the block was removed when nothing stood between them, and the block ran from its start. With two labels in a block a `goto` could end at the other one. The size of a block went into 16 bits: 40000 bytes ended with "out of memory", 65536 bytes were written behind the buffer and the machine stood still
+- *Repaired* with Calico C 0.16 (branch claude/ccjump): the `goto` stays, and more than 32767 bytes are refused. Test: `CcGoAsm.HC`
+
 **24. An address as a default argument crashes in compiled files.** Low, for programmers.
 - *Found:* 30 December. No repair found in git
 

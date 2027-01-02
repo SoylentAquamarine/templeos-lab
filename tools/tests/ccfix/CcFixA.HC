@@ -18,6 +18,26 @@ I64 CfaOne(I64 x) {return x+1;}
 I64 CfaTwo(I64 x) {return x*2;}
 I64 CfaText(I64 x) {"%s",""; return x*3;}
 
+I64 CfaAsm(I64 a)
+{//Up to Calico C 0.15 asm in a function of a file left the list of its code wrong: read backwards it
+//never came to its start. The #exe block reads it that way while the function is compiled.
+  a=a*2+1;
+  asm {
+	NOP
+  }
+  a+=#exe {	//#exe has a list of its own, the function's waits in coc_next
+    CCmpCtrl *cc=Fs->last_cc;
+    CIntermediateCodeBase *ic=cc->coc.coc_next->coc_head.last;
+    I64 n=0;
+    while (ic!=&cc->coc.coc_head && n<1000) {
+      ic=ic->last;
+      n++;
+    }
+    StreamPrint("%d",100*(2<n<1000));
+  };
+  return a;
+}
+
 class CCfa
 {
   U8 *name;
@@ -109,6 +129,7 @@ U0 CfaRun()
   for (i=0;i<3;i++)
     CfaCheck("decimal in a file",cfa_f[i](I64),cfa_bits[i]);
   CfaStatic;
+  CfaCheck("asm in a function, its list read backwards",CfaAsm(3),107);
   FileWrite("C:/Temp/CfA.TXT",cfa_out,StrLen(cfa_out));
   Free(cfa_out);
 }

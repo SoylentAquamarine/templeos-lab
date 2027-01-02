@@ -133,6 +133,8 @@ CfRefuse("argument","CfTake(cf_3);");
 CfRefuse("argument from pointer","CfTake(*cf_3p);");
 CfRefuse("argument of ...","\"%d\\n\",cf_3;");
 CfRefuse("too long a number",CF_LONG);
+CfRefuse("asm of 32768 bytes","I64 CfB1() {asm {DU8 32768 DUP(0x90);} return 7;}");
+CfRefuse("asm of 65536 bytes","I64 CfB2() {asm {DU8 65536 DUP(0x90);} return 7;}");
 
 I64 CfPtr(CCf3 *p,CDate d,U64 u) {return p->c+d.date+u.u8[1];}
 U0 CfAllowed()
@@ -163,6 +165,11 @@ Cmp("C:/Temp/CcFixB.HC",,"C:/Temp/CfB.BIN");
 #include "C:/Temp/CcAsm.HC";
 #include "C:/Temp/CcCatch.HC";
 #include "C:/Temp/CcAndOr.HC";
+#include "C:/Temp/CcJump.HC";
+#include "C:/Temp/CcF64.HC";
+#include "C:/Temp/CcZero.HC";
+#include "C:/Temp/CcJoin.HC";
+#include "C:/Temp/CcGoAsm.HC";
 "CF ok registers: R14\n";
 #define CR_REG R14
 #include "C:/Temp/CcReg.HC";

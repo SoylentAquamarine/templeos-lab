@@ -256,11 +256,33 @@ U0 COCHeaderPut(CCmpCtrl *cc,I64 pass,Bool put)
   cc->pass=pass;
 }
 
+Bool COCMoved(CCmpCtrl *cc,I64 **_addrs,I64 code_size)
+{//Did the end of the code or a label move since the last call? Keeps the addresses for the next one.
+  CCodeMisc *lb;
+  I64 n=2,*addrs,*old=*_addrs;
+  Bool res=TRUE;
+  for (lb=cc->coc.coc_next_misc;lb!=&cc->coc.coc_next_misc;lb=lb->next)
+    n++;
+  addrs=MAlloc(n*sizeof(I64));
+  addrs[0]=n;
+  addrs[1]=code_size;
+  n=2;
+  for (lb=cc->coc.coc_next_misc;lb!=&cc->coc.coc_next_misc;lb=lb->next)
+    addrs[n++]=lb->addr;
+  if (old) {
+    if (old[0]==n && !MemCmp(old,addrs,n*sizeof(I64)))
+      res=FALSE;
+    Free(old);
+  }
+  *_addrs=addrs;
+  return res;
+}
+
 U8 *COCCompile(CCmpCtrl *cc,I64 *_code_size,CDbgInfo **_dbg,I64 *_type)
 {
   U8 *res;
   CCodeMisc *lb;
-  I64 i,code_size,last_code_size;
+  I64 i,code_size,*addrs=NULL;
 
   COptReg reg_offsets[REG_REGS_NUM];
   if (_dbg) *_dbg=NULL;
@@ -295,15 +317,16 @@ U8 *COCCompile(CCmpCtrl *cc,I64 *_code_size,CDbgInfo **_dbg,I64 *_type)
   OptPass789A(cc,reg_offsets,NULL,NULL);
   COCHeaderPut(cc,9,FALSE);
   code_size=OptPass789A(cc,reg_offsets,NULL,NULL);
-  do {
-    last_code_size=code_size;
+  COCMoved(cc,&addrs,code_size);
+  i=0;
+  do {//Until nothing moves: the last pass has to find every label where this one left it
+    if (i++==64) {
+      Free(addrs);
+      LexExcept(cc,"Compiler Optimization Error, the code finds no fixed length at ");
+    }
     COCHeaderPut(cc,9,FALSE);
     code_size=OptPass789A(cc,reg_offsets,NULL,NULL);
-    if (code_size>last_code_size) {
-      "Pass:9 Code Size\n";
-      LexExcept(cc,"Compiler Optimization Error at ");
-    }
-  } while (code_size<last_code_size);
+  } while (COCMoved(cc,&addrs,code_size));
 
   if (cc->flags&CCF_AOT_COMPILE)
     //The callers store whole I64s. Zeros after the end of the code, not what the heap had there,
@@ -316,6 +339,10 @@ U8 *COCCompile(CCmpCtrl *cc,I64 *_code_size,CDbgInfo **_dbg,I64 *_type)
   }
   COCHeaderPut(cc,10,FALSE);
   code_size=OptPass789A(cc,reg_offsets,res,_dbg);
+  i=COCMoved(cc,&addrs,code_size);
+  Free(addrs);
+  if (i)	//What was written has a jump or an address to a wrong place
+    LexExcept(cc,"Compiler Optimization Error, the last pass moved code at ");
 
   COCDel(cc,&cc->coc);
   if (Bt(&cc->opts,OPTf_TRACE)) {

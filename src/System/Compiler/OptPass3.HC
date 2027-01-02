@@ -324,6 +324,8 @@ U0 OptPass3(CCmpCtrl *cc,COptReg *reg_offsets)
 	case IC_BR_ZERO:
 	case IC_BR_NOT_ZERO:
 	  if (tmpi1->ic_code==IC_IMM_I64 || tmpi1->ic_code==IC_IMM_F64) {
+	    if (tmpi1->ic_code==IC_IMM_F64)
+	      tmpi1->ic_data<<=1; //-0.0 is zero too
 	    if (code==IC_BR_ZERO ^^ tmpi1->ic_data) {
 	      OptFree(tmpi1);
 	      tmpi->arg1.type=MDF_NULL;
