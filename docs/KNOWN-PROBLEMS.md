@@ -246,6 +246,11 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - *Repaired for build 15:* the pieces are joined while they are read. 2 January, 04:58, on the laptop: 17 ranges, 7880 MB in use. All loader tests passed, and the new one fails with the old loader (43 pieces lost, as on the laptop)
 - *Open:* computers that have CalicOS already get the new loader only by a new installation or by hand; the updater doesn't replace it
 
+**149. Sound on an ES1370 card repeats a short piece when the computer is overloaded.** Low.
+- *Found:* 2 January, `stream_vm.py --load 4` in QEMU, on two computers: 4096 frames (93 ms) came again, once or twice in 200,000. Without the load every frame is right, and other runs with the load passed too
+- *Not new:* the driver is the same file as in build 16
+- *Planned:* the sound is refilled from the timer (branch claude/sound-load2, half done)
+
 **140. Without a usable picture from UEFI, number 4 of the start menu starts the Command Prompt instead of the Calico C Shell.** Low.
 - *Course:* the loader can only hand over the choice together with the picture
 - *Found:* 2 January, a review by Codex. Read in the source, not seen on a computer
