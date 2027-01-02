@@ -131,7 +131,7 @@ U0 VbMain(I64)
     }
     front=sys_focus_task;
     if (!term && TaskValidate(front) && Bt(&front->task_flags,TASKf_CMD_LINE_PMT) &&
-	  !StrCmp(front->task_title,"Terminal")) {
+	  !StrCmp(front->task_title,"Calico C Shell")) {
       term=TRUE;
       SmSerial("VBOX|TERMINAL|%d\n",ToI64((tS-t0)*1000));
     }
@@ -422,7 +422,7 @@ TERMINAL = 20       # s. On an idle computer it takes less than one; a slow disk
 
 
 def by_hand(vm):
-    """Click Start with the mouse, choose Terminal with the keys, type a command. '' or why the mouse can't be tried."""
+    """Click Start with the mouse, choose Development > Calico C Shell with the keys, type a command. '' or why the mouse can't be tried."""
     # Fast into the corner, a rest, then slowly: a slow step is one pixel, a fast one more, and the button is small
     why = vm.mouse(*["-90 60 0"]*10, *["0 0 0"]*15, *["2 -1 0"]*15, *["0 0 0"]*5, *["0 0 1"]*8, "0 0 0")
     if not why:
@@ -431,7 +431,7 @@ def by_hand(vm):
     vm.picture("start-menu")
     if "VBOX|CLICK" not in vm.serial():
         vm.codes("39", "b9")        # Space opens the menu too
-    for key in (("e0", "50", "e0", "d0"), ("e0", "48", "e0", "c8"), ("e0", "48", "e0", "c8"), ("1c", "9c")):
+    for key in (("e0", "50", "e0", "d0"), ("e0", "50", "e0", "d0"), ("e0", "4d", "e0", "cd"), ("e0", "50", "e0", "d0"), ("1c", "9c")):
         vm.codes(*key)
     began = time.monotonic()
     late = wait(vm, TERMINAL, "VBOX|TERMINAL")  # What is typed before its prompt is there goes nowhere

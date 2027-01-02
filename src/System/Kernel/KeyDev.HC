@@ -355,7 +355,7 @@ U0 KeyDevInit()
   CtrlAltCBSet('F',&CtrlAltF,"Cmd /Toggle Aux Font");
   CtrlAltCBSet('M',&CtrlAltM,"Cmd /Toggle Mute");
   CtrlAltCBSet('N',&CtrlAltN,"Cmd /Next Focus Task",,TRUE);
-  CtrlAltCBSet('T',&CtrlAltT,"Cmd /Terminal Window");
+  CtrlAltCBSet('T',&CtrlAltT,"Cmd /Calico C Shell");
   CtrlAltCBSet('V',&CtrlAltV,"Cmd /VGA Flush",,TRUE);
   CtrlAltCBSet('X',&CtrlAltX,"Cmd /Kill Focused Task",,TRUE);
 }

@@ -29,6 +29,7 @@ Cd(__DIR__);;
 #help_file "Desktop"
 #help_index "Programs"
 #help_file "Programs"
+#help_file "CommandPrompt"
 #help_file "Terminal"
 #help_file "Develop"
 #help_index "Install"

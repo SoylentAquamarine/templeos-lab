@@ -69,7 +69,7 @@ TourPut(
 "$$GREEN$$<CTRL-ALT-c>$$FG$$\tBreak(interrupt) program.\n"
 "$$GREEN$$<CTRL-ALT-m>$$FG$$\tMutes sound.\n"
 "$$GREEN$$<CTRL-ALT-n>$$FG$$\tNext tasks.\n"
-"$$GREEN$$<CTRL-ALT-t>$$FG$$\tTerminal window.\n"
+"$$GREEN$$<CTRL-ALT-t>$$FG$$\tCalico C Shell window.\n"
 "$$GREEN$$<CTRL-ALT-x>$$FG$$\tKill task (window).\n",TRUE);
 
 InPrint(50,"Ed(\"CastleFrankenstein.HC.Z\");\n");

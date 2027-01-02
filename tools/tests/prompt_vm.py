@@ -822,7 +822,148 @@ def stick(g, say):
     say("1 file copied." in r and there(g, "C:/Home/after.txt"), "and C: works as before", r[-600:])
 
 
-PARTS = {"lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick}
+# Names that mean something to a document, to Print or to a mask
+ODD = ["$FG,4$.txt", "$$.txt", "%s%n%Q.txt", "a'b.txt", "-x.txt", "{curly}.txt", "#define.txt", "x & y.txt"]
+
+
+def attack(g, say):
+    """Names and lines made to do harm: they stay text."""
+    for name in ODD:
+        g.ask(f'FileWrite({lit("C:/Home/Odd/" + name)},"inside",6);rb="";') if name != ODD[0] else \
+            g.ask(f'DirMk("C:/Home/Odd");FileWrite({lit("C:/Home/Odd/" + name)},"inside",6);rb="";')
+    r = run(g, "cd Odd", "dir")
+    say(all(n in r for n in ODD), "names with $, % and quotes are listed as they are", r)
+    r = run(g, "cd Odd", *[f'type "{n}"' for n in ODD])
+    say(r.count("inside") == len(ODD), "and shown", r)
+    r = run(g, "cd Odd", *[f'copy "{n}" "2 {n}"' for n in ODD])
+    say(r.count("1 file copied.") == len(ODD) and all(there(g, f"C:/Home/Odd/2 {n}") for n in ODD), "copied", r)
+    for n in ODD[:3]:
+        r = run(g, "cd Odd", f'find "{n}"')
+        say(f"C:\\Home\\Odd\\{n}\n" in r and f"C:\\Home\\Odd\\2 {n}\n" in r and "2 found." in r,
+            f"find names both files for {n}", r)
+    r = run(g, "cd Odd", "del 2*", yes=True)
+    say(not any(there(g, f"C:/Home/Odd/2 {n}") for n in ODD) and all(there(g, f"C:/Home/Odd/{n}") for n in ODD),
+        "a mask takes what it says and no more", r)
+    long = ["x" * 5000, "dir " + "a" * 5000, "del " + "b " * 1500, 'type "' + "c" * 3000, "cd " + "..\\" * 400,
+            "md " + "d" * 300, "copy " + "e\\" * 200 + " f", "help " + "$" * 2000, "find " + "g " * 900, '"' * 999]
+    before = tree(g)
+    r = run(g, *long, "cd C:\\Home", "ver", seconds=120)
+    say("CalicOS Command Prompt, version" in r and tree(g) == before, "very long lines: answered, and nothing changed", r[-900:])
+
+
+# FileMove with one call, or two, made to fail: ren that changes only capitals goes by way of a second name
+MOVE_HOOK = """I64 rv_calls,rv_mask;Bool (*rv_move)(U8 *src,U8 *dst);
+Bool RvMove(U8 *src,U8 *dst) {if (Bt(&rv_mask,rv_calls++)) return FALSE;return (*rv_move)(src,dst);}
+CHashFun *rv_f=HashFind("FileMove",Fs->hash_table,HTT_FUN);rv_move=rv_f->exe_addr;rv_f->exe_addr=&RvMove;rb="";"""
+
+
+def review(g, say):
+    """What a review of the code found."""
+    home = "C:/Home/"
+
+    def exact(path):    # this spelling, not the other one with or without .Z
+        return g.num(f"FileFind({lit(home + path)})!=0") != 0
+
+    def put(path, text):
+        g.ask(f'FileWrite({lit(home + path)},{lit(text)},{len(text)});rb="";')
+
+    g.ask('DirMk("C:/Home/Twin");DirMk("C:/Home/TwinTo");DirMk("C:/Home/Rv");rb="";')
+    put("Twin/a.txt", "the plain one")
+    put("Twin/a.txt.Z", "the packed one")
+    put("TwinTo/a.txt", "the old one")
+    r = run(g, "move Twin\\* TwinTo", "copy Twin\\* TwinTo", yes=True)
+    say(r.count("would be one file") == 2 and exact("Twin/a.txt") and exact("Twin/a.txt.Z")
+        and read(g, home + "TwinTo/a.txt") == "the old one",
+        "a.txt and a.txt.Z are not moved or copied into one another", r + tree(g))
+
+    g.ask('DirMk("C:/Home/del");DirMk("C:/Home/del/Home");rb="";')
+    put("del/Home/report.txt", "one")
+    put("report.txt", "two")
+    r = run(g, "del\\Home\\report.txt", yes=True)
+    say(exact("del/Home/report.txt") and exact("report.txt"), "a path that begins with a command's name deletes nothing", r)
+    r = run(g, "dir/w", "cd..", "cd\\Home", "cd")
+    say("[Notes]" in r and "C:\\Home>cd\nC:\\Home\n" in r, "dir/w, cd.. and cd\\Home still do their work", r[-400:])
+
+    put("Rv/plain.txt", "plain words")
+    r = run(g, "ren Rv\\plain.txt p.txt.Z", "move Rv\\plain.txt Rv\\q.txt.Z", "type Rv\\plain.txt")
+    say(r.count("says that the file is packed") == 2 and "plain words" in r and exact("Rv/plain.txt"),
+        "no file gets a .Z name without being packed", r)
+    r = run(g, "copy Rv\\plain.txt Rv\\c.txt.Z", "type Rv\\c.txt")
+    say("plain words" in r, "copy to a .Z name packs it", r)
+
+    g.ask(MOVE_HOOK)
+    put("Rv/case.txt", "case")
+    r = g.ask(f'rv_calls=0;rv_mask=2;Free(rb);rb=CmdpRun({lit("ren Rv" + chr(92) + "case.txt CASE.txt")});')
+    t = tree(g)
+    say("couldn't be renamed" in r and "Rv/case.txt " in t and "CaseRename" not in t,
+        "ren of capitals that fails half way: the old name is back", r + t)
+    r = g.ask(f'rv_calls=0;rv_mask=6;Free(rb);rb=CmdpRun({lit("ren Rv" + chr(92) + "case.txt CASE.txt")});')
+    t = tree(g)
+    say("CaseRename.TMP" in r and "Rv/CaseRename.TMP " in t, "and if it can't go back, it is said where it is", r + t)
+    g.ask('rv_f->exe_addr=rv_move;rb="";')
+
+    # In a window
+    w = Window(g, say)
+    time.sleep(2)
+    g.key("ctrl-alt-t")
+    time.sleep(6)
+    w.type("CmdPrompt;\n")
+    w.until(lambda t: t.endswith("C:\\Home>"), 30)
+    clip = 'DocDel(sys_clip_doc);sys_clip_doc=DocNew;DocPrint(sys_clip_doc,"%s",{});rb="";'
+    put("a.txt", "a")
+    put("a.txt.bak", "bak")
+    g.ask(clip.format(lit("del " + " " * 1014 + "a.txt.bak")))
+    w.type("ty")
+    g.key("ctrl-v")
+    time.sleep(2)
+    t = w.text()
+    say("Nothing was pasted." in t and t.endswith(">ty"), "a paste that doesn't fit is refused, and the line stays", t[-300:])
+    w.clear_line()
+    g.key("ctrl-v")
+    time.sleep(2)
+    w.type("\n")
+    time.sleep(2)
+    say(exact("a.txt") and exact("a.txt.bak"), "and no cut-off line is carried out", w.text()[-300:])
+    w.clear_line()
+    g.ask(clip.format(lit("type " + " " * 1012 + "lett")))
+    g.key("ctrl-v")
+    time.sleep(2)
+    g.key("tab")
+    time.sleep(2)
+    t = w.text()
+    say(t.endswith(" lett"), "Tab doesn't cut a name off at the end of the line", t[-100:])
+    w.clear_line()
+
+    g.ask('DirMk("C:/Home/Stale");DirMk("C:/Home/StaleTo");rb="";')
+    put("Stale/a.q", "new a")
+    put("Stale/b.q", "new b")
+    put("StaleTo/a.q", "old a")
+    w.type("copy Stale\\*.q StaleTo\n")
+    time.sleep(4)
+    put("StaleTo/b.q", "made meanwhile")
+    g.key("right", "ret")
+    w.until(lambda t: t.endswith("C:\\Home>"), 40)
+    time.sleep(1)
+    t = w.text()
+    say(read(g, home + "StaleTo/b.q") == "made meanwhile" and "appeared" in t,
+        "a file that appears while the question waits is not replaced", t[-400:])
+
+    rows, cols = g.num("cmdp_front->rows"), g.num("cmdp_front->cols")
+    put("wrap.txt", "TOP-MARK\n" + "s\n" * (rows - 3) + "z" * (3 * cols) + "\nEND-MARK\n")
+    w.type("cls\n")
+    w.until(lambda t: t == "C:\\Home>")
+    w.type("type wrap.txt /p\n")
+    t = w.until(lambda t: "Press a key to go on" in t)
+    shown = sum(max(1, (len(x) + cols - 1) // cols) for x in t[t.find("TOP-MARK"):].rstrip("\n").split("\n"))
+    w.shot("wrap")
+    say("TOP-MARK" in t and shown <= rows, f"/p: {shown} rows up to the pause in a window of {rows}", t[-300:])
+    g.key("spc")
+    t = w.until(lambda t: t.endswith("C:\\Home>"))
+    say(t.count("z") == 3 * cols and "END-MARK" in t, "and the rest follows, all of it", t[-300:])
+
+
+PARTS = {"attack": attack, "lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick,
+         "review": review}
 
 
 def main():

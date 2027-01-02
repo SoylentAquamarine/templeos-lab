@@ -17,7 +17,7 @@ SELECT * FROM notes;
 .help
 .quit
 $FG$
-A terminal takes a typed dollar sign for the start of a command: type two to get one. The prompt says when a transaction is open. BEGIN opens one; COMMIT saves it and ROLLBACK undoes it. Closing the shell or its window rolls an open one back. Ctrl-Alt-C stops a statement that takes long.
+The Calico C Shell takes a typed dollar sign for the start of a command: type two to get one. The prompt says when a transaction is open. BEGIN opens one; COMMIT saves it and ROLLBACK undoes it. Closing the shell or its window rolls an open one back. Ctrl-Alt-C stops a statement that takes long.
 
 To run statements from a program, asking nothing:
 

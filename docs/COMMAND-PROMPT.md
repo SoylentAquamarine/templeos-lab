@@ -129,8 +129,8 @@ Number 2 in the start menu, today "Command line, for experts", becomes **Command
 3. [x] What changes files: `copy`, `move`, `ren`, `del`, `md`, `rd`. Full disk, disk without writing, names beyond ASCII, stick pulled out in the middle. Tested in QEMU (`prompt_vm.py`, parts `change`, `stick`, `window`); not on the HP or the MacBook
 4. [x] `edit`, `find`, and running programs. Tested in QEMU (parts `change` and `window`). That the editor's and a program's windows open was only looked at in a picture; not every kind of file was opened
 5. [ ] The start menu's number 2 and both kinds of safe mode, from UEFI and BIOS, on SATA, NVMe and USB
-6. [ ] Today's Terminal gets its new name everywhere, with menus and help
-7. [ ] A help page, an attack (names with quotes, `$`, very long lines), then the HP and the MacBook
+6. [x] Today's Terminal gets its new name everywhere, with menus and help. Tested in QEMU (`term_vm.py` and the help check); not on the HP or the MacBook, and not in VirtualBox
+7. [ ] A help page, an attack (names with quotes, `$`, very long lines), then the HP and the MacBook. The page and the attack are done and tested in QEMU (`prompt_vm.py`, part `attack`); the HP and the MacBook are not done
 
 ## As built: steps 1 and 2
 
@@ -143,7 +143,7 @@ Decided while building. Any of it can change:
 - A path can be 120 letters long at most, the walled terminal's limit
 - `cd D:\Music` goes there, drive and all. `C:` goes back to the folder last used on that drive, and `D:letter.txt` is seen from there
 - `dir` shows folders first, then files, by name. Hidden files are left out unless named. `*.*` means everything
-- `cd..`, `cd\`, `dir/w` and `type/p` work without a space
+- `cd..`, `cd\`, `dir/w` and `type/p` work without a space. Only `cd` and `dir` take a path on like that; any command takes a choice such as `/w`. `del\x` is a path
 - `ls`, `cat`, `clear`, `quit`, `pwd` and `more` get a "Did you mean"
 - `type` shows at most 16 MB. A `.DD`, `.HC` or `.HH` file is shown up to its first zero byte (pictures follow there); any other file with a zero byte "isn't a text file". `type` shows the commands of a document as the letters they are
 - PageUp, PageDown and the mouse wheel look back over the last 1000 lines. The window has no scroll bar
@@ -193,3 +193,19 @@ The start menu is: 1 Start CalicOS, 2 Command Prompt, 3 Safe mode (with the Comm
 - Without a desktop a pop-up window restarts the computer (an older fault, see the known problems). So the prompt asks in its own window there: only `yes` and Enter do it, and what was typed ahead is thrown away
 - On a text screen (safe mode from BIOS) the prompt draws itself in letters, and it starts in `C:\Home` also when the system came from D
 - Tested in QEMU (`tools/tests/boot_vm.py`): from UEFI and BIOS on SATA, on NVMe and USB from UEFI, and with the prompt and its start file broken on purpose. Not on real hardware, and not BIOS from NVMe or USB (`safe_vm.py` covers the shell there)
+
+## As built: steps 6 and 7
+
+- The Terminal is the Calico C Shell, and with every right "Calico C Shell with full rights" (in the System menu "C Shell with full rights": the help check reads a comma as the end of a name, and the longer title doesn't fit). All its functions, keys and links stay
+- Command Prompt stands where Terminal stood: on the desktop's button and in the Start menu. The shell is under Start > Development, second. The desktop's right-click menu has both, and CalicOS Tools has a row for the shell
+- If the prompt isn't there, what opens the prompt opens the shell
+- The help page is `System/Help/CommandPrompt.DD`. The shell's page keeps the file name `Terminal.DD`, so that links to it hold
+
+After a review of the code:
+
+- `copy` and `move` of several files do nothing when two of them differ only by `.Z`: they would be one file
+- `move` and `ren` don't give a file that isn't packed a name ending in `.Z`; `copy` packs it
+- A file that appears while the question about replacing waits is not replaced
+- A paste, or a name completed with Tab, that doesn't fit whole on the line is not put in
+- `ren` that changes only capitals and fails half way puts the old name back, or says where the file is
+- With `/p` a wrapped line is ended where the page is full

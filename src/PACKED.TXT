@@ -459,6 +459,7 @@ System/Help/CharOverview.DD
 System/Help/ChgLog.DD
 System/Help/CmdLineOverview.DD
 System/Help/Comm.HC
+System/Help/CommandPrompt.DD
 System/Help/CompilerOverview.DD
 System/Help/Credits.DD
 System/Help/Ctrls.DD

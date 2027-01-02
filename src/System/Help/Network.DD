@@ -45,7 +45,7 @@ $FG,2$TCPRep;$FG$
 
 $FG,5$Log in from another computer$FG$
 
-If your CalicOS was made with SSH keys, another computer in the same home network can log in with ssh. It has full control, like a terminal at the keyboard. There are no passwords, only keys. $FG,2$SshRep;$FG$ shows whether it is on and what happened, $FG,2$SshStop;$FG$ turns it off until the next start.
+If your CalicOS was made with SSH keys, another computer in the same home network can log in with ssh. It has full control, like the Calico C Shell with full rights at the keyboard. There are no passwords, only keys. $FG,2$SshRep;$FG$ shows whether it is on and what happened, $FG,2$SshStop;$FG$ turns it off until the next start.
 
 $FG,5$Work on another computer$FG$
 

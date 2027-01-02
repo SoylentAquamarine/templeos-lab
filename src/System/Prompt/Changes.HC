@@ -360,7 +360,14 @@ I64 CmdpMoveFile(CCmdp *c,U8 *src,U8 *dst,Bool over)
     if (StrCmp(src,dst) && !StrICmp(src,dst)) {//Only the capitals: by way of another name
       tmp=FileCaseTmp(src);
       res=0;
-      if (!FileFind(tmp) && BinMove(src,tmp)) res=BinMove(tmp,dst);
+      if (!FileFind(tmp) && BinMove(src,tmp))
+	if (!(res=BinMove(tmp,dst))) {//Back to the old name
+	  if (!BinMove(tmp,src)) {
+	    CmdpSayPath(c,"It couldn't be renamed, and not back either. It is now called %s.\n",tmp);
+	    Free(tmp);
+	    return 0;
+	  }
+	}
       Free(tmp);
       if (res) return 1;
       CmdpSayPath(c,"%s couldn't be renamed.\n",src);
@@ -399,20 +406,47 @@ U8 *CmdpTarget(CCmdp *c,U8 *dir,U8 *real)
   return NULL;
 }
 
+Bool CmdpTwins(CCmdp *c,CDirEntry **ar,I64 m)
+{//a.txt and a.txt.Z are one name, .Z only says that it is packed: the second one moved or copied would
+//take the first one's place. Said, and TRUE, if two of the files are such a pair
+  I64 i,j,n,n2;
+  U8 *a,*b;
+  for (i=0;i<m;i++) {
+    a=StrLastOcc(ar[i]->full_name,"/")+1;
+    n=StrLen(a);
+    if (IsDotZ(a)) n-=2;
+    for (j=i+1;j<m;j++) {
+      b=StrLastOcc(ar[j]->full_name,"/")+1;
+      n2=StrLen(b);
+      if (IsDotZ(b)) n2-=2;
+      if (n==n2) {
+	if (!StrNICmp(a,b,n)) {
+	  CmdpPrint(c,"%s and %s would be one file there: .Z only says that it is packed.\n",a,b);
+	  CmdpPut(c,"Nothing was changed. Give them one at a time.\n");
+	  return TRUE;
+	}
+      }
+    }
+  }
+  return FALSE;
+}
+
 U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
 {//copy and move of the files that fit a mask, into the folder dst
   CDirEntry *list=NULL,**ar,old;
   I64 n,i,m=0,over=0,done=0,res,src_id=DrvId(*dir),dst_id=DrvId(*dst);
-  U8 *to,*what,*word="copy",*show=CmdpShow(dst),**other;
+  U8 *to,*what,*word="copy",*show=CmdpShow(dst),**other,*there;
   ar=CmdpList(c,dir,mask,&list,&n);
   for (i=0;i<n;i++)
     if (!(ar[i]->attr&RS_ATTR_DIR)) ar[m++]=ar[i];
   other=CAlloc(m*sizeof(U8 *)+1);	//Older files there under the other spelling, .Z or not
+  there=CAlloc(m+1);			//Which had a file there when we looked: only those may be replaced
   if (move) word="move";
   if (!m) CmdpPrint(c,"No file fits %s.\n",from);
   else if (!CmdpIsDir(dst))
     CmdpPrint(c,"There is no folder called %s to put them in.\n",show);
   else if (!StrICmp(dir,dst)) CmdpPrint(c,"They are there already.\n");
+  else if (CmdpTwins(c,ar,m)) {}
   else if (CmdpWritable(c,dst) && (!move || CmdpWritable(c,dir))) {
     res=1;
     for (i=0;i<m && res;i++) {
@@ -423,6 +457,7 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
 	MemSet(&old,0,sizeof(CDirEntry));
 	if (FileFind(to,&old,FUF_Z_OR_NOT_Z|FUF_JUST_FILES)) {
 	  over++;
+	  there[i]=TRUE;
 	  if (StrICmp(old.full_name,to)) other[i]=StrNew(old.full_name);
 	  Free(old.full_name);
 	}
@@ -441,6 +476,11 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
     if (res && CmdpSameDisk(c,dir,src_id) && CmdpSameDisk(c,dst,dst_id)) {
       for (i=0;i<m && !CmdpStopped(c);i++) {
 	if (!(to=CmdpTarget(c,dst,ar[i]->full_name))) break;
+	if (!there[i] && FileFind(to,,FUF_Z_OR_NOT_Z|FUF_JUST_FILES)) {//Made while the question waited
+	  CmdpSayPath(c,"%s has appeared meanwhile. It was left as it is, and nothing further was done.\n",to);
+	  Free(to);
+	  break;
+	}
 	if (move) res=CmdpMoveFile(c,ar[i]->full_name,to,FileFind(to,,FUF_Z_OR_NOT_Z|FUF_JUST_FILES));
 	else res=CmdpCopyFile(c,ar[i]->full_name,to);
 	Free(to);
@@ -454,10 +494,13 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
   }
   for (i=0;i<m;i++) Free(other[i]);
   Free(other);
+  Free(there);
   Free(show);
   Free(ar);
   DirTreeDel(list);
 }
+
+#define CMDP_UNPACKED	"A name that ends in .Z says that the file is packed, and this one isn't: it couldn't be\nread. copy packs it under such a name.\n"
 
 U0 CmdpOne(CCmdp *c,U8 *name,U8 *src,U8 *dst,Bool move)
 {//copy and move of one file. dst may be a folder. Neither is freed
@@ -496,6 +539,7 @@ U0 CmdpOne(CCmdp *c,U8 *name,U8 *src,U8 *dst,Bool move)
       if (move) what="move a file over another";
       else what="copy over a file";
       if (same) CmdpPut(c,"That is the same file: .Z only says that it is packed.\n");
+      else if (move && !IsDotZ(real) && IsDotZ(to)) CmdpPut(c,CMDP_UNPACKED);	//Only the name would move
       else if (over && !CmdpYes(c,what,real,to)) CmdpPut(c,"Nothing was changed.\n");
       else if (CmdpSameDisk(c,real,src_id) && CmdpSameDisk(c,to,dst_id)) {
 	if (move) res=CmdpMoveFile(c,real,to,over);
@@ -592,6 +636,7 @@ U0 CmdpRen(CCmdp *c,CCmdpLine *a)
       }
       if (StrLen(st)<=R3F_NAME_MAX) dst=R3ShellAbs(c->w,StrNew(st));
       if (!dst || StrICmp(dst,st)) CmdpRefused(c,new);
+      else if (!folder && !IsDotZ(real) && IsDotZ(dst)) CmdpPut(c,CMDP_UNPACKED);
       else {
 	same=!StrICmp(real,dst);
 	if (!StrCmp(real,dst)) CmdpPut(c,"That is its name already.\n");

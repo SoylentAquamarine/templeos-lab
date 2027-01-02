@@ -153,8 +153,10 @@ U0 CmdpTab(CCmdp *c)
 	if (quoted) open="\"";
 	else open="";
 	s=MStrPrint("%s%s%s%s%s",head,open,found,open,c->tab_tail);
-	CmdpSetLine(c,s);
-	c->in_pos=MaxI64(0,c->in_n-StrLen(c->tab_tail));
+	if (StrLen(s)<CMDP_IN) {	//A name that doesn't fit whole is not put in
+	  CmdpSetLine(c,s);
+	  c->in_pos=MaxI64(0,c->in_n-StrLen(c->tab_tail));
+	}
 	Free(s);
 	Free(found);
       }
@@ -250,9 +252,16 @@ U8 *CmdpClipText()
 U0 CmdpPaste(CCmdp *c)
 {//The first line goes into the line being typed, and waits there for Enter. Nothing pasted runs by itself
   U8 *text=CmdpClipText(),*s;
-  I64 more=0;
+  I64 more=0,n=0;
   Bool words=FALSE;
   if (!text) return;
+  for (s=text;*s && *s!='\n';s++)
+    if (*s>=CH_SPACE && *s!=127) n++;
+  if (c->in_n+n>CMDP_IN-1) {//Cut off it could be another command: none of it then
+    CmdpPut(c,"What was copied is too long for the line. Nothing was pasted.\n");
+    Free(text);
+    return;
+  }
   for (s=text;*s && *s!='\n';s++) CmdpInsert(c,*s);
   for (;*s;s++)	//Lines with something on them behind the first
     if (*s=='\n') words=FALSE;
