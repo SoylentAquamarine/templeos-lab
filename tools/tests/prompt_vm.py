@@ -913,6 +913,20 @@ def review(g, say):
     say(t.endswith(" lett"), "Tab doesn't cut a name off at the end of the line", t[-100:])
     w.clear_line()
 
+    g.ask('DirMk("C:/Home/Stale");DirMk("C:/Home/StaleTo");rb="";')
+    put("Stale/a.q", "new a")
+    put("Stale/b.q", "new b")
+    put("StaleTo/a.q", "old a")
+    w.type("copy Stale\\*.q StaleTo\n")
+    time.sleep(4)
+    put("StaleTo/b.q", "made meanwhile")
+    g.key("right", "ret")
+    w.until(lambda t: t.endswith("C:\\Home>"), 40)
+    time.sleep(1)
+    t = w.text()
+    say(read(g, home + "StaleTo/b.q") == "made meanwhile" and "appeared" in t,
+        "a file that appears while the question waits is not replaced", t[-400:])
+
 
 PARTS = {"attack": attack, "lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick,
          "review": review}

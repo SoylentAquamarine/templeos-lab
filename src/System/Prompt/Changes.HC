@@ -428,11 +428,12 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
 {//copy and move of the files that fit a mask, into the folder dst
   CDirEntry *list=NULL,**ar,old;
   I64 n,i,m=0,over=0,done=0,res,src_id=DrvId(*dir),dst_id=DrvId(*dst);
-  U8 *to,*what,*word="copy",*show=CmdpShow(dst),**other;
+  U8 *to,*what,*word="copy",*show=CmdpShow(dst),**other,*there;
   ar=CmdpList(c,dir,mask,&list,&n);
   for (i=0;i<n;i++)
     if (!(ar[i]->attr&RS_ATTR_DIR)) ar[m++]=ar[i];
   other=CAlloc(m*sizeof(U8 *)+1);	//Older files there under the other spelling, .Z or not
+  there=CAlloc(m+1);			//Which had a file there when we looked: only those may be replaced
   if (move) word="move";
   if (!m) CmdpPrint(c,"No file fits %s.\n",from);
   else if (!CmdpIsDir(dst))
@@ -449,6 +450,7 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
 	MemSet(&old,0,sizeof(CDirEntry));
 	if (FileFind(to,&old,FUF_Z_OR_NOT_Z|FUF_JUST_FILES)) {
 	  over++;
+	  there[i]=TRUE;
 	  if (StrICmp(old.full_name,to)) other[i]=StrNew(old.full_name);
 	  Free(old.full_name);
 	}
@@ -467,6 +469,11 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
     if (res && CmdpSameDisk(c,dir,src_id) && CmdpSameDisk(c,dst,dst_id)) {
       for (i=0;i<m && !CmdpStopped(c);i++) {
 	if (!(to=CmdpTarget(c,dst,ar[i]->full_name))) break;
+	if (!there[i] && FileFind(to,,FUF_Z_OR_NOT_Z|FUF_JUST_FILES)) {//Made while the question waited
+	  CmdpSayPath(c,"%s has appeared meanwhile. It was left as it is, and nothing further was done.\n",to);
+	  Free(to);
+	  break;
+	}
 	if (move) res=CmdpMoveFile(c,ar[i]->full_name,to,FileFind(to,,FUF_Z_OR_NOT_Z|FUF_JUST_FILES));
 	else res=CmdpCopyFile(c,ar[i]->full_name,to);
 	Free(to);
@@ -480,6 +487,7 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
   }
   for (i=0;i<m;i++) Free(other[i]);
   Free(other);
+  Free(there);
   Free(show);
   Free(ar);
   DirTreeDel(list);
