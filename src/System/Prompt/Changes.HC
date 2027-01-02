@@ -485,6 +485,8 @@ U0 CmdpMany(CCmdp *c,U8 *from,U8 *dir,U8 *mask,U8 *dst,Bool move)
   DirTreeDel(list);
 }
 
+#define CMDP_UNPACKED	"A name that ends in .Z says that the file is packed, and this one isn't: it couldn't be\nread. copy packs it under such a name.\n"
+
 U0 CmdpOne(CCmdp *c,U8 *name,U8 *src,U8 *dst,Bool move)
 {//copy and move of one file. dst may be a folder. Neither is freed
   CDirEntry de,old;
@@ -508,6 +510,7 @@ U0 CmdpOne(CCmdp *c,U8 *name,U8 *src,U8 *dst,Bool move)
   dst_id=DrvId(*to);
   if (move && !StrCmp(real,to)) CmdpPut(c,"It is there already.\n");
   else if (!move && !StrICmp(real,to)) CmdpPut(c,"A file can't be copied onto itself.\n");
+  else if (move && !IsDotZ(real) && IsDotZ(to)) CmdpPut(c,CMDP_UNPACKED);	//Only the name would move
   else if (!CmdpMayPath(c,to) || move && !CmdpMayPath(c,real)) CmdpPut(c,CMDP_SYSTEM);
   else if (CmdpWritable(c,to) && (!move || CmdpWritable(c,real)) && CmdpParentThere(c,to)) {
     if (FileFind(to,,FUF_JUST_DIRS)) CmdpSayPath(c,"%s is a folder.\n",to);
@@ -618,6 +621,7 @@ U0 CmdpRen(CCmdp *c,CCmdpLine *a)
       }
       if (StrLen(st)<=R3F_NAME_MAX) dst=R3ShellAbs(c->w,StrNew(st));
       if (!dst || StrICmp(dst,st)) CmdpRefused(c,new);
+      else if (!folder && !IsDotZ(real) && IsDotZ(dst)) CmdpPut(c,CMDP_UNPACKED);
       else {
 	same=!StrICmp(real,dst);
 	if (!StrCmp(real,dst)) CmdpPut(c,"That is its name already.\n");

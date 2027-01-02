@@ -874,6 +874,13 @@ def review(g, say):
     r = run(g, "dir/w", "cd..", "cd\\Home")
     say("[Notes]" in r and r.endswith("C:\\Home>cd\\Home\n"), "dir/w, cd.. and cd\\Home still do their work", r[-400:])
 
+    put("Rv/plain.txt", "plain words")
+    r = run(g, "ren Rv\\plain.txt p.txt.Z", "move Rv\\plain.txt Rv\\q.txt.Z", "type Rv\\plain.txt")
+    say(r.count("says that the file is packed") == 2 and "plain words" in r and exact("Rv/plain.txt"),
+        "no file gets a .Z name without being packed", r)
+    r = run(g, "copy Rv\\plain.txt Rv\\c.txt.Z", "type Rv\\c.txt")
+    say("plain words" in r, "copy to a .Z name packs it", r)
+
     # In a window
     w = Window(g, say)
     time.sleep(2)
