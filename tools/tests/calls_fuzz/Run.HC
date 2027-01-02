@@ -28,7 +28,7 @@ I64 Addr()
     case 7: return -1-R(0x1000);
     case 8: return 0x8000000000000000;
     case 9: return R3_BASE-R(16);
-    case 10: return R3_IMG-R(16);
+    case 10: return R3_IMG-1-R(16);	//Not R3_IMG itself: a call may fill that, and it is this program (seed 1356)
     case 11: return R3_IMG+R3_IMG_MAX-R(16);
     case 12: return R3_HEAP+R3_HEAP_MAX-R(16);
     case 13: return buf+EDGE-R(64);

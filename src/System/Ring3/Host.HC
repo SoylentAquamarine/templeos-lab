@@ -1795,3 +1795,5 @@ public Bool R3Terminal()
   }
 }
 ;
+
+#include "::/System/Ring3/Macro"

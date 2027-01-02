@@ -1,5 +1,36 @@
 #help_index "DolDoc"
 
+U0 DocStrangeRun(U8 *_macro,Bool popup,Bool in_str)
+{//A click on a macro that didn't come with the system. What was to run in a window of its own runs behind walls, if
+//it can: Ring3/Macro.HC. For anything else the person sees the text, and says yes or no. No lock is held here
+  U8 *macro=StrNew(_macro),*st;	//The document can change while a question is open
+  Bool full;
+  if (popup) {
+    if (!Unattended("what a document starts")) {
+      if (HashFind("R3Macro",adam_task->hash_table,HTT_FUN)) {
+	st=MStrPrint("WinTallNew;WinTitle(\"From a document\");R3Macro(0x%X);",macro);
+	full=PopUp(st,Fs)==TRUE;
+	Free(st);
+      } else
+	full=FullRightsText("Run this from a document",macro);
+      if (full) PopUp(macro,Fs);
+    }
+  } else if (!in_str && Fs->r3_proc) {//Typed at a command line in ring 3: behind walls there
+    for (st=macro;*st;st++)
+      if (*st<CH_SPACE && *st!='\n') *st=CH_SPACE;	//Some are keys
+    In("%s",macro);
+  } else if (FullRightsText("Type this from a document into the window",macro)) {
+    if (in_str) InStr("%s",macro);
+    else In("%s",macro);
+  }
+  Free(macro);
+}
+
+Bool DocChosen(CDoc *doc,CDocEntry *doc_e)
+{//A document closes with this under the cursor: is it to run? A stranger's only after a click, not because of Esc
+  return LBtr(&doc->flags,DOCf_CHOSEN) || !(doc_e->de_flags&DOCEF_STRANGE);
+}
+
 public I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
 	Bool exited,I64 *_has_action=NULL)
 {//Do action on final entry sel by user.
@@ -13,6 +44,7 @@ public I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
     ch=CH_SPACE;	//In a list, Enter chooses too
   if (!exited) {
     if (doc_e->de_flags & DOCEF_ESC) {
+      doc->flags|=DOCF_CHOSEN;
       Msg(MSG_KEY_DOWN,CH_ESC,0,1<<JOBf_DONT_FILTER);
       has_action=TRUE;
       goto er_done;
@@ -43,7 +75,10 @@ public I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
 	Msg(MSG_CMD,res,0,1<<JOBf_DONT_FILTER);
       }
       if (doc_e->de_flags & DOCEF_LEFT_MACRO) {
-	if (doc_e->de_flags & DOCEF_POPUP) {
+	if (doc_e->de_flags & DOCEF_STRANGE) {
+	  DocUnlock(doc);
+	  DocStrangeRun(doc_e->left_macro,Bt(&doc_e->de_flags,DOCEf_POPUP),Bt(&doc_e->de_flags,DOCEf_LEFT_IN_STR));
+	} else if (doc_e->de_flags & DOCEF_POPUP) {
 	  st=StrNew(doc_e->left_macro);
 	  DocUnlock(doc);
 	  PopUp(st,Fs);
@@ -82,7 +117,10 @@ public I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
 	Msg(MSG_CMD,res,0,1<<JOBf_DONT_FILTER);
       }
       if (doc_e->de_flags & DOCEF_RIGHT_MACRO) {
-	if (doc_e->de_flags & DOCEF_POPUP) {
+	if (doc_e->de_flags & DOCEF_STRANGE) {
+	  DocUnlock(doc);
+	  DocStrangeRun(doc_e->right_macro,Bt(&doc_e->de_flags,DOCEf_POPUP),Bt(&doc_e->de_flags,DOCEf_RIGHT_IN_STR));
+	} else if (doc_e->de_flags & DOCEF_POPUP) {
 	  st=StrNew(doc_e->right_macro);
 	  DocUnlock(doc);
 	  PopUp(st,Fs);

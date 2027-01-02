@@ -165,11 +165,21 @@ Bool Blink(F64 Hz=2.5)
 }
 
 U0 Busy(I64 ÊS)
-{//Loosely timed.
-  I64 i;
+{//Loosely timed, but not shorter. It adds up the steps from one reading to the next. With an end worked out once, one
+//wrong reading made it wait for 43 s, or not at all. A step back, or over 10 ms at once, isn't counted: it was
+//a wrong reading, or this processor stood still, and then the wait gets a little longer. (After 1000 of them they
+//count, so that this ends on any computer.) No lock: also good in interrupts and on all processors.
+  I64 i,last,step,left,odd=0;
   if (cnts.HPET_freq) {
-    i=HPET+cnts.HPET_freq*ÊS/1000000;
-    while (HPET<i);
+    left=cnts.HPET_freq*ÊS/1000000;
+    last=HPET;
+    while (left>0) {
+      i=HPET;
+      step=i-last;
+      last=i;
+      if (step>cnts.HPET_freq/100 && odd<1000) odd++;
+      else if (step>0) left-=step;
+    }
   } else
     for (i=0;i<ÊS;i++)
       PortNop;

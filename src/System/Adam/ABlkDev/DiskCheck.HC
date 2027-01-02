@@ -1,8 +1,9 @@
-//DiskCheck - read-only checker for FAT12, FAT16 and FAT32 volumes.
+//DiskCheck - checker for FAT12, FAT16 and FAT32 volumes.
 //Help: $LK,"Disk Check",A="FI:::/System/Help/DiskCheck.DD"$
 //
 //What it does: reads the boot sector, both FATs, FSInfo and every directory, and
-//reports what does not fit together. It only ever calls BlkRead(), never a write.
+//reports what does not fit together. It only ever calls BlkRead(), never a write, unless
+//it is asked to put wrong '.' and '..' entries right (DChkDotFix).
 //It does not use FATEntry(), because that works through the drive's one-sector FAT
 //buffer (which it writes back if dirty) and it only reads the first FAT copy.
 //
@@ -44,7 +45,8 @@ class CDiskChk
   U8	*used;			//Bit per cluster: claimed by a file or directory
   CDiskChkDir *head,*tail;
   I64	hit_cnt,hits[DCHK_HITS];
-  Bool	quiet,			//Second pass: only name owners of cross-linked clusters
+  I64	fixed;			//'.' and '..' entries put right
+  Bool	fix,quiet,		//Second pass: only name owners of cross-linked clusters
 	stop;			//Esc was pressed
 };
 
@@ -326,7 +328,26 @@ U0 DChkEntry(CDiskChk *k,CDiskChkDir *d,CDiskChkLong *ln,CFAT32DirEntry *e)
   Free(path);
 }
 
-Bool DChkDot(CDiskChk *k,CDiskChkDir *d,CFAT32DirEntry *e,I64 idx)
+Bool DChkDotFix(CDiskChk *k,I64 sect,I64 idx,U8 *want,I64 target)
+{//Put the right cluster into entry idx of this sector. Read again under the lock: others may write there.
+  CFAT32DirEntry *buf=MAlloc(BLK_SIZE),*e=buf+idx;
+  Bool res=FALSE,unlock=DrvLock(k->dv);
+  try {
+    BlkRead(k->dv,buf,sect,1);
+    if (!MemCmp(e->name,want,11) && e->attr&RS_ATTR_DIR) {
+      e->clus_lo=target;
+      e->clus_hi=target>>16;
+      res=BlkWrite(k->dv,buf,sect,1);
+    }
+  } catch
+    Fs->catch_except=TRUE;
+  if (unlock) DrvUnlock(k->dv);
+  Free(buf);
+  if (res) k->fixed++;
+  return res;
+}
+
+Bool DChkDot(CDiskChk *k,CDiskChkDir *d,CFAT32DirEntry *e,I64 idx,I64 sect)
 {//Entry 0 and 1 of a subdirectory. TRUE if this entry needs nothing more.
   U8 *want=".          ";
   I64 c,target=d->clus;
@@ -344,7 +365,7 @@ Bool DChkDot(CDiskChk *k,CDiskChkDir *d,CFAT32DirEntry *e,I64 idx)
   c=e->clus_lo;
   if (k->bits==32)
     c|=e->clus_hi<<16;
-  if (c!=target) {
+  if (c!=target && !(k->fix && !k->quiet && DChkDotFix(k,sect,idx,want,target))) {
     if (idx)
       DChkProblem(k,"%s: '..' points to cluster %d, should be %d",d->path,c,target);
     else
@@ -370,7 +391,7 @@ U0 DChkDirRead(CDiskChk *k,CDiskChkDir *d)
     BlkRead(k->dv,buf,sect,1);
     for (i=0;i<BLK_SIZE/32 && !end;i++,idx++) {
       e=buf+i;
-      if (!d->root && idx<2 && DChkDot(k,d,e,idx)) {
+      if (!d->root && idx<2 && DChkDot(k,d,e,idx,sect)) {
       } else if (!*e->name)
 	end=TRUE;
       else if (*e->name==0xE5)
@@ -537,9 +558,9 @@ U0 DChkDone(CDiskChk *k,CFAT32Boot *br)
   Free(k);
 }
 
-public I64 DiskCheck(U8 drv_let=0)
-{//Check a FAT12/16/32 drive. Writes nothing. Returns the number of problems,
-//0 for a clean volume, or -1 if the check could not be completed.
+public I64 DiskCheck(U8 drv_let=0,Bool fix=FALSE)
+{//Check a FAT12/16/32 drive. Returns the number of problems, 0 for a clean volume, or -1 if
+//the check could not be completed. Writes nothing, but with fix it puts wrong '.' and '..' entries right.
   CDrv *dv;
   CDiskChk *k;
   CFAT32Boot *br;
@@ -556,6 +577,7 @@ public I64 DiskCheck(U8 drv_let=0)
   k=CAlloc(sizeof(CDiskChk));
   br=CAlloc(BLK_SIZE);
   k->dv=dv;
+  k->fix=fix;
   k->win[0]=MAlloc((DCHK_WIN+1)*BLK_SIZE);
   k->win[1]=MAlloc((DCHK_WIN+1)*BLK_SIZE);
   k->win_base[0]=k->win_base[1]=-1;
@@ -584,15 +606,21 @@ public I64 DiskCheck(U8 drv_let=0)
 	k->mask=0xFFFF;
       else
 	k->mask=0x0FFFFFFF;
-      "Checking %C: (FAT%d). Nothing is written. Esc stops.\n",Drv2Let(dv),k->bits;
+      "Checking %C: (FAT%d). ",Drv2Let(dv),k->bits;
+      if (fix)
+	"Wrong '.' and '..' entries are put right. Esc stops.\n";
+      else
+	"Nothing is written. Esc stops.\n";
       "If files change while this runs, the results can change: run it again.\n";
       DChkRun(k,br);
+      if (k->fixed)
+	"%d entries put right.\n",k->fixed;
       if (k->stop)
 	"Stopped. %d problems found so far, the check is not complete.\n",k->problems;
       else {
 	res=k->problems;
 	if (res)
-	  "%d problems found. Nothing was changed.\n",res;
+	  "%d problems found. None of them was changed.\n",res;
 	else
 	  "No problems found.\n";
       }

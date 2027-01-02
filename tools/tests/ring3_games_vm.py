@@ -159,6 +159,7 @@ def play(image, out, name, ring0, src):
          "-drive", f"if=pflash,format=raw,cache=unsafe,file={folder}/v.fd",
          "-drive", f"id=d,if=none,format=raw,cache=unsafe,file={raw}", "-device", "ide-hd,drive=d,bus=ide.0"],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+    began = time.time()
 
     def say(text):
         vm.stdin.write(text.encode() + b"\n")
@@ -190,7 +191,8 @@ def play(image, out, name, ring0, src):
         wait(.5)
         wait(20, lambda: whole(shots[-1]))      # On a busy computer it takes longer
     try:
-        wait(45, lambda: get("RES"))
+        wait(150, lambda: get("RES"))           # From power-on. 45 s were too few on a busy computer
+        STARTS[name] = time.time() - began
         wait(3)
         shot()
         first = get("RES")
@@ -283,7 +285,7 @@ def play(image, out, name, ring0, src):
     if bad:
         return name, bad[0] + " " + doc[bad.end():bad.end()+160].replace("\n", " ")
     if first != "start":
-        return name, "not running after 3 s: " + (first or "no answer")
+        return name, f"not running {STARTS.get(name, 0):.0f} s after power-on: " + (first or "no answer")
     if path in PORTS and "every wall holds" not in doc:
         return name, "it didn't try the walls"
     if path == BUDGET:
@@ -298,6 +300,9 @@ def play(image, out, name, ring0, src):
     if not kept:
         return name, "its file isn't in its own folder"
     return name, "" if ended else "didn't end after Shift-Esc"
+
+
+STARTS = {}         # name -> seconds from power-on until it is started
 
 
 def main():
@@ -322,6 +327,8 @@ def main():
         for name, why in pool.map(lambda n: play(image, out, n, ring0, "--src" in sys.argv), names):
             failed += bool(why)
             print(f"{'FAIL' if why else 'ok  '} {name}{': ' + why if why else ''}", flush=True)
+    took = sorted(STARTS.values())
+    print(f"from power-on to the program: middle {took[len(took)//2]:.1f} s, longest {took[-1]:.1f} s")
     print(f"{failed} failed" if failed else "all passed", "- pictures in", out)
     return failed
 

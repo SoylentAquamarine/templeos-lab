@@ -189,6 +189,7 @@ public extern Bool E(U8 *addr,I64 cnt=512,I64 edf_dof_flags=0);
 public extern Bool EdLite(U8 *filename,I64 num=1,I64 edf_dof_flags=0);
 extern Bool EdLiteFileLine(U8 *fl_file_line,I64 edf_dof_flags=0);
 public extern Bool Fix(I64 edf_dof_flags=0);
+public extern U8 *FixGet();
 public extern U0 FixSet(U8 *filename,I64 line);
 public extern U0 G(U8 *ms=INVALID_PTR,CTask *task=NULL);
 public extern U0 G2(U8 *ms=INVALID_PTR,CTask *task=NULL);
@@ -810,6 +811,10 @@ extern U8 *MPrintTime(CDate cdt);
 public extern CDate Now();
 public extern CDate Struct2Date(CDateStruct *_ds);
 public extern CDate local_time_offset;
+public extern Bool clock_utc,clock_summer;
+public extern I64 clock_zone;
+public extern I64 ClockLocal(I64 mins);
+public extern I64 ClockUTC(I64 mins);
 
 #help_index "Time/Date;Date"
 #help_file "::/System/Help/Date"

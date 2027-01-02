@@ -53,7 +53,8 @@ All repaired on 31 December, before 0.1.0 went to the computers, and each is in 
 |---|---|---|
 | Programs in ring 3 that read the system's memory, run in circles, throw errors or use forbidden instructions | Each ends alone | `ring3_vm.py` |
 | A source for ring 3 that wants private files or wants to run while it is compiled | Two holes found, repaired (69ab68e), refused now. A third in the command line, closed before it was merged (2a2bdd0) | `ring3_vm.py`, `shell_vm.py` |
-| Documents with hidden code | Ran when opened, as in TempleOS. Repaired (6b3ebe7). All 877 documents and sources of the system still open as before. **A click on a macro still runs it** | `doc_vm.py` |
+| Documents with hidden code | Ran when opened, as in TempleOS. Repaired (6b3ebe7). All 877 documents and sources of the system still open as before. A click on a macro ran with full rights until 2 January 2027; now it runs behind walls or asks | `doc_vm.py`, `macros_vm.py` |
+| Pictures and songs in documents | Some could stop the screen until 2 January 2027. 46 prepared documents open now and the screen goes on; of thousands of random pictures, none that was drawn wrote outside its area | `pictures_vm.py` |
 | Programs that ask for the network or a folder, and try to get more than they were given | One way found, through saved settings: two programs could share a file of them. Repaired in the same work (237ea29). The rest refused | `allow_vm.py` |
 | Updates with a false signature | Refused, nothing changed | `update_vm.py` |
 | Damaged disks: FAT32 and RedSea with circles and impossible sizes, partition lists that go in circles | Found hangs, repaired (f0b8451, bd95abd) | `storage_vm.py` |

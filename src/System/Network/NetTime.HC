@@ -6,7 +6,7 @@
 //TIME SERVERS are number addresses, so the firewall's rules can name them (FwRules.TXT):
 //  162.159.200.1  time.cloudflare.com
 //  216.239.35.0   time.google.com
-//THE CLOCK holds local time, as CalicOS always did: UTC, plus the time zone, plus an hour of
+//THE CLOCK holds local time, as CalicOS always did, or UTC ("clock_utc", Settings/Basics.HC). Local time is UTC, plus the time zone, plus an hour of
 //summer time when it applies. Both are in Settings > Date and time, saved as "time_zone" (minutes
 //from UTC, -300 is US Eastern, the default) and "summer_time" (1: US rules, from the second Sunday
 //of March, 2:00, to the first Sunday of November, 2:00; 0: never).
@@ -121,7 +121,7 @@ I64 NtpAsk(I64 server,I64 *_unix)
 public Bool NetTime(Bool quiet=FALSE)
 {//Set the clock from a time server.
   I64 i,utc,t;
-  CDateStruct ds;
+  CDateStruct ds,chip;
   U8 st[16];
   if (!net.up || !net.ip) {
     StrCpy(ntp_last,"the network is off");
@@ -137,7 +137,13 @@ public Bool NetTime(Bool quiet=FALSE)
       ds.hour=t/3600;
       ds.min=t/60%60;
       ds.sec=t%60;
-      if (ds.year<2026 || !ClockSet(&ds))	//(Calico C has no "continue")
+      MemCpy(&chip,&ds,sizeof(CDateStruct));
+      if (clock_utc) {	//As it is: in November an hour of local time comes twice
+	NtpCivil(utc/86400,&chip);
+	chip.hour=utc%86400/3600;
+	chip.min=utc/60%60;
+      }
+      if (ds.year<2026 || !ClockSet(&chip,clock_utc))	//(Calico C has no "continue")
 	StrCpy(ntp_last,"the answer made no sense");
       else {
 	StrPrint(ntp_last,"set from %s at %02d:%02d:%02d",NetIPSt(st,ntp_servers[i]),

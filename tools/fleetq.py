@@ -1187,14 +1187,17 @@ class Service:
         if s["off"] or self.waiting_steps(all_jobs) or shutil.disk_usage(HOME).free >> 20 < env_num("FLEET_MINFREE", 2000):
             return
         claims = fleet.claims()
-        if any(c["who"] != "standing" and c["state"] != "running" for c in claims):
+        others = [c for c in claims if c["who"] != "standing"]
+        if any(c["state"] not in ("running", "copying") for c in others):     # one that copies its image has its place
             return
         free = 0
         for h, st in self.states.values():
             if any(e["state"] == "waiting" and e["who"] != "standing" for e in st["entries"]):
                 return
+            if fleet.overloaded(st):
+                continue
             places = min(h.places, st["places"])
-            free += max(0, places - fleet.places_used(st, h, [], places, "side"))
+            free += max(0, places - fleet.places_used(st, h, others, places, "side"))
         # started and not yet on a sheet
         free -= sum(1 for ident, r in s["running"].items()
                     if not any(c["pid"] == run_pid(base / "run" / ident) and c["state"] == "running" for c in claims))

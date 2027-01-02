@@ -190,6 +190,8 @@ A new name belongs on the first list (`except_ends` in `Kernel/KExcept.HC`) only
 
 The task `Log` also puts down what the drives hold back, so it catches everything itself and goes on.
 
+**These go on too:** SSH's task, DiskWatch, the sound cards' tasks and the one that switches the start's watchdog off. They call `GoesOn` (`Adam/AExts.HC`) in their `catch`. It writes a warning to `System.log` with the part's name and the exception, for the 1st, 2nd, 4th, 8th and so on. So a fault that stays doesn't fill the log. Then they wait a second or two and try again. A new screen size on trial goes back to the old one if its question ends in any way but "yes".
+
 ## Reading
 
 One command, the same at the prompt and over SSH:

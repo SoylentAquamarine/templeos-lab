@@ -36,8 +36,9 @@ FULL = ["shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for
         "shell_fuzz:--constants", "shell_fuzz:--after-errors",
         "usb_plug_vm", "term_vm", "ring3_lines_vm", "dotdot_vm",
         *(f"worker_vm:--only {p}" for p in ("off+kinds+soak+ring3", "asks+asksfree", "log+page+switch+refuse", "debugger+record", "crash")), "video_vm", "disk_error_vm", "clock_vm",
-        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm", "packetview_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
-BY_HAND = {"vbox_vm"}
+        "dir_cut_vm", "damaged_vm", "next_vm", "letters_vm:copies hybrid lost", "rtc_utc_vm", "beside_vm:install start renew", "hw_test_vm", "mem_vm", "cut_cache_vm", "amd_vm", "disk_writes_vm",
+        "pad_vm", "high_screen_vm", "battery_vm", "last_block_vm", "prompt_vm", "packetview_vm", "macros_vm", "pictures_vm", "ring3_examples_vm", "efi_m4", "efi_m5", "efi_m6", "efi_m7"]
+BY_HAND = {"vbox_vm", "arch_beside_vm", "raid_mode_vm", "update_vm"}      # VirtualBox, an Arch image, a kernel of its own, the key
 # Test -> (the dictionary in it that names its parts, or the parts; parts that are left out; parts in one run).
 # A part that is a list itself is a run with these parts. kern_vm: each run stays under about 7 minutes
 SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3), "clock_vm": ("CASES", set(), 3),
@@ -47,6 +48,13 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
          "disk_error_vm": (["ahci", "nvme", "ide", "usb"], set(), 1),
          "video_vm": (["start", "trial", "page"], set(), 1),
          "ring3_examples_vm": (["1/3", "2/3", "3/3"], set(), 1),
+         "hw_test_vm": ([["all"], ["trial", "stop"], ["poor", "broken"]], set(), 1),
+         "ring3_games_vm": (["1/2", "2/2"], set(), 1),
+         # Without holes-16: it takes 15 GB. By hand, when the computer does nothing else
+         "mem_vm": (["plain-4", "holes-4", "holes-safe", "twice-4", "odd-4", "far-4", "vast-4", "full-4"], set(), 1),
+         "prompt_vm": ([["lang", "fuzz"], "change", "stick", "window"], set(), 1),
+         "macros_vm": (["ask", ["walls", "file"], ["keep", "system"]], set(), 1),
+         "pictures_vm": (["sizes", "slow", ["songs", "keep"], "shipped", "random"], set(), 1),
          "dir_cut_vm": (["fat", "red", "causes-fat", "causes-red", ["usb", "nvme", "ide", "two-fix", "two-part"]], set(), 1),
          "damaged_vm": ([["start-compiler", "start-opcodes", "start-startos", "start-header", "start-adam"],
                          ["start-wallpaper", "start-map", "start-words", "start-registry4", "start-once"],
@@ -58,6 +66,7 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
                       ["wakes", "family", "texts", "orphans"],
                       ["longwait", "longbreak", "order"], ["dead", "seth", "popjob", "servant", "gone", "dyingap"],
                       ["uncaught", "uncaughtbad", "uncaughtdoc", "uncaughtlock", "diskerr", "onebit"],
+                      ["openfile", "locks", "services"], ["trial", "soundes", "soundhda", "soundvio"],
                       ["spawn", "spawncpu", "nospawn", "notext", "shortmem", "negative", "stkgrow", "heapend", "crashplace", "lasttext", "newfilter"]], set(), 1)}
 
 

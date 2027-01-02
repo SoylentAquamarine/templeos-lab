@@ -53,7 +53,7 @@ A test keeps the list complete: `tools/tests/ring3_examples_vm.py`.
 |---|---|---|
 | The terminal with full rights, the console, and the prompt that is left when a program ends | What is typed is compiled and run with full rights. The usual terminal is in ring 3 since 1 January 2027 ([how](COMMAND-LINE.md)) | Accounts (13) for the first. The two others: a decision |
 | F5 on a source of the system or one of the examples above, and F5 with a yes to full rights | Everything else goes to ring 3 since 1 January 2027 (`ProgSystem`) | Nothing more |
-| Macros and links in documents, when clicked | A macro is a line for the ring 0 command line | A small set of things a document may do (open a page, start a program), or run macros in ring 3 |
+| Macros in the system's own documents, when clicked, and in others after a yes | All others run in ring 3 since 2 January 2027 ([how](../PROTECTION.md#documents-that-start-something)) | Nothing more |
 | Commands over SSH | They are compiled in ring 0. Updating and testing use this | Accounts (13). Then ring 3 for people, and ring 0 only for the Owner |
 | The start files in `C:/Home` (`HomeSys.HC`, `Once.HC`, `HomeKeyPlugIns.HC`) | They run in ring 0 at each start. A ring 3 program can't write them, but a person can put anything in | Settings in text files instead of code |
 | `#exe` in a source | It runs while compiling, in ring 0. It is refused for ring 3 programs already | Nothing for those. It stays for building the system |
@@ -103,7 +103,7 @@ The music player and OldDisks use them. Calico Music too, and its songs run as [
 
 1. Call A: done. It freed To The Front, the last game
 2. Calls B, C and D: done. They freed the music player, OldDisks and Calico Music, the last programs
-3. Macros in documents
+3. Macros in documents: done, except the system's own
 4. The usual command line, F5 and Files: ring 3 unless it is the system
 5. Accounts, then SSH and the start files
 6. The examples: done, [the list](#the-examples)

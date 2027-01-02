@@ -424,7 +424,7 @@ U0 EdCodeTools2(CDoc *doc,I64 tool_action,Bool beep=TRUE)
   Bool okay,unlock=DocLock(doc),start_of_line=TRUE;
   CDocEntry *doc_e,*doc_ne;
   I64 i,start_y,end_y,x,r,goto_line_num;
-  U8 *b,*st,*st2,*prj_file;
+  U8 *b,*st,*st2,*prj_file,*fix;
   CTask *task=NULL;
   CJob *tmpc;
   CQueVectU8 *indent;
@@ -492,13 +492,13 @@ U0 EdCodeTools2(CDoc *doc,I64 tool_action,Bool beep=TRUE)
       }
       if (!okay) {
 	PopUpOk("Has Errors");
-	while (LBts(&sys_semas[SEMA_FIX],0))
-	  Yield;
-	ToFileLine(dbg.fix_file_line,&st,&i);
-	LBtr(&sys_semas[SEMA_FIX],0);
-	if (!StrCmp(st,doc->filename.name))
-	  goto_line_num=i;
-	Free(st);
+	if (fix=FixGet) {
+	  ToFileLine(fix,&st,&i);
+	  Free(fix);
+	  if (!StrCmp(st,doc->filename.name))
+	    goto_line_num=i;
+	  Free(st);
+	}
       }
       break;
     case EF_REINDENT:
