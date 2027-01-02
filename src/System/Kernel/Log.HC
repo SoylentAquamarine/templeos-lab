@@ -326,7 +326,7 @@ public I64 LogTime()
 {//Microseconds since the start. Without floating point: an interrupt would spoil a task's numbers
   I64 t,f;
   if (cnts.HPET_freq) {
-    t=HPET-cnts.HPET_initial;
+    t=HPETSure-cnts.HPET_initial;
     f=cnts.HPET_freq;
   } else {
     t=SysTimerRead;

@@ -49,7 +49,7 @@ SPLIT = {"shutdown_vm": ("PARTS", {"control"}, 4), "log_vm": ("TESTS", set(), 3)
          "video_vm": (["start", "trial", "page"], set(), 1),
          "ring3_examples_vm": (["1/3", "2/3", "3/3"], set(), 1),
          "hw_test_vm": ([["all"], ["trial", "stop"], ["poor", "broken"]], set(), 1),
-         "ring3_games_vm": (["1/2", "2/2"], set(), 1),
+         "ring3_games_vm": (["1/3", "2/3", "3/3"], set(), 1),
          # Without holes-16: it takes 15 GB. By hand, when the computer does nothing else
          "mem_vm": (["plain-4", "holes-4", "holes-safe", "twice-4", "odd-4", "far-4", "vast-4", "full-4"], set(), 1),
          "prompt_vm": ([["lang", "fuzz"], "change", "stick", "window"], set(), 1),

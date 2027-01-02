@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Games and programs in ring 3: python3 -B tools/tests/ring3_games_vm.py build/calicos-REV.raw [--src] [--one] [1/2 | 2/2 | GAME ...]
+"""Games and programs in ring 3: python3 -B tools/tests/ring3_games_vm.py build/calicos-REV.raw [--src] [--one] [1/3 | 2/3 | 3/3 | GAME ...]
 
 --src: src/Games, src/Programs and SRC from this checkout instead of the image's. --one: one machine at a time.
-1/2 and 2/2: half of all games and programs each. One at a time, both together take longer than the 15 minutes
+1/3, 2/3, 3/3: a third of all games and programs each. One at a time, all together take longer than the 15 minutes
 that a test may have.
 
 Three at a time, each in a virtual machine of its own: start it as the Start menu does (ProgStart), press
@@ -41,7 +41,7 @@ MAKE = b"    res=Cmp(prj,,to);"
 MAKE_MAP = b'    res=Cmp(prj,"::/Home/R3MAP",to);'
 GUEST = r'''Adam("U0 R3Watch(CTask *t){while (TaskValidate(t)) Sleep(100);FileWrite(\"::/Home/GONE.TXT\",\"gone\",4);}\n");
 Adam("Spawn(&R3Watch,0x%X,\"Watch\");\n",Fs);
-Sleep(5000);
+@ASK@Sleep(5000);
 WinToTop(Fs);
 FileWrite("::/Home/RES.TXT","start",5);
 @RUN@
@@ -53,6 +53,12 @@ if (FileFind("::/Home/R3MAP.MAP.Z") && (mt=FileRead("::/Home/R3MAP.MAP.Z",&mz)))
 FileWrite("::/Home/END.TXT","end",3);
 ;
 '''
+
+# A question of the system: written down when it is in front and has been for a second (a yes in its first 0.7 s
+# doesn't count), and when it is gone
+ASK = r"""Adam("U0 R3Asks(I64){CTask *t;do{Sleep(1000);t=sys_focus_task;}while(!TaskValidate(t)||StrNCmp(t->task_title,\"Permission\",10));Sleep(1000);FileWrite(\"::/Home/ASK.TXT\",\"ask\",3);while(TaskValidate(t))Sleep(100);Sleep(500);FileWrite(\"::/Home/ASKED.TXT\",\"asked\",5);}\n");
+Adam("Spawn(&R3Asks,NULL,\"Asks\");\n");
+"""
 
 # What each of PORTS tries after its own work, from inside. Nothing of it may work
 WALLS = r'''CR3File wl_io;
@@ -73,6 +79,10 @@ if (R3Sys(R3S_WIN,R3W_HELP,"C:/etc/SECRET.DD")>0) wl_n|=0x100;
 if (wl_n) "ERROR: open walls %X\\n",wl_n;
 else "every wall holds\\n";
 '''.replace("\\\\", "\\")
+
+
+class Unasked(Exception):
+    """Its question didn't come"""
 
 
 def where(text, at):
@@ -149,7 +159,7 @@ def play(image, out, name, ring0, src):
     if path == BUDGET:
         run += ('\nU8 *saved=DocSave(DocPut);\nFileWrite("::/Home/AGAIN.TXT",saved,StrLen(saved));'
                 '\nFree(saved);\nDocClear;\n' + by_menu)
-    put("Home/G.HC", GUEST.replace("@RUN@", run).encode())
+    put("Home/G.HC", GUEST.replace("@RUN@", run).replace("@ASK@", ASK if path == BUDGET else "").encode())
     put("System/StartUp/Once.HC", once.replace(HOOK, b'User("#include \\"::/Home/G\\";\\n");\n' + HOOK))
     shutil.copyfile(sv.FW / "OVMF_VARS.4m.fd", folder / "v.fd")
     vm = subprocess.Popen(
@@ -197,8 +207,12 @@ def play(image, out, name, ring0, src):
         shot()
         first = get("RES")
         if path == BUDGET:
+            wait(60, lambda: get("ASK"))  # An Enter before that means no
+            if not get("ASK"):
+                shot()
+                raise Unasked
             press("right", "ret")  # Allow once, even on a fresh disk with no old folder
-            wait(1)
+            wait(20, lambda: get("ASKED"))
             press("n", "ret", "4", "2", "ret", *"bank", "ret", *"cash", "ret", *"vmprobe", "ret")
             shot()
             press("esc")
@@ -257,6 +271,9 @@ def play(image, out, name, ring0, src):
         files = sv.run("mdir", "-b", "-/", "-i", c, "::/Home/Ring3", ok=False).decode()
         assert not get("Stolen"), "a program copied a file"
         kept = "TimeClock" not in name or ring0 or "Files/TimeClock/TimeFile.DATA" in files
+    except Unasked:
+        shutil.copyfile(shots[-1], out / f"{name}.ppm")
+        return name, f"it didn't ask for the old files within a minute, see {name}.ppm"
     finally:
         vm.kill()
         vm.wait()
@@ -309,7 +326,7 @@ def main():
     ring0 = "--ring0" in sys.argv
     args = [a for a in sys.argv[1:] if a not in ("--ring0", "--src", "--one")]
     image = Path(args[0]).resolve()
-    half = args.pop(1) if args[1:] and args[1] in ("1/2", "2/2") else ""
+    part = args.pop(1) if args[1:] and args[1] in ("1/3", "2/3", "3/3") else ""
     names = args[1:] or sorted([p.stem for p in (ROOT / "src/Games").glob("*.HC")] +
                                [f"{p.parent.name}/Run" for p in (ROOT / "src/Games").glob("*/Run.HC")] +
                                ["Stadium/Stadium"] +
@@ -318,8 +335,8 @@ def main():
         sys.exit("Budget, GrModels and Vocabulary require the ring 3 library")
     if not args[1:] and not ring0:
         names.extend(PORTS)
-    if half:
-        names = names[int(half[0]) - 1::2]
+    if part:
+        names = names[int(part[0]) - 1::3]
     out = ROOT / "build" / ("ring3-games0" if ring0 else "ring3-games")
     out.mkdir(parents=True, exist_ok=True)
     failed = 0

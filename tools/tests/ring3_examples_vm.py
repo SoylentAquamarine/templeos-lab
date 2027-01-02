@@ -20,7 +20,8 @@ RING0 = ["Directives", "DolDoc/TextDemo", "MultiCore/Lock", "PullDownMenu", "Reg
 MENU = {"Templates/Game1": "Play", "PullDownMenu": "Misc"}  # An entry of its own menu
 # What a program says when it has run: the same words as with the system's rights
 SAYS = {"Asm/DivByHand": "123456/10=12345", "Asm/MulByHand": "0x0123466789ABCDEF*0x1000001=0x", "ParenWarn": "",
-        "Graphics/SpritePlot": "Image size:167", "Exceptions": "", "SubIntAccess": "q.i32[0].i8[1]"}
+        "Graphics/SpritePlot": "Image size:167", "Exceptions": "", "SubIntAccess": "q.i32[0].i8[1]",
+        "MsgLoop": "Use msg_code defines in", "RandDemo": "A task starts with Seed(0) by dft."}  # Of a link, the words
 BAD = ["ring 3 yet", "was stopped", "can't run behind walls", "ERROR", "full rights", "needs something"]
 fails = []
 
@@ -76,6 +77,29 @@ def one(g, name, walled):
     say(g.num("TaskValidate(et)") == 0, f"{name}: and it ends")
 
 
+LINKS = [  # What a program prints, and what its window shows
+    ('A $LK,"one",A="FI:C:/etc/x"$ B', "A one B"), ('$LK+PU,"two"$', "two"), ('$FG,4$red$FG$LK,"no"$', 'redLK,"no"$$'),
+    ('$LK,"a"$$LK,"b"$', "ab"), ('$$LK,"three"$$', '$$LK,"three"$$'), ('$LK,""$x', "x"), ('$LK,"open', '$$LK,"open'),
+    ('$LK$', "$$LK$$"), ("5$ $LK,\"c\"$", "5$$ c"), ('$MA,"bad",LM="Beep;"$', '$$MA,"bad",LM="Beep;"$$'),
+    ('$LK,"$MA,1$",A="x"$', '$$LK,"$$MA,1$$",A="x"$$')]
+
+
+def links(image, folder):
+    """Of a link in printed text a program shows the words, and nothing of it is a command"""
+    lines = [f"{i}:{a}:".replace("$", "$$").replace('"', '\\"') for i, (a, _) in enumerate(LINKS)]
+    source = "U0 T()\n{\n" + "".join(f'  "{x}\\n";\n' for x in lines) + "}\nT;\n"
+    g = Guest(image, folder, extra=[("Home/Lk.HC", source.encode())])
+    g.ask('Adam("CTask *et=NULL,*et2=NULL;");rb=StrNew("ok");')
+    g.ask('et=User("DocClear;R3App(\\"C:/Home/Lk.HC\\");\\n");Sleep(4000);')
+    text = re.sub(r"\$FG,4\$|\$FG\$", "", g.ask('rb=DocSave(DocPut(et));'))
+    for i, (a, b) in enumerate(LINKS):
+        say(f"{i}:{b}:" in text, f"printed {a!r}: shown as {b!r}")
+    if any(f"{i}:{b}:" not in text for i, (_, b) in enumerate(LINKS)):
+        print(text)
+    g.ask("Kill(et,FALSE);Sleep(500);")
+    return g
+
+
 def main():
     image, args = Path(sys.argv[1]).resolve(), sys.argv[2:]
     n = m = 1
@@ -89,6 +113,8 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     g = None
     try:
+        if n == 1 and not args:
+            g = links(image, folder)
         for name in names:
             try:
                 if not g:
