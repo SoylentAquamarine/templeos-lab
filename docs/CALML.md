@@ -119,7 +119,7 @@ Extra on any of them: `when=has.trackpad` (only there when it makes sense), `hel
 
 ## The RAM disk page
 
-Later also: running the system from memory, and choosing which parts are kept there (Steve, 31 December 2026). See [File systems](../ROADMAP.md#file-systems) in the roadmap.
+Later also: running the system from memory, and choosing which parts are kept there (Steve, 31 December 2026). See [File systems](../docs/ROADMAP-BACKGROUND.md#file-systems) in the roadmap.
 
 Today drive B is 64 MB on every computer, fixed when CalicOS is built (`0x20000` blocks in `tools/SelfBuild.HC` and `OSInstall.HC`). It takes the memory at the start even when it is empty.
 

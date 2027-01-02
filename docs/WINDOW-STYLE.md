@@ -2,7 +2,7 @@
 
 Steve's decision, 28 December 2026: the **CalicOS Tools** window on the desktop is the template. Every window will look like it. The old TempleOS window style goes away completely.
 
-To be done with the shared toolkit, see [ROADMAP.md](../ROADMAP.md#one-shared-toolkit-for-everything-on-screen).
+To be done with the shared toolkit, see [ROADMAP.md](../docs/ROADMAP-BACKGROUND.md#one-shared-toolkit-for-everything-on-screen).
 
 ![The template: the Tools window, in an earlier version](desktop/desktop.png)
 
