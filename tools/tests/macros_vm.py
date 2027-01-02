@@ -62,10 +62,13 @@ public U8 *MvFront()
 }
 public CDocEntry *MvFind(CDoc *d)
 {//The first thing in it that a click starts
-  CDocEntry *e=d->head.next;
-  while (e!=d && !(e->de_flags&(DOCEF_LINK|DOCEF_LEFT_MACRO|DOCEF_RIGHT_MACRO))) e=e->next;
-  if (e==d) return NULL;
-  return e;
+  CDocEntry *e,*res=NULL;
+  for (e=d->head.next;e!=d;e=e->next)
+    if (e->de_flags&(DOCEF_LINK|DOCEF_LEFT_MACRO|DOCEF_RIGHT_MACRO)) {
+      if (e->tag && *e->tag=='x') return e;	//Of this test
+      if (!res) res=e;
+    }
+  return res;
 }
 public Bool MvMark(CDoc *d)
 {
@@ -159,6 +162,7 @@ class Test:
         for name, key in (("Left", "spc"), ("Right", "ret"), ("Keys", "spc"), ("Button", "spc"), ("Text", "spc")):
             self.say(self.asks(name, key), f"{name}: it asks, and nothing ran")
             self.say("mv_ran" in self.front(), f"{name}: the text is shown")
+            self.g.shot("asks-" + name)
             self.no(f"{name}: Enter is no")
             self.asks(name, key)
             self.no(f"{name}: Esc is no", "esc")
@@ -167,11 +171,13 @@ class Test:
             self.say(self.ran() == 1, f"{name}: yes runs it, once")
         self.say(self.asks("Typed"), "Typed: it asks")
         self.yes()
-        self.say("LM=" not in self.front() and self.wait("word", 4), "Typed: yes types it")
+        front = self.front()
+        self.say("word" in front and 'LM="word"' not in front, "Typed: yes types it")
         self.say(self.asks("Source"), "a source that runs in ring 0: it asks")
         self.no("a source that runs in ring 0: no")
         self.say(self.asks("Long"), "a long text: it asks")
         self.say("lines in all" in self.front() and "Yes, with" not in self.front(), "a long text: no Yes before all of it was shown")
+        self.g.shot("asks-long")
         self.yes()
         self.say(self.wait("All of it", 4) and "mv_ran" in self.front(), "a long text: all of it")
         self.g.key("esc")
