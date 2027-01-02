@@ -305,6 +305,7 @@ CTask *SpawnQue(U0 (*fp_addr)(U8 *data),U8 *data=NULL,U8 *task_name=NULL,
 	flags,JOBT_SPAWN_TASK,task_name,parent,stk_size);
   CJobCtrl *ctrl;
 
+  if (Fs==Gs->seth_task && target_cpu==Gs->num) JobRunMine(tmpc);
   while (!Bt(&tmpc->flags,JOBf_DONE)) {
     LBts(&Fs->task_flags,TASKf_IDLE);
     Yield;

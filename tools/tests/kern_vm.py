@@ -46,6 +46,7 @@ locks     Fix and Mem32DevAlloc don't keep their lock when memory is full
 services  SSH, DiskWatch, the start's watchdog: an exception, and they go on. The log isn't filled
 trial     a new screen size that nobody keeps goes back, however its question ends
 soundes, soundhda, soundvio  an exception in a sound card's task: the sound goes on
+ownspawn, ownjob, owntext  the first task of each processor (Adam, Seth) starts a task there, or waits for a job or text in its own queue
 onebit    TaskExe doesn't touch the memory of a task that has just ended
 crashplace the crash record is found again when the firmware's list of memory changed a little
 The guest writes its results to QEMU's debug port: they come out also when no disk works any more.
@@ -2135,6 +2136,134 @@ PARTS["soundes"] = (60, SOUND.replace("@@", "ES1370"))
 PARTS["soundhda"] = (60, SOUND.replace("@@", "HDA"))
 PARTS["soundvio"] = (60, SOUND.replace("@@", "virtio sound"))
 ARGS = {"soundes": ["ES1370,audiodev=a"], "soundhda": ["intel-hda", "hda-duplex,audiodev=a"], "soundvio": ["virtio-sound-pci,audiodev=a"]}
+OWN = r'''
+I64 g_got[2],g_ints=0,g_first=0,g_ran=0,g_seen_first=0;
+CTask *g_new=NULL;
+U0 Small(I64)
+{
+  g_ran++;
+  while (!g_stop) Sleep(10);
+}
+I64 First(I64) {g_first++; return 73;}
+I64 Sum(I64 n)
+{
+  g_seen_first=g_first;
+  if (GetRFlags&RFLAGG_NORMAL) g_ints++;
+  return n+1;
+}
+@@
+U0 Main()
+{//Adam last: if he hangs, nothing much goes on
+  I64 cpu,i;
+  CJob *j;
+  for (cpu=1;cpu>=0;cpu--) {
+    g_new=NULL;
+    g_ran=g_seen_first=g_first=g_ints=g_got[cpu]=0;
+    j=JobQue(&Ask,cpu,cpu,0);
+    for (i=0;i<800 && !Bt(&j->flags,JOBf_DONE);i++) Sleep(10);
+    Check(Bt(&j->flags,JOBf_DONE),"processor %d: its first task comes back",cpu);
+    if (Bt(&j->flags,JOBf_DONE)) {
+      JobResGet(j);
+      Sleep(200);
+      Result(cpu);
+    }
+  }
+  for (i=0;i<2;i++) {	//Both still work
+    j=JobQue(&Sum,41,i,0);
+    for (cpu=0;cpu<800 && !Bt(&j->flags,JOBf_DONE);cpu++) Sleep(10);
+    Check(Bt(&j->flags,JOBf_DONE),"processor %d still takes jobs",i);
+    if (Bt(&j->flags,JOBf_DONE)) JobResGet(j);
+  }
+}
+'''
+PARTS["ownspawn"] = (60, OWN.replace("@@", r'''
+I64 Ask(I64 cpu)
+{
+  g_new=Spawn(&Small,NULL,"Small",cpu);
+  g_got[cpu]=SpawnQue(&Small,NULL,"Queued",cpu);
+  return 0;
+}
+U0 Result(I64 cpu)
+{
+  CJob *j;
+  I64 i;
+  CTask *child;
+  Check(g_ran==2 && TaskValidate(g_got[cpu]),"direct SpawnQue returns and both children run");
+  Check(TaskValidate(g_new) && g_new->gs->num==cpu && g_new->parent_task==cpu_structs[cpu].seth_task,"the new task runs there, as a child of it");
+  if (!cpu) {
+    child=Spawn(&Small,NULL,NULL,Gs->num);
+    Check(!StrCmp(child->task_name,"Unnamed"),"ordinary local numbered Spawn uses the queued name");
+    j=TaskExe(adam_task,NULL,"CPURep(TRUE);",0);
+    for (i=0;i<1000 && !Bt(&j->flags,JOBf_DONE);i++) Sleep(10);
+    Check(Bt(&j->flags,JOBf_DONE),"Adam can do CPURep(TRUE)");
+    if (Bt(&j->flags,JOBf_DONE)) JobResGet(j);
+  }
+}'''))
+PARTS["ownjob"] = (60, OWN.replace("@@", r'''
+CJob *g_self;
+I64 g_any,g_active,g_stack;
+I64 Active(I64)
+{
+  Bool caught=FALSE;
+  try
+    JobResGet(g_self);
+  catch {
+    Fs->catch_except=TRUE;
+    caught=Fs->except_ch=='JobWait';
+  }
+  return caught;
+}
+I64 Stack(I64 old) {return Fs->stk!=old;}
+I64 Shallow(I64 cpu)
+{
+  CTaskStk *old=Fs->stk;
+  I64 grew=JobResGet(JobQue(&Stack,old,cpu,0));
+  return grew && Fs->stk==old;
+}
+I64 Ask(I64 cpu)
+{
+  if (cpu) {
+    TaskMsg(Fs,NULL,MSG_KEY_DOWN,0,0,1<<JOBf_DONT_FILTER);
+    JobQue(&First,NULL,cpu,0);
+    g_any=JobResGet;
+    g_first=0;
+  }
+  g_self=JobQue(&Active,NULL,cpu,0);
+  g_active=JobResGet(g_self);
+  g_stack=CallStkGrow(0x10000000,0x8000,&Shallow,cpu);
+  JobQue(&First,NULL,cpu);
+  g_got[cpu]=JobResGet(JobQue(&Sum,41,cpu,0));
+  return 0;
+}
+U0 Result(I64 cpu)
+{
+  Check(g_got[cpu]==42 && g_ints==1,"the result is %d, with interrupts on (%d)",g_got[cpu],g_ints);
+  Check(g_seen_first==1 && g_first==1,"Sum saw First already done once (%d)",g_seen_first);
+  if (cpu) Check(g_any==73,"wait for any result ran the job behind a message");
+  Check(g_active,"a job cannot wait for itself");
+  Check(g_stack,"nested dispatch grows and restores a short stack");
+}'''))
+PARTS["owntext"] = (60, OWN.replace("@@", r'''
+I64 Ask(I64 cpu)
+{
+  I64 res=0;
+  CJob *j;
+  g_new=Spawn(&Small);
+  TaskExe(Fs,g_new,"1;",1<<JOBf_WAKE_MASTER|1<<JOBf_FREE_ON_COMPLETE);
+  g_seen_first=IsSuspended(g_new);
+  j=TaskExe(Fs,Fs,"1;",1<<JOBf_WAKE_MASTER|1<<JOBf_FREE_ON_COMPLETE);
+  g_first=!j;
+  j=TaskExe(Fs,Fs,"41+1;",1<<JOBf_WAKE_MASTER);
+  JobResScan(j,&res);
+  g_got[cpu]=res*1000+JobResGet(TaskExe(Fs,Fs,"(GetRFlags&RFLAGG_NORMAL)!=0;",0));
+  return 0;
+}
+U0 Result(I64 cpu)
+{
+  Check(g_first,"a self request freed on completion leaves no dangling handle");
+  Check(g_seen_first && !IsSuspended(g_new),"a different master sleeps until completion");
+  Check(g_got[cpu]==42001,"the results are 42 and 1: %d",g_got[cpu]);
+}'''))
 PARTS["onebit"] = (90, r'''
 CTask *g_t;
 I64 g_calls=0;

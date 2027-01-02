@@ -287,7 +287,8 @@ CTask *Spawn(U0 (*fp_start_addr)(U8 *data),U8 *data=NULL,U8 *task_name=NULL,
   //Could be alloced off of data heap.
   CTask *task;
   Bool noreg again=FALSE;
-  if (target_cpu>=0)
+  //Only the first task would have to serve its own request.
+  if (target_cpu>=0 && (target_cpu!=Gs->num || Fs!=Gs->seth_task))
     return SpawnQue(fp_start_addr,data,task_name,target_cpu,
 	  parent,stk_size,flags);
   if (!task_name) task_name="Unnamed Task";

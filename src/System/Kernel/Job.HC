@@ -54,6 +54,7 @@ Bool TaskJobsLock(CTask *task)
 CJob *TaskExe(CTask *srv,CTask *master,U8 *data,I64 flags)
 {//Queues a request to compile and execute src code text.
   CJob *res;
+  Bool own=Fs==Gs->seth_task && srv==Fs && (!master || master==Fs) && Bt(&flags,JOBf_WAKE_MASTER);
   if (!data || !TaskValidate(srv) || master && !TaskValidate(master) ||
 	srv->popup_task && !Bt(&srv->task_flags,TASKf_FILTER_INPUT))
     return NULL;
@@ -62,6 +63,8 @@ CJob *TaskExe(CTask *srv,CTask *master,U8 *data,I64 flags)
   if (master) res->master_num=master->task_num;
   res->job_code=JOBT_EXE_STR;
   res->flags=flags;
+  //No suspension to undo. Keep the request until the nested dispatcher returns.
+  if (own) res->flags&=~(1<<JOBf_WAKE_MASTER|1<<JOBf_FREE_ON_COMPLETE);
   res->aux_str=AStrNew(data);
   res->ctrl=&srv->srv_ctrl;
 
@@ -72,16 +75,20 @@ CJob *TaskExe(CTask *srv,CTask *master,U8 *data,I64 flags)
     JobDel(res);
     return NULL;
   } else {
-    if (Bt(&flags,JOBf_WAKE_MASTER))
+    if (Bt(&flags,JOBf_WAKE_MASTER) && !own)
       Suspend(master);	//Before srv can see the job: on another processor it may be done, and wake us, at once
     QueIns(res,srv->srv_ctrl.last_waiting);
     LBtr(&srv->task_flags,TASKf_IDLE);
     TaskRstAwaitingMsg(srv);
     LBtr(&srv->srv_ctrl.flags,JOBCf_LOCKED);
-    if (Bt(&flags,JOBf_WAKE_MASTER))
+    if (Bt(&flags,JOBf_WAKE_MASTER) && !own)
       Yield;
   }
   POPFD
+  if (own) {
+    JobRunMine(res,Bt(&flags,JOBf_FREE_ON_COMPLETE));
+    if (Bt(&flags,JOBf_FREE_ON_COMPLETE)) return NULL;
+  }
   return res;
 }
 
@@ -257,13 +264,19 @@ I64 JobResGet(CJob *rqst=NULL)
 {//See $LK,"::/Programs/Examples/MultiCore/Lock.HC"$
   I64 res;
   CJob *tmpc1;
+  Bool ran;
   if (!rqst) {
     tmpc1=&Fs->srv_ctrl.next_done;
     while (tmpc1==tmpc1->next) {
-      LBts(&Fs->task_flags,TASKf_IDLE);
-      Yield;
+      ran=FALSE;
+      if (Fs==Gs->seth_task) ran=JobRunMine(NULL);
+      if (!ran) {
+	LBts(&Fs->task_flags,TASKf_IDLE);
+	Yield;
+      }
     }
   } else {
+    if (!Bt(&rqst->flags,JOBf_DONE)) JobRunMine(rqst);
     while (!Bt(&rqst->flags,JOBf_DONE)) {
       LBts(&Fs->task_flags,TASKf_IDLE);
       Yield;
@@ -451,6 +464,51 @@ I64 JobRunOne(I64 run_flags,CJobCtrl *ctrl)
     }
   }
   return res;
+}
+
+I64 JobRunNext()
+{//First task only. Leave messages and input for their readers.
+  CJobCtrl *ctrl=&Fs->srv_ctrl;
+  CJob *j;
+  I64 res,old_flags=GetRFlags;
+  CLI
+  while (LBts(&ctrl->flags,JOBCf_LOCKED))
+    PAUSE
+  j=ctrl->next_waiting;
+  while (j!=ctrl && j->job_code!=JOBT_CALL && j->job_code!=JOBT_EXE_STR && j->job_code!=JOBT_SPAWN_TASK)
+    j=j->next;
+  if (j==ctrl) {
+    LBtr(&ctrl->flags,JOBCf_LOCKED);
+    SetRFlags(old_flags);
+    return FALSE;
+  }
+  if (j!=ctrl->next_waiting) {
+    QueRem(j);
+    QueIns(j,ctrl);
+  }
+  res=JobRunOne(old_flags,ctrl);	//Unlocks before running it
+  SetRFlags(old_flags);
+  if (res==JOB_EXIT) Exit;
+  return TRUE;
+}
+
+Bool JobRunMine(CJob *rqst,Bool discard=FALSE)
+{//Run through a retained request in order. A job in front may itself run the rest.
+  if (Fs!=Gs->seth_task) return FALSE;
+  if (rqst) {
+    if (rqst->ctrl!=&Fs->srv_ctrl ||
+	  rqst->job_code!=JOBT_CALL && rqst->job_code!=JOBT_EXE_STR && rqst->job_code!=JOBT_SPAWN_TASK)
+      return FALSE;
+    if (Bt(&rqst->flags,JOBf_DISPATCHED) && !Bt(&rqst->flags,JOBf_DONE))
+      throw('JobWait');
+  }
+  while (!rqst || !Bt(&rqst->flags,JOBf_DONE)) {
+    //Grow before locking: allocating a stack can throw.
+    if (!CallStkGrow(0x10000,MEM_SETH_STK,&JobRunNext)) return FALSE;
+    if (!rqst) return TRUE;	//Check the done queue after each job
+  }
+  if (discard) JobResScan(rqst);
+  return TRUE;
 }
 
 I64 JobsHndlr(I64 run_flags,CTask *task=NULL)
