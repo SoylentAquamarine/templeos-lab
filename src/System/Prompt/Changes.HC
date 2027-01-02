@@ -525,7 +525,6 @@ U0 CmdpOne(CCmdp *c,U8 *name,U8 *src,U8 *dst,Bool move)
   dst_id=DrvId(*to);
   if (move && !StrCmp(real,to)) CmdpPut(c,"It is there already.\n");
   else if (!move && !StrICmp(real,to)) CmdpPut(c,"A file can't be copied onto itself.\n");
-  else if (move && !IsDotZ(real) && IsDotZ(to)) CmdpPut(c,CMDP_UNPACKED);	//Only the name would move
   else if (!CmdpMayPath(c,to) || move && !CmdpMayPath(c,real)) CmdpPut(c,CMDP_SYSTEM);
   else if (CmdpWritable(c,to) && (!move || CmdpWritable(c,real)) && CmdpParentThere(c,to)) {
     if (FileFind(to,,FUF_JUST_DIRS)) CmdpSayPath(c,"%s is a folder.\n",to);
@@ -540,6 +539,7 @@ U0 CmdpOne(CCmdp *c,U8 *name,U8 *src,U8 *dst,Bool move)
       if (move) what="move a file over another";
       else what="copy over a file";
       if (same) CmdpPut(c,"That is the same file: .Z only says that it is packed.\n");
+      else if (move && !IsDotZ(real) && IsDotZ(to)) CmdpPut(c,CMDP_UNPACKED);	//Only the name would move
       else if (over && !CmdpYes(c,what,real,to)) CmdpPut(c,"Nothing was changed.\n");
       else if (CmdpSameDisk(c,real,src_id) && CmdpSameDisk(c,to,dst_id)) {
 	if (move) res=CmdpMoveFile(c,real,to,over);
