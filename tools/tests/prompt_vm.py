@@ -866,6 +866,14 @@ def review(g, say):
         and read(g, home + "TwinTo/a.txt") == "the old one",
         "a.txt and a.txt.Z are not moved or copied into one another", r + tree(g))
 
+    g.ask('DirMk("C:/Home/del");DirMk("C:/Home/del/Home");rb="";')
+    put("del/Home/report.txt", "one")
+    put("report.txt", "two")
+    r = run(g, "del\\Home\\report.txt", yes=True)
+    say(exact("del/Home/report.txt") and exact("report.txt"), "a path that begins with a command's name deletes nothing", r)
+    r = run(g, "dir/w", "cd..", "cd\\Home")
+    say("[Notes]" in r and r.endswith("C:\\Home>cd\\Home\n"), "dir/w, cd.. and cd\\Home still do their work", r[-400:])
+
     # In a window
     w = Window(g, say)
     time.sleep(2)
