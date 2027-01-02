@@ -1,11 +1,15 @@
-Bool Mem32DevIns(CMemRange *tmpmr)
-{
+Bool Mem32DevIns(CMemRange *tmpmr,CMemRange **_spare=NULL)
+{//*_spare: a second one, for who holds the lock. It must not ask for memory then. NULL afterwards if it was taken
   CMemRange *tmpmr1=dev.mem32_head.next,*tmpmr2;
   while (tmpmr1!=&dev.mem32_head) {
     if (!tmpmr1->type && tmpmr->base>=tmpmr1->base &&
 	  tmpmr->base+tmpmr->size<=tmpmr1->base+tmpmr1->size) {
       if (tmpmr->base>tmpmr1->base) {
-	tmpmr2=AMAlloc(sizeof(CMemRange));
+	if (_spare && *_spare) {
+	  tmpmr2=*_spare;
+	  *_spare=NULL;
+	} else
+	  tmpmr2=AMAlloc(sizeof(CMemRange));
 	tmpmr2->type=MRT_UNUSED;
 	tmpmr2->flags=0;
 	tmpmr2->base=tmpmr1->base;
@@ -59,33 +63,30 @@ U8 *Mem32DevAlloc(I64 size,I64 alignment)
 {//Alloc 32-bit addr space for device. (Doesn't work.) Not used.
 //For this to work the BIOS E820 map must be searched for gaps in
   //the 32-bit range and the pool initialized to the gaps.
-  U8 *base,*limit;
-  CMemRange *tmpmr,*tmpmr1;
+  U8 *base,*limit,*res=NULL;
+  CMemRange *tmpmr=AMAlloc(sizeof(CMemRange)),*spare=AMAlloc(sizeof(CMemRange)),*tmpmr1;	//Before the lock: memory can be full
+  Bool done=FALSE;
   while (LBts(&sys_semas[SEMA_DEV_MEM],0))
     Yield;
   tmpmr1=dev.mem32_head.next;
-  while (tmpmr1!=&dev.mem32_head) {
+  while (!done && tmpmr1!=&dev.mem32_head) {
     base=(tmpmr1->base+alignment-1)&~(alignment-1);
     limit=base+size-1;
     if (!tmpmr1->type &&
 	  limit<tmpmr1->base+tmpmr1->size) {
-      tmpmr=AMAlloc(sizeof(CMemRange));
       tmpmr->type=MRT_DEV;
       tmpmr->flags=0;
       tmpmr->base=base;
       tmpmr->size=size;
-      if (!Mem32DevIns(tmpmr)) {
-	Free(tmpmr);
-	LBtr(&sys_semas[SEMA_DEV_MEM],0);
-	return NULL;
-      }
-      LBtr(&sys_semas[SEMA_DEV_MEM],0);
-      return tmpmr->base;
-    }
-    tmpmr1=tmpmr1->next;
+      if (Mem32DevIns(tmpmr,&spare)) res=base;
+      done=TRUE;
+    } else
+      tmpmr1=tmpmr1->next;
   }
   LBtr(&sys_semas[SEMA_DEV_MEM],0);
-  return NULL;
+  Free(spare);
+  if (!res) Free(tmpmr);
+  return res;
 }
 
 U0 Mem32DevFree(U8 *base)
