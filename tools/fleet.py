@@ -45,13 +45,16 @@ from pathlib import Path
 # and in WSL that takes everything down, Steve's window too: five times on 1 and 2 January 2027
 # flip (not used yet, off everywhere): a computer that may be changed between CalicOS, where the worker server gives it
 # jobs, and Arch, where it is one of these. The service would keep its state ("calicos" or "arch") with the queue.
-# ram: on this computer a test's working folder is made there (a tmpfs), so that its disks aren't written to the SSD
-Host = namedtuple("Host", "name ssh root places nice retry flip cap ram",
-                  defaults=(None, "calicos", 2, 0, 60, False, 0, ""))
+# ram: on this computer a test's working folder is made there (a tmpfs), so that its disks aren't written to the SSD.
+# ramkeep: MB of memory that must stay free beside the test (0: 3000). ramonly: a test that doesn't fit in memory that
+# way isn't run there at all, rather than written to that computer's disk
+Host = namedtuple("Host", "name ssh root places nice retry flip cap ram ramkeep ramonly",
+                  defaults=(None, "calicos", 2, 0, 60, False, 0, "", 0, False))
 HOSTS = [
     Host("thinkstation", places=6, ram="/dev/shm/calicos-fleet"),
     Host("linuxbox", "linuxbox", places=3),
-    Host("asus", "asus", "calicos", places=1, nice=15, retry=25, cap=2900),    # Steve's own laptop: comes and goes. 3.7 GB
+    Host("asus", "asus", "calicos", places=1, nice=15, retry=25, cap=2900,
+         ram="/dev/shm/calicos", ramkeep=4096, ramonly=True),    # Steve's own laptop: comes and goes. 3.7 GB
 ]
 
 # What a test needs besides qemu and mtools: test file -> groups of tools, one of each group. A computer that lacks
@@ -423,8 +426,8 @@ def work_folder(w, mem):
     """Inside the place: where this test works. In memory if there is room for it beside what others have reserved,
     else on the large disk (FLEET_HOME)."""
     ram, token = Path(w["ram"]), w["token"]
-    need = size_of(w["key"])
-    folder = Path(w["dir"])
+    need = w["need"]
+    folder = None if w.get("ramonly") else Path(w["dir"])
     try:
         (ram / "reserved").mkdir(parents=True, exist_ok=True)
         with locked(ram / ".lock"):
@@ -439,7 +442,7 @@ def work_folder(w, mem):
                     f.unlink(missing_ok=True)
                 except (OSError, ValueError, KeyError):
                     pass
-            keep = int(os.environ.get("FLEET_RAMKEEP", 3000))
+            keep = int(os.environ.get("FLEET_RAMKEEP", w.get("ramkeep") or 3000))
             if (need <= int(os.environ.get("FLEET_RAMMAX", 4000))
                     and meminfo("MemAvailable") - outstanding - mem - need >= keep
                     and (shutil.disk_usage(ram).free >> 20) - outstanding - need >= 500):
@@ -447,6 +450,8 @@ def work_folder(w, mem):
                 (ram / "reserved" / token).write_text(json.dumps({"pid": w["pid"], "mb": need, "dir": str(folder)}))
     except OSError:
         pass
+    if folder is None:
+        return None
     Path(w["dir"] + ".where").write_text(str(folder))
     shadow_tree(Path(w["source"]), folder)
     return folder
@@ -464,10 +469,16 @@ def work_end(w, code, ended, peak=0):
         with contextlib.suppress(OSError):
             os.kill(p, signal.SIGKILL)
     build, ram = folder / "build", Path(w["ram"])
+    remote = w.get("remote")                     # its caller is elsewhere: nothing is noted or kept here
     if build.is_dir() and not ended:
-        size_note(w["key"], max(peak, used_mb(folder)))
-        if code and folder.is_relative_to(ram) and shutil.disk_usage(ram).free >> 20 < 200:
-            size_note(w["key"], 99999)           # it filled the memory: on the disk from now on
+        peak = max(peak, used_mb(folder))
+        if code and not remote and folder.is_relative_to(ram) and shutil.disk_usage(ram).free >> 20 < 200:
+            peak = 99999                         # it filled the memory: on the disk from now on
+        if remote:
+            with contextlib.suppress(OSError):
+                print(f"\n@@fleet:{w['token']} peak {peak}", file=sys.stderr, flush=True)
+        else:
+            size_note(w["key"], peak)
         dest = Path(w["source"]) / "build"
         dest.mkdir(exist_ok=True)
         take, _ = within([f for f in sizes_below(build)
@@ -476,8 +487,9 @@ def work_end(w, code, ended, peak=0):
             for i in range(0, len(take), 200):
                 subprocess.run(["cp", "-d", "--sparse=always", "--parents", "--remove-destination", "-t",
                                 str(dest.resolve()), "--", *take[i:i + 200]], cwd=build)
-            say(f"what it wrote in build/ is in {dest} (without disks)")
-        if code and any(build.iterdir()):
+            if not remote:
+                say(f"what it wrote in build/ is in {dest} (without disks)")
+        if code and not remote and any(build.iterdir()):
             failed = HOME / "failed" / f"{time.strftime('%m%d-%H%M%S')}-{Path(w['key'].split()[0]).stem}-{w['token']}"
             failed.parent.mkdir(parents=True, exist_ok=True)
             if subprocess.run(["cp", "-a", "--sparse=always", str(build), str(failed)]).returncode == 0:
@@ -488,6 +500,12 @@ def work_end(w, code, ended, peak=0):
     shutil.rmtree(folder, ignore_errors=True)
     where.unlink(missing_ok=True)
     (ram / "reserved" / w["token"]).unlink(missing_ok=True)
+    if remote:                                   # nothing of ours stays in memory there
+        with contextlib.suppress(OSError):
+            for d in (ram / "jobs", ram / "reserved"):
+                d.rmdir()
+            (ram / ".lock").unlink()
+            ram.rmdir()
 
 
 def copy_tree(source, dest):
@@ -520,10 +538,13 @@ def job(spec):
     folder = Path(spec["dir"])
     work = None
     if spec.get("ram"):                  # the folder is made inside the place: see work_folder
-        work = {"ram": spec["ram"], "source": spec["source"], "dir": spec["dir"], "token": spec["token"],
-                "key": spec["key"], "pid": os.getpid()}
-        folder.parent.mkdir(parents=True, exist_ok=True)
-        folder = Path(spec["source"])
+        remote = bool(spec.get("shared"))            # then the tree copy in dir is what the test's folder shadows
+        work = {"ram": spec["ram"], "source": spec["dir"] if remote else spec["source"], "dir": spec["dir"],
+                "token": spec["token"], "key": spec["key"], "need": spec.get("need") or size_of(spec["key"]), "pid": os.getpid(), "remote": remote,
+                "ramkeep": spec.get("ramkeep"), "ramonly": spec.get("ramonly")}
+        if not remote:
+            folder.parent.mkdir(parents=True, exist_ok=True)
+            folder = Path(spec["source"])
     env = dict(os.environ, VM_WHO=spec["who"], VM_PRIO=spec["prio"], PYTHONUNBUFFERED="1")
     env.pop("VMSLOT_HELD", None)
     env.pop("FLEET_WORK", None)
@@ -564,12 +585,21 @@ def job(spec):
         ended.append(True)
         p.terminate()
     threading.Thread(target=watch, daemon=True).start()
-    peak, over = [0], threading.Event()
+    peak, over, starved = [0], threading.Event(), []
+
+    def gone(*_):                        # the connection or the session closed: end the test and clear up
+        ended.append(True)
+        p.terminate()
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, gone)
 
     def measure():                       # a test deletes its disks before it ends: the most it had is what counts
         while not over.wait(float(os.environ.get("FLEET_MEASURE", 3))):
             with contextlib.suppress(OSError):
                 peak[0] = max(peak[0], used_mb(Path(Path(work["dir"] + ".where").read_text())))
+            if work["ramonly"] and not starved and meminfo("MemAvailable") < int(os.environ.get("FLEET_RAMFLOOR", 600)):
+                starved.append(meminfo("MemAvailable"))
+                p.terminate()
     if work:
         threading.Thread(target=measure, daemon=True).start()
     r = p.wait()
@@ -589,8 +619,11 @@ def job(spec):
             work_end(work, r, bool(ended), peak[0])
         except (OSError, subprocess.SubprocessError) as e:
             say(f"clearing up after the test failed: {e}")
+    if starved:
+        with contextlib.suppress(OSError):
+            print(f"\n{mark} short memory got short ({starved[0]} MB free): the test was ended", file=sys.stderr, flush=True)
     with contextlib.suppress(OSError):
-        results = [] if work else [e.name for e in (folder / "build").iterdir()
+        results = [] if work and not work["remote"] else [e.name for e in (folder / "build").iterdir()
                    if e.name != "fleet" and not e.name.startswith("work-") and e.stat().st_mtime >= start - 1]
     if ended and spec.get("tree"):       # nobody will fetch anything
         shutil.rmtree(folder, ignore_errors=True)
@@ -615,7 +648,15 @@ def execute(token, mem, argv):
     os.environ.pop("VM_SHOW", None)
     w = os.environ.pop("FLEET_WORK", None)
     if w:
-        os.chdir(work_folder(json.loads(w), int(mem)))
+        w = json.loads(w)
+        folder = work_folder(w, int(mem))
+        if folder is None:
+            print(f"{mark} short no room in memory, and nothing is written to the disk here", file=sys.stderr, flush=True)
+            sys.exit(NOROOM)
+        if w["remote"]:                      # temporary files, QEMU's too, stay off its disk
+            (folder / "tmp").mkdir()
+            os.environ["TMPDIR"] = str(folder / "tmp")
+        os.chdir(folder)
     os.execvp(argv[0], argv)
 
 
@@ -895,6 +936,8 @@ def choose(links, me, states):
             continue
         if any(set(group) <= set(st.get("missing", [])) for group in me.get("needs", [])):
             continue
+        if h.ramonly and st["mem"] < me["mem"] + me.get("need", 0) + h.ramkeep:
+            continue                                 # it would have to be written to that computer's disk
         places = min(h.places, st["places"])
         if places < 1:
             continue
@@ -936,6 +979,7 @@ class Run:
                    "host": None, "bad": [], "signed": 0, "who": self.who, "test": " ".join([self.test, *self.args]),
                    "tree": str(self.tree), "needs": needs(self.test, self.args),
                    "weight": weight(self.test, self.args)}
+        self.me["need"] = size_of(self.me["test"])
         self.links = [Link(h) for h in hosts()]
         self.proc = None
         self.waited = self.ran = 0.0
@@ -986,6 +1030,7 @@ class Run:
                 say("a tool is missing everywhere: " + ", ".join(f"{g[0]} on {n}" for n, g in lacks))
                 return None
             if states and all((st.get("memtotal") or 0) < self.mem or min(st["places"], x.host.places) < 1
+                              or (x.host.ramonly and st["memtotal"] < self.mem + self.me["need"] + x.host.ramkeep)
                               for x in links if (st := states.get(x.host.name))):
                 say(f"no computer has {self.mem} MB of memory")
                 return None
@@ -1083,6 +1128,8 @@ class Run:
             spec.update(tree=tree, shared=True, dir=f"{root}/j/{token}", tmp=f"{root}/tmp", imagelock=locks[0])
             image = paths[0]
             args = [spec["dir"] + a[len(str(self.tree)):] if a.startswith(f"{self.tree}/") else a for a in args]
+            if h.ram and "--again" not in args:
+                spec.update(ram=h.ram, ramkeep=h.ramkeep, ramonly=h.ramonly, key=self.me["test"], need=self.me["need"])
         else:
             image, folder = str(self.image), str(self.tree)
             twin = any(c["pid"] != self.me["pid"] and c["host"] == h.name and c["tree"] == str(self.tree)
@@ -1093,7 +1140,8 @@ class Run:
             spec.update(dir=folder, sheet=str(SHEET))
             if h.ram and "--again" not in args:         # --again reads what the last run left in the tree
                 spec.pop("tree", None)
-                spec.update(ram=h.ram, source=str(self.tree), dir=str(HOME / "work" / token), key=self.me["test"])
+                spec.update(ram=h.ram, source=str(self.tree), dir=str(HOME / "work" / token), key=self.me["test"],
+                            need=self.me["need"], ramkeep=h.ramkeep)
                 args = [str(self.tree / a) if not a.startswith(("/", "-")) and (self.tree / a).is_file() else a
                         for a in args]
         spec["argv"] = ["python3", "-B", self.test, image, *args]
@@ -1114,6 +1162,8 @@ class Run:
                         seen["placed"] = True
                     elif what == b"started":
                         seen["started"] = time.time()
+                    elif what == b"peak":
+                        size_note(self.me["test"], int(rest))
                     elif what == b"short":
                         seen["short"] = rest.decode(errors="replace")
                     elif what == b"exit":

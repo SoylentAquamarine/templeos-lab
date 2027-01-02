@@ -29,7 +29,7 @@ Everyone can read this file. No passwords, keys, or private things.
 
 **58. Finish the core sooner.** *Steve, 1 Jan 12:21,* asked what would hurry it along. The planning chat proposed the first two points below, and he said: "Can you manage all of that?" Nothing that runs now is stopped for it.
 - **Encryption for the web and email (TLS, 16) moves to version 0.2.** Don't start it, no design either. The encryption in our SSH server and client stays as it is and is still repaired
-- **Routine work goes to a cheaper model,** so that his allowance lasts longer. Helpers that run tests, read long logs, write records and help pages or search the source don't need the strongest one. Kernel, compiler, memory, storage, USB, the loader, security and the last look before a merge stay with the strongest. When a cheaper one fails twice at something, the strong one takes it. Codex still takes what it can
+- **Routine work goes to a cheaper model** (which one for what: note 66), so that his allowance lasts longer. Helpers that run tests, read long logs, write records and help pages or search the source don't need the strongest one. Kernel, compiler, memory, storage, USB, the loader, security and the last look before a merge stay with the strongest. When a cheaper one fails twice at something, the strong one takes it. Codex still takes what it can
 - **Don't run into the five-hour limit.** *Suggestion of the planning chat:* your log says that eight side jobs together used it up last night, and nearly everything stood still from 02:45 to 04:00. So the main work always keeps enough for itself, and note 53's two side jobs are the rule again once the week's quota has started anew. What Steve starts or asks for himself, he decides
 - **One line in the log after a few days:** did it save anything? If the cheap work has to be done again too often, go back
 
@@ -40,6 +40,34 @@ Everyone can read this file. No passwords, keys, or private things.
 - **One installer.** `NvInstall.HC` and `MacInstall.HC` grew out of one computer each, and `Install.HC` already asks for a kind of disk. Everything new goes into the one installer and the one image ([LIVE-ISO-DEPLOYMENT.md](../LIVE-ISO-DEPLOYMENT.md), 23a)
 - **When there is time, as a side job:** go through the source for what is made for only one of the two, and write down what you find. `tools/hp` is for our own work and may stay, as long as nothing in the image needs it
 - Nothing that runs now is stopped, and build 9 doesn't wait for this
+
+**66. The week's quota: full speed until Sunday 7 pm, and every helper on the cheapest model that can do its job.** *Steve, 2 Jan 10:33:* 33% of the week was used after about 24 hours, and he sees ten background tasks. "Make sure that it understands. ... So it fires off those background tasks, and it's doing that at a higher level than it needs to." He doesn't want to lose quality. This makes note 58 exact and is a standing rule.
+
+**First look, then change.** `/usage` and then `d` shows how much went to helpers in the last day. Write in the log which of the ten tasks are only programs (a build or a test costs no quota while it runs) and which are helpers with a model, and which one.
+
+**Say the model each time.** A helper without one [runs on the model of your own session](https://code.claude.com/docs/en/sub-agents), the expensive one. So give `model` with every start, or make helpers of your own with it in `.claude/agents`. A fork always takes your model: not for routine work. *Suggested as a safety net:* `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in your settings, without the FORCE switch, so that Opus is possible where you name it.
+
+| Model | Jobs |
+|---|---|
+| **No model at all** | Starting tests, waiting for them, trying again, collecting results, counting. A script or `fleet` does it. It wakes you when something failed or all is done |
+| **Haiku, low effort** | Long logs, sorting failed tests, finding places in the source, records, lists, links in help |
+| **Sonnet** | Writing tests, help pages, tools, programs that aren't part of the system, clear repairs with a test that shows the fault |
+| **Opus** | Kernel, compiler, memory, storage, USB, loader, updater, walls, security, designs, a fault nobody understands, and the last look before a merge |
+| **Codex** | What it can do, as before. It has its own quota |
+
+- **Quality stays:** the same tests and the same last look. What a cheaper one gets wrong twice goes one step up, with what was found
+- **Computers never idle, helpers only when needed.** Steve's word that no computer stands still is about processors and memory. Tests, random programs and builds can run day and night there without a model. It isn't a reason to start one more helper
+- **Your own session costs too:** each message sends the whole conversation again. So no looking every few minutes whether something is done, long output into a file with the end of it shown, and a fresh start or `/compact` between two big jobs, with the state in MAIN.md first
+
+**Full speed until Sunday, 3 January, 7 pm.** *Steve, 2 Jan 10:36:* "My plan is to use tokens as hard as I can until the end of the promo, and then I will moderate token usage until I run out, and then I will upgrade to the 200 a month plan." This replaces the budget that stood here (at most 70% by Sunday). Usage counts half until then (4 pm Pacific). After that the same work costs twice as much.
+- **Until then no limit on side jobs,** in place of note 53's two. As many as the five-hour limit and your own overview can carry. That limit is the narrow place now: spread the work so that the main work never stands still
+- **The table above still holds.** A cheap model for routine work leaves more of the five hours for the work that needs Opus
+- **What to do with it, in this order:** build 15 and 0.1.5. Then accounts (13) and the IPv4 upgrade (15a) **side by side,** on separate branches and machines: designs and code as far as they go. Then the settings files (12) and the rest of the walls (16a). Then the designs for what comes after the core. What changes what a person sees or decides is asked of Steve before it is built
+- Side jobs work ahead on their branches and needn't merge (note 53). The same tests and the same last look
+- **From Sunday, 7 pm: moderate.** Two side jobs at most again, and only what moves the core. No stop on purpose: he expects to run out, and then upgrades himself
+- **Be ready to stop at any moment:** everything committed and pushed after each step, and MAIN.md says where each job stands. When the quota is gone, tests and builds that need no model go on
+- One line in the log in the morning and in the evening: how much of the week is used
+- About 4 January the API key comes. Then the jobs for Haiku and Sonnet go to the API worker first ([API-WORKER.md](../API-WORKER.md))
 
 **65. Everything Terry made goes into a Demos folder.** *Steve, 2 Jan 01:45:* "I want all of the games that used to be under the demo folder to get moved back to the demo folder because they're not really games." He was told that this includes real ones such as Tic-Tac-Toe and Flap Bat: "All of Terry's games put in the demos." *And at 01:47,* asked about the applications: "Yeah, everything Terry made, put in demos, and then under demos, sort by games and other stuff." This is about games, programs and examples, not about the system itself.
 
@@ -88,7 +116,7 @@ Everyone can read this file. No passwords, keys, or private things.
 
 **53. Side jobs while you wait. A standing rule.** *Steve, 31 Dec 15:20:* "Make it so that it is a little bit more productive, but it doesn't step on its own toes." Your log says that much of the lost time is waiting for builds.
 - **While a build or a test runs, have a side job going.** You choose it, without asking Steve
-- **Two at most** beside the main work. Fewer when the ThinkStation gets slow or the quota runs low: the main work goes first, always. A side job can go to Codex
+- **Two at most** beside the main work (helpers with a model; tests and builds that only need a computer don't count, note 66). Fewer when the ThinkStation gets slow or the quota runs low: the main work goes first, always. A side job can go to Codex
 - **Until the weekly quota starts again on Friday, 1 January: work hard.** *Steve, 31 Dec 15:22:* 27% of the week is used and it starts again tomorrow. "It needs to work really, really hard." What isn't used by then is lost. So until the reset, the exact time is in your usage display:
    - *And at 15:22:* "Tell it to push as hard as it can. Multitask. Don't step on its own toes, but get some processing done. Burn tokens." So until the reset there is **no fixed limit on side jobs.** As many as the ThinkStation, the short limit and your own overview can carry, with helpers of your own where that is faster. The rules under *Not on its own toes* stay as they are. Most of them should be thinking, reading and writing, because the builds are the narrow place
    - now is the time for what needs much thought: the logging design, going through the help from beginning to end, a second look at the riskiest code (memory, loader, storage), KNOWN-PROBLEMS.md, tests for what has none
