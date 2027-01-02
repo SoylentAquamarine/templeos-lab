@@ -72,16 +72,18 @@ CJob *TaskExe(CTask *srv,CTask *master,U8 *data,I64 flags)
     JobDel(res);
     return NULL;
   } else {
-    if (Bt(&flags,JOBf_WAKE_MASTER))
+    if (Bt(&flags,JOBf_WAKE_MASTER) && srv!=Fs)
       Suspend(master);	//Before srv can see the job: on another processor it may be done, and wake us, at once
     QueIns(res,srv->srv_ctrl.last_waiting);
     LBtr(&srv->task_flags,TASKf_IDLE);
     TaskRstAwaitingMsg(srv);
     LBtr(&srv->srv_ctrl.flags,JOBCf_LOCKED);
-    if (Bt(&flags,JOBf_WAKE_MASTER))
+    if (Bt(&flags,JOBf_WAKE_MASTER) && srv!=Fs)
       Yield;
   }
   POPFD
+  if (Bt(&flags,JOBf_WAKE_MASTER) && srv==Fs)
+    JobRunMine(res);	//Asleep it would never do it
   return res;
 }
 
@@ -264,6 +266,7 @@ I64 JobResGet(CJob *rqst=NULL)
       Yield;
     }
   } else {
+    if (!Bt(&rqst->flags,JOBf_DONE)) JobRunMine(rqst);
     while (!Bt(&rqst->flags,JOBf_DONE)) {
       LBts(&Fs->task_flags,TASKf_IDLE);
       Yield;
@@ -451,6 +454,27 @@ I64 JobRunOne(I64 run_flags,CJobCtrl *ctrl)
     }
   }
   return res;
+}
+
+U0 JobRunMine(CJob *rqst)
+{//The caller is about to wait for this job. If it is in the caller's own queue nobody else does it, so it is done
+//now, before those in front of it. Nothing happens if it is another task's, or was begun already.
+  CJobCtrl *ctrl=&Fs->srv_ctrl;
+  I64 res=JOB_DONE,old_flags=GetRFlags;
+  if (rqst->ctrl==ctrl && (rqst->job_code==JOBT_CALL || rqst->job_code==JOBT_EXE_STR || rqst->job_code==JOBT_SPAWN_TASK)) {
+    CLI
+    while (LBts(&ctrl->flags,JOBCf_LOCKED))
+      PAUSE
+    if (Bt(&rqst->flags,JOBf_DISPATCHED))
+      LBtr(&ctrl->flags,JOBCf_LOCKED);
+    else {
+      QueRem(rqst);
+      QueIns(rqst,ctrl);	//To the front: JobRunOne takes the first, and unlocks
+      res=JobRunOne(old_flags,ctrl);
+    }
+    SetRFlags(old_flags);
+    if (res==JOB_EXIT) Exit;
+  }
 }
 
 I64 JobsHndlr(I64 run_flags,CTask *task=NULL)
