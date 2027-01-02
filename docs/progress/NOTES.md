@@ -41,6 +41,15 @@ Everyone can read this file. No passwords, keys, or private things.
 - **When there is time, as a side job:** go through the source for what is made for only one of the two, and write down what you find. `tools/hp` is for our own work and may stay, as long as nothing in the image needs it
 - Nothing that runs now is stopped, and build 9 doesn't wait for this
 
+**70. Terry's examples don't go into the release, and nobody works on them any more.** *Steve, 2 Jan 13:11:* "Let's exclude all of Terry's demos and examples. Stop development on them, hold them as is, free up the cycles, and don't include them in the release. They're not necessary, so exclude the files for now."
+- **Stop now:** no more converting for ring 3, no repairs, no tests of them in the rounds. What is half done stays on its branch
+- **Certain: all of `Programs/Examples`** (152, except our `Sqlite.HC`). They stay in the repository as they are, in a place that no image is built from. So they can come back
+- **Open: his 35 games and 8 programs.** Since note 65 "Demos" means those too. The planning chat asks him and writes it here. Until then they stay in the image, but nobody works on them, and the move of note 65 waits
+- **Nothing in the system may miss them.** Look for `#include` and calls from `C:/System`, for tests that use one as their material (those get a small program of our own), the compiler's tests, and the tour. Links in the help (about 630) become plain text, or go with their page if it is only about an example. A check that no link is dead
+- Learning to program shouldn't end with this: a few examples of our own come later, as a GUI-time job, not now
+- An update takes them off the computers, but nothing a person changed
+- `STILL-RING-0.md` gets short: after this, no program that we ship has full rights. **So step 7 there, closing ring 0 to applications, can follow**
+
 **68. A clean code base from start to finish, before the public release.** *Steve, 2 Jan 13:03* (Q19). A condition for the release, together with the new video (Q18). It includes the history on GitHub: the dictionary, Terry's essays, slurs, his address, phone number and e-mail, and whatever the last look finds.
 - **Write the plan now, do it once, shortly before the release,** and only after Steve has read the plan and named the day. Nothing is rewritten before
 - **The narrow place:** after a rewrite GitHub still keeps the old commits in pull requests, in copies by others and in its store, until its support removes them. So compare two ways: rewriting this repository, or **a new public one that starts clean,** with this one kept private as the full record. *The planning chat thinks the second is simpler and surer,* and it loses nothing that he wants to learn from
