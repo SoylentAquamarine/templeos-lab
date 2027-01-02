@@ -7,8 +7,8 @@
 #define PIC_PEN_MAX	63		//GR_PEN_BRUSHES_NUM-1: wider ones are drawn point by point
 #define PIC_SIDES_MAX	0x1000		//Of a polygon. More can't be told from a circle
 #define PIC_AREA_MAX	0x400000	//More pixels than any screen has: the rest is cut off
-#define PIC_COST_MAX	30000000	//Pixels that one drawing touches, about. 0.1 to 0.2 s on the PC
-#define PIC_DOC_MAX	60000000	//All pictures of a document together
+#define PIC_COST_MAX	30000000	//Pixels that one drawing touches, about. The slowest ones took 0.15 s in QEMU
+#define PIC_DOC_MAX	45000000	//All pictures of a document together. The fullest that comes with CalicOS: 22 million
 
 Bool PicCoOk(I32 *p,I64 n)
 {
@@ -80,7 +80,7 @@ public I64 SpriteCheck(U8 *elems,I64 size)
 	break;
       case SPT_PT:
 	if (!PicCoOk(&tmpg->p.x1,2)) return PIC_BAD;
-	cost+=pen2;
+	cost+=pen2*3;
 	break;
       case SPT_FLOOD_FILL:
       case SPT_FLOOD_FILL_NOT:
@@ -105,7 +105,7 @@ public I64 SpriteCheck(U8 *elems,I64 size)
 	break;
       case SPT_POLYGON:
 	if (tmpg->pwhas.sides>PIC_SIDES_MAX) return PIC_BAD;
-	cost+=20*MaxI64(tmpg->pwhas.sides,0);
+	cost+=MaxI64(tmpg->pwhas.sides,0)*(pen2*2+20);	//Each side begins and ends with the whole pen
       case SPT_ELLIPSE:
 	if (!PicCoOk(&tmpg->pwha.x1,4) || !PicAngleOk(tmpg->pwha.angle(I64))) return PIC_BAD;
 	cost+=7*MaxI64(AbsI64(tmpg->pwha.width),AbsI64(tmpg->pwha.height))*pen2;
@@ -119,7 +119,7 @@ public I64 SpriteCheck(U8 *elems,I64 size)
       case SPT_POLYPT:
 	k=tmpg->npu.num;
 	if (k<0 || (n+=(k*3+7)>>3)>left || !PicCoOk(&tmpg->npu.x,2)) return PIC_BAD;
-	cost+=k*pen2;
+	cost+=k*pen2*3;
 	break;
       case SPT_POLYLINE:
 	k=tmpg->nu.num;
@@ -132,7 +132,7 @@ public I64 SpriteCheck(U8 *elems,I64 size)
       case SPT_BSPLINE3_CLOSED:
 	k=tmpg->nu.num;
 	if (k<0 || (n+=k*sizeof(CD3I32))>left || !PicCoOk(&tmpg->nu.u,k*3)) return PIC_BAD;
-	cost+=PicWay(&tmpg->nu.u,k,3,TRUE)*pen2+k*50;
+	cost+=PicWay(&tmpg->nu.u,k,3,TRUE)*pen2*3+k*50;	//It goes over the same places more than once
 	break;
       case SPT_MESH:
 	k=tmpg->mu.vertex_cnt;

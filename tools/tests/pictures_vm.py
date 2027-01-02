@@ -93,9 +93,9 @@ SONGS = {
 BUDGET = {
     "maxflood": doc(e(21, i(5, 5)) * 29 + END, times=2),
     "maxcurve": doc(e(3, i(63)) + e(20, i(14)) + i(*[x * 97 % 300 for x in range(42)]) * 1 + END, times=40),
-    "maxpolygon": doc(e(3, i(63)) + (e(16, i(60, 20, 150, 150) + f(1) + i(40))) * 7 + END, times=2),
+    "maxpolygon": doc(e(3, i(63)) + (e(16, i(60, 20, 150, 150) + f(1) + i(40))) * 5 + END, times=2),
     "maxcircle": doc(e(3, i(8)) + e(14, i(60, 20, 300)) * 190 + END, times=2),
-    "maxpoints": doc((e(3, i(63)) + e(8, i(40, 40))) * 7200 + END, times=2),
+    "maxpoints": doc((e(3, i(63)) + e(8, i(40, 40))) * 2450 + END, times=2),
 }
 DOCS = {**SIZES, **SLOW, **BUDGET, **SONGS}
 SHOWN = ("good", "flood", "textempty", "splinezero", "many", *BUDGET)  # real pictures: these may be drawn
