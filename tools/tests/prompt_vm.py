@@ -63,6 +63,7 @@ def guest(image, part, src):
     folder.mkdir(parents=True, exist_ok=True)
     extra = [(n, (ROOT / "src" / n).read_bytes()) for n in SRC] if src else []
     extra += list(FILES.items())
+    extra.append(("Home/Fuzz.TXT", "".join(x + "\n" for x in fuzz_lines()).encode("latin-1")))
     extra += [(d + "/x.tmp", b"") for d in DIRS if not any(n.startswith(d + "/") for n in FILES)]
     g = Guest(image, folder, extra=extra)
     return g
@@ -220,7 +221,7 @@ def lang(g, say):
     say(not there(g, "C:/Home/RAN.TXT") and "$MA" in r and "%s%s%s%n" in r, "nothing typed is run, and dollar and percent show as typed", r)
 
 
-def fuzz(g, say):
+def fuzz_lines():
     rnd = random.Random(20270102)
     words = list(COMMANDS) + ["..", ".", "\\", "/w", "/p", "/?", "/x", "Notes", "letter.txt", "big.txt", "*.txt", "?", "C:", "D:", "Q:", "etc",
                               "ssh", "Keys.HC", "::", "~", "copy", "del", "a b"]
@@ -238,12 +239,13 @@ def fuzz(g, say):
             text += rnd.choice(odd) * rnd.randint(100, 2000)
         return text
 
-    lines = [line() for _ in range(300)]
-    # exit ends a prompt: each of those alone, so the rest goes on
-    lines = [x for x in lines]
+    return [line() for _ in range(300)]
+
+
+def fuzz(g, say):
+    lines = fuzz_lines()
     run(g, "dir", "help")
     before = tree(g)
-    used = g.num("TaskMemUsed")
     bad, n = [], 0
     for x in lines:
         try:
@@ -258,8 +260,13 @@ def fuzz(g, say):
             bad.append((x, r[-400:]))
     say(n == 300 and not bad, f"{n} random lines: each answered, no secret, no crash", bad[:5])
     say(tree(g) == before, "no file came, went or changed")
-    grown = g.num("TaskMemUsed") - used
-    say(grown < 200000, f"memory after them: {grown} bytes more")
+    # All of them again inside the guest, three times: what the later rounds keep is lost memory. Counted
+    # there, as every order from here leaves a little behind in the guest
+    g.ask("""U0 FzRound() {U8 *all=FileRead("C:/Home/Fuzz.TXT"),*s=all,*e;while (*s) {for (e=s;*e && *e!='\\n';e++);
+if (*e) *e++=0;Free(CmdpRun(s));s=e;}Free(all);}
+rb="";""")
+    grown = int(g.ask('I64 u;FzRound;FzRound;u=TaskMemUsed;FzRound;rb=MStrPrint("%d",TaskMemUsed-u);', seconds=200))
+    say(grown < 4000, f"memory after another {n} lines: {grown} bytes more")
 
 
 class Window:
