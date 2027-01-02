@@ -6,27 +6,28 @@ What Steve has asked for, in the order we build it. Made short on 2 January 2027
 
 *Steve, 2 January 2027, 15:48:* "Pick up the CalicOS project and use as few tokens as you can. Automate what you can and get the OS built all of the way."
 
-**The core first, then the GUI, then everything else.** The core is finished when Steve signs it off as 1.0.0 ([VERSIONS.md](docs/VERSIONS.md)). *Suggested as the measure:* every line under "The core, what is left" is ticked, no open problem in [KNOWN-PROBLEMS.md](docs/KNOWN-PROBLEMS.md) is rated High, and one build passes the full series in QEMU, in VirtualBox and on every computer we have.
+**The core first, then the GUI, then everything else.** The core is finished when Steve signs it off as 1.0.0 ([VERSIONS.md](docs/VERSIONS.md)). *Suggested as the measure:* every line under "The core, what is left" is ticked, no open problem in [KNOWN-PROBLEMS.md](docs/KNOWN-PROBLEMS.md) is rated High (except 15, the network review), and one build passes the full series in QEMU, in VirtualBox and on every computer we have.
 
 ## The core, what is left
 
-Top to bottom. The state is what the log said on 2 January, 15:50. **Before you start a line, check in the source what is there already,** then correct the line.
+**Steve's order,** 2 January 2027, 16:00. One line at a time, from the top, each worked through to the end. **Before you start a line, check in the source what is there already,** then correct the line.
+
+First let the checks of build 17 that run now come to their end and put it on the computers: it carries finished parts of several lines. **That is a build, not a release.** 0.1.5 isn't worked towards: "It's not going to gain us anything. I want the OS finished."
 
 | | Item | What is left | Plan |
 |---|---|---|---|
-| [ ] | **0.1.5** | Build 17: sound in VirtualBox, then the computers, records, main. Steve says when the image goes up | [VERSIONS](docs/VERSIONS.md) |
+| [ ] | **9c Logging** | Move the logs to their new folder (step 5), a crash on the MacBook, and what its table calls open. The slider is GUI | [LOGGING](docs/LOGGING.md#as-built) |
+| [ ] | **11a Calico C** | `&&` and `\|\|` as values, `reg R12 *p`, the small missing pieces | [CALICO-C](docs/CALICO-C.md) |
 | [ ] | **13 Accounts, login** | Login screen is built, off until there is an account. Left: Steve's answers 1, 2 and 6, guest, locking after 10 minutes | [PROTECTION](docs/PROTECTION.md) |
+| [ ] | **16a Walls for every program** | The usual terminal is in ring 3 already. Left: commands over SSH, the console and the prompt a program leaves, the start files in `C:/Home`, then ring 0 closed to applications | [STILL-RING-0](docs/ring3/STILL-RING-0.md) |
+| [ ] | **9a USB** | What is left after builds 7 to 17: hubs, the Mac's older ports | [items](docs/ROADMAP-ITEMS.md) |
+| [ ] | **10a Video** | Higher sizes everywhere, measure the speed. No chip drivers | [VIDEO](docs/VIDEO.md) |
 | [ ] | **15a IPv4 upgrade** | TCP, UDP and ARP are translated. Left: connect them to drivers and firewall, damaged-packet tests, broken-up packets, limits | [IPV4-UPGRADE](docs/IPV4-UPGRADE.md) |
 | [ ] | **12 Settings files** | One format, one set of functions, a file for every setting in `C:/etc`, the old registry out | [CONTROL-PANEL](docs/CONTROL-PANEL.md#where-settings-are-stored) |
-| [ ] | **16a Walls for every program** | The command line in ring 3 as the usual one, the last programs, then ring 0 closed to applications | [STILL-RING-0](docs/ring3/STILL-RING-0.md) |
 | [ ] | **High problems** | All that are still open, most dangerous for data first | [KNOWN-PROBLEMS](docs/KNOWN-PROBLEMS.md) |
-| [ ] | **9a USB** | What is left after builds 7 to 17: hubs, the Mac's older ports | [items](docs/ROADMAP-ITEMS.md) |
-| [ ] | **9b Updates** | The steps that need accounts. GitHub waits for TLS (0.2) | [UPDATES](docs/UPDATES.md) |
-| [ ] | **9c Logging** | Step 5 and what its table calls open, then the computers | [LOGGING](docs/LOGGING.md) |
-| [ ] | **10a Video** | Higher sizes everywhere, measure the speed. No chip drivers | [VIDEO](docs/VIDEO.md) |
-| [ ] | **11a Calico C** | `&&` and `\|\|` as values, `reg R12 *p`, the small missing pieces | [CALICO-C](docs/CALICO-C.md) |
 | [ ] | **10b Renaming** | Calico C, init, kworker, CalicoFS, in the source and help | [REBRAND](REBRAND.md#approved-terminology-decisions) |
-| [ ] | **5 Network review** | The full security look, once 15a is connected | [SECURITY](docs/network/SECURITY.md) |
+
+**Moved to version 0.2 by Steve** (16:01): the update manager (9b) and the full network review (5). What the updater does today stays, and a fault in it is still repaired.
 
 **Nothing runs beside it.** The API worker (19, [API-WORKER](docs/API-WORKER.md), notes 55, 56 and 63) and searching logs and files (16e, [SEARCH-INDEX](docs/SEARCH-INDEX.md), note 64) wait for their turn after the core, or for Steve's word.
 
@@ -37,7 +38,7 @@ Not started, no designs, no helpers, unless Steve says so. What is half done sta
 - **GUI:** the standard window (10), themes (10c), the desktop (14), Control Panel and CalML (15, 16b), the pointer (15c), the network icon (note 69), Start menu and notes 25, 34, 35, 39
 - **Before the public release:** a clean code base and history, after Steve has read the plan and named the day (note 68). His video
 - **One installer and the live stick (23a):** used as tools until then
-- **Version 0.2:** drive encryption (13a), WireGuard (15b), TLS (16)
+- **Version 0.2:** the update manager (9b), the full network review (5), drive encryption (13a), WireGuard (15b), TLS (16)
 - **Later:** Terry's things into Demos (note 65), browser (17), email (18), Claude from CalicOS (20), development section (22), Python (22a), sharing (23), computers that work together (16c), This Computer (16d), clean-up (24), ARM64 (25), RISC-V (26), old computers (26a), and last of all autocomplete (27)
 - **Paused:** ELF and borrowed C (11), drivers for graphics chips, emulators and games
 
