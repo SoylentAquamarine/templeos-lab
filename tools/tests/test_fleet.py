@@ -210,14 +210,15 @@ class Made(unittest.TestCase):
         (self.t / "work/tools/w.py").write_text(
             "import sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\n"
             "d = ROOT / 'build/left'\nd.mkdir(parents=True)\n(d / 'log').write_text('log')\n"
-            "(d / 'disk.raw').write_bytes(b'x' * 4096)\nprint('IN', ROOT)\nprint((ROOT / 'src/s').read_text())\n"
+            "(d / 'disk.raw').write_bytes(b'x' * 4096)\nimport time\n(d / 'gone').write_bytes(b'x' * (5 << 20))\n"
+            "time.sleep(1)\n(d / 'gone').unlink()\nprint('IN', ROOT)\nprint((ROOT / 'src/s').read_text())\n"
             "sys.exit(int(sys.argv[2]))\n")
         (self.t / "work/src").mkdir(exist_ok=True)
         (self.t / "work/src/s").write_text("source")
         (self.t / "hosts.json").write_text(json.dumps([{"name": "here", "places": 1, "ram": str(self.t / "ram")}]))
         p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", str(self.t / "work"),
                             "build/i.raw", "tools/w.py", *a],
-                           env=dict(self.env, FLEET_RAMKEEP="1", FLEET_RAMFIRST="1", **env), capture_output=True,
+                           env=dict(self.env, FLEET_RAMKEEP="1", FLEET_RAMFIRST="1", FLEET_MEASURE="0.2", **env), capture_output=True,
                            text=True, timeout=60)
         self.assertEqual(list((self.t / "ram").glob("jobs/*")), [], p.stderr)
         self.assertEqual(list((self.t / "ram").glob("reserved/*")), [])
@@ -244,7 +245,7 @@ class Made(unittest.TestCase):
         p = self.in_memory("0", FLEET_RAMMAX="0")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertIn(f"IN {self.t / 'home/work'}", p.stdout)
-        self.assertGreater(json.loads((self.t / "home/sizes.json").read_text())["tools/w.py"], -1)
+        self.assertGreaterEqual(json.loads((self.t / "home/sizes.json").read_text())["tools/w.py"], 5)   # the most
 
     def test_what_failures_left_has_an_age_and_a_size_limit(self):
         top = self.t / "failed"

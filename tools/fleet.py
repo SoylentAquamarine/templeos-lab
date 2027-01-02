@@ -448,7 +448,7 @@ def work_folder(w, mem):
     return folder
 
 
-def work_end(w, code, ended):
+def work_end(w, code, ended, peak=0):
     """After a test: its small results into the caller's tree, everything of a failed one to the large disk, and the
     working folder away."""
     where = Path(w["dir"] + ".where")
@@ -461,7 +461,7 @@ def work_end(w, code, ended):
             os.kill(p, signal.SIGKILL)
     build, ram = folder / "build", Path(w["ram"])
     if build.is_dir() and not ended:
-        size_note(w["key"], used_mb(folder))
+        size_note(w["key"], max(peak, used_mb(folder)))
         if code and folder.is_relative_to(ram) and shutil.disk_usage(ram).free >> 20 < 200:
             size_note(w["key"], 99999)           # it filled the memory: on the disk from now on
         dest = Path(w["source"]) / "build"
@@ -472,6 +472,7 @@ def work_end(w, code, ended):
             for i in range(0, len(take), 200):
                 subprocess.run(["cp", "-d", "--sparse=always", "--parents", "--remove-destination", "-t",
                                 str(dest.resolve()), "--", *take[i:i + 200]], cwd=build)
+            say(f"what it wrote in build/ is in {dest} (without disks)")
         if code and any(build.iterdir()):
             failed = HOME / "failed" / f"{time.strftime('%m%d-%H%M%S')}-{Path(w['key'].split()[0]).stem}-{w['token']}"
             failed.parent.mkdir(parents=True, exist_ok=True)
@@ -559,7 +560,16 @@ def job(spec):
         ended.append(True)
         p.terminate()
     threading.Thread(target=watch, daemon=True).start()
+    peak, over = [0], threading.Event()
+
+    def measure():                       # a test deletes its disks before it ends: the most it had is what counts
+        while not over.wait(float(os.environ.get("FLEET_MEASURE", 3))):
+            with contextlib.suppress(OSError):
+                peak[0] = max(peak[0], used_mb(Path(Path(work["dir"] + ".where").read_text())))
+    if work:
+        threading.Thread(target=measure, daemon=True).start()
     r = p.wait()
+    over.set()
     r = 128 - r if r < 0 else r
     if spec.get("build"):                    # nothing of it may stay and hold the build turn
         for left in of_folder(folder):
@@ -572,7 +582,7 @@ def job(spec):
     results = []
     if work:
         try:
-            work_end(work, r, bool(ended))
+            work_end(work, r, bool(ended), peak[0])
         except (OSError, subprocess.SubprocessError) as e:
             say(f"clearing up after the test failed: {e}")
     with contextlib.suppress(OSError):
