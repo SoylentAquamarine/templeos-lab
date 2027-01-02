@@ -8,8 +8,8 @@
 //pin, follow its connections back to a DAC, unmute everything on the way, and give the DAC
 //a stream number. The controller then plays our buffer to that stream by itself.
 //
-//We use no interrupts: a small task watches the play position and refills the half of the
-//buffer that has just finished, as AC97.HC does from its interrupt. Register names are from
+//We use no interrupts: a small task watches the play position, and keeps the buffer filled in
+//small parts some way ahead of it. Register names are from
 //Intel's "High Definition Audio Specification" rev 1.0a.
 
 #define HDA_GCAP	0x00
@@ -41,9 +41,13 @@
 #define HDA_STREAM	1	//Our stream number, 1-15
 #define HDA_RING		16384	//Frames in the buffer, a power of two: 372 ms
 #define HDA_PART		256	//It is filled in parts of 6 ms
-#define HDA_AHEAD	4096	//So far ahead of the card: 93 ms. What a program plays is heard so much later
+#define HDA_AHEAD	4096	//So far ahead of the card, up to one part more: 93 to 99 ms. What a program plays is heard so much later
 #define HDA_AHEAD_MAX	6144
 #define HDA_ROUND	2048	//At most so many frames at a time: a program must get its turn to hand over more
+#define HDA_SLACK	1024	//The card's place may be so much further than the clock says: it tells it in jumps
+#define HDA_GUARD	512	//New sound goes in at least so far behind the place: the card may be further than it says
+#define HDA_CLEAR	4096	//Played sound is cleared so much later: the place may be wrong by up to HDA_SLACK and hda_behind
+#define HDA_STILL	(SND_RATE/4)	//No step for so long: the place says nothing any more
 #define HDA_FMT		0x4011	//44.1 kHz, 16 bits, 2 channels
 
 class CHdaBdl
@@ -59,7 +63,17 @@ I64 *hda_rirb=NULL;
 CHdaBdl *hda_bdl=NULL;
 I64 hda_rirb_rp,hda_cad,hda_dac,hda_pin;
 CTask *hda_task=NULL;
-I64 hda_ahead=HDA_AHEAD,hda_dry=0;	//hda_dry: so often nothing was left to play, because the feeder came too late
+I64 hda_ahead=HDA_AHEAD,
+	hda_dry=0,	//So often nothing was left to play, because the feeder came too late
+	hda_odd=0,	//Places that can't be, twice in a row
+	hda_stalls=0,	//So often the place stood still
+	hda_last,	//The last good place, in the buffer
+	hda_played,	//The same, and not back to 0 at the buffer's end. The next two count with it
+	hda_filled,hda_clear,	//Up to where sound was put in, and up to where it was cleared after it was played
+	hda_tsc,	//When the place was read
+	hda_behind,	//So many frames the card is behind the clock: it may make up for them
+	hda_quiet;	//Frames of time since its last step
+Bool hda_still;		//The place stands still, and the buffer is silent
 U8 hda_diag[128];
 
 U32 HdaRd32(I64 r) {return *(hda_mmio+r)(U32 *);}
@@ -223,36 +237,110 @@ U0 HdaPut(I64 at,Bool fill)
   HdaFlush(d,HDA_PART*4);
 }
 
+I64 HdaPlace()
+{
+  return *(hda_sd+SD_LPIB)(U32 *)/4;
+}
+
+I64 (*hda_place)()=&HdaPlace;	//A test puts one here that is wrong now and then
+
+I64 HdaStep(I64 most)
+{//How far the card went since the last good place. -1: nowhere that it can be. Cards now and then say a place a little
+//before the last one, 0, or one beyond the end. Taken for a whole round, that threw away what was still to be played.
+  I64 p=(*hda_place)(),n=-1;
+  if (p==HDA_RING) p=0;
+  if (0<=p<HDA_RING) {
+    n=(p-hda_last)&(HDA_RING-1);
+    if (n>most) n=-1;
+  }
+  return n;
+}
+
+U0 HdaSilence()
+{
+  I64 i;
+  for (i=0;i<HDA_RING;i+=HDA_PART) HdaPut(i,FALSE);
+}
+
+U0 HdaAgain()
+{//Nothing is left to play, or nobody knows where the card is. Silence, and new sound from a little behind its place,
+//which is read after the clearing, until two that follow each other fit.
+  I64 i;
+  HdaSilence;
+  for (i=0;i<4;i++) {
+    hda_last=(*hda_place)()&(HDA_RING-1);
+    if (HdaStep(HDA_PART)>=0) i=4;
+  }
+  hda_played=hda_clear=hda_last;
+  hda_clear&=~(HDA_PART-1);
+  hda_filled=(hda_played+HDA_GUARD+HDA_PART-1)&~(HDA_PART-1);
+  hda_tsc=GetTSC;
+  hda_behind=hda_quiet=0;
+  hda_still=FALSE;
+}
+
+U0 HdaRound()
+{
+  I64 i,n,most,now=GetTSC,passed=(now-hda_tsc)*SND_RATE/cnts.time_stamp_freq;
+  hda_tsc=now;
+  hda_behind+=passed;
+  most=hda_behind+HDA_SLACK;
+  n=HdaStep(most);
+  if (!(0<=n<=passed+HDA_PART)) n=HdaStep(most);	//Odd: ask again
+  if (n<0) {
+    hda_odd++;
+    n=0;
+  }
+  hda_last=(hda_last+n)&(HDA_RING-1);
+  hda_played+=n;
+  hda_behind=ClampI64(hda_behind-n,0,HDA_CLEAR-HDA_SLACK-HDA_PART);
+  hda_behind-=hda_behind>>8;	//Or a card with a slower clock could jump anywhere after an hour
+  if (n) hda_quiet=0;
+  else hda_quiet+=passed;
+  if (hda_still) {	//The programs' sound waits until the card takes a step that can be
+    if (n) HdaAgain;
+    else {
+      i=(*hda_place)();
+      if (0<=i<HDA_RING) hda_last=i;
+      hda_behind=0;
+    }
+  } else if (passed>HDA_STILL || hda_played>hda_filled) {	//This came too late
+    hda_dry++;
+    hda_ahead=MinI64(hda_ahead+1024,HDA_AHEAD_MAX);
+    HdaAgain;
+  } else if (hda_quiet>HDA_STILL) {	//If the card plays on all the same, it would play the same again and again
+    hda_stalls++;
+    hda_still=TRUE;
+    HdaSilence;
+  } else if (hda_filled<hda_played+HDA_GUARD) {	//Nearly too late. What is there stays, and a little silence comes after it:
+//the card may be there already, and would miss the beginning of what is put in now
+    hda_dry++;
+    hda_ahead=MinI64(hda_ahead+1024,HDA_AHEAD_MAX);
+    hda_filled=(hda_played+HDA_GUARD+HDA_PART-1)&~(HDA_PART-1);
+  }
+  if (!hda_still) {
+    while (hda_clear+HDA_CLEAR<=hda_played) {
+      HdaPut(hda_clear,FALSE);
+      hda_clear+=HDA_PART;
+    }
+    for (n=0;n<HDA_ROUND && hda_filled<hda_played+hda_ahead;n+=HDA_PART) {
+      HdaPut(hda_filled,TRUE);
+      hda_filled+=HDA_PART;
+    }
+  }
+}
+
 U0 HdaFeeder(I64)
 {//Keep the buffer filled hda_ahead frames before the card's place. Tasks don't interrupt each other, so one that works for
-//long without a Yield holds this one up. What was played is cleared: if this comes too late there is a short silence, not
-//old sound once more (held up for more than 372 ms, the card does come round to old sound). Then it stays further ahead
-//from there on, for slow computers.
-//All four count frames since the start. played: where the card is. filled, clear: up to where that was done.
-  I64 played=0,filled=HDA_AHEAD,clear=0,last=0,p,n,when=cnts.jiffies,err[2];
+//long without a Yield holds this one up. What was played is cleared 93 ms later: if this comes too late there is a short
+//silence, not old sound once more. Then it stays further ahead from there on, for slow computers. Held up for longer than
+//about 270 ms, the card comes round to old sound all the same.
+  I64 err[2];
   err[0]=err[1]=0;
   while (TRUE) {
     try
       while (TRUE) {
-	p=*(hda_sd+SD_LPIB)(U32 *)/4;
-	played+=(p-last)&(HDA_RING-1);
-	last=p;
-	if (played>filled || cnts.jiffies-when>300) {	//After 372 ms the place says nothing any more
-	  hda_dry++;
-	  hda_ahead=MinI64(hda_ahead+1024,HDA_AHEAD_MAX);
-	  filled=(played/HDA_PART+2)*HDA_PART;	//Not where the card reads just now
-	  for (clear=filled-HDA_RING;clear<filled;clear+=HDA_PART) HdaPut(clear,FALSE);
-	  clear=played/HDA_PART*HDA_PART;
-	}
-	when=cnts.jiffies;
-	while (clear+2*HDA_PART<=played) {
-	  HdaPut(clear,FALSE);
-	  clear+=HDA_PART;
-	}
-	for (n=0;n<HDA_ROUND && filled<played+hda_ahead;n+=HDA_PART) {
-	  HdaPut(filled,TRUE);
-	  filled+=HDA_PART;
-	}
+	HdaRound;
 	Sleep(5);
       }
     catch
@@ -365,7 +453,10 @@ Bool HdaStart(CHwDev *hw)
     hda_bdl[i].ioc=0;
   }
   for (i=0;i<HDA_RING;i+=HDA_PART) HdaPut(i,i<HDA_AHEAD);	//Before Run: the controller reads the list at once
-  hda_ahead=HDA_AHEAD;
+  hda_ahead=hda_filled=HDA_AHEAD;
+  hda_played=hda_clear=hda_last=hda_behind=hda_quiet=0;
+  hda_still=FALSE;
+  hda_tsc=GetTSC;
   HdaFlush(hda_bdl,2*sizeof(CHdaBdl));
   *(hda_sd+SD_BDPL)(U32 *)=hda_bdl;
   *(hda_sd+SD_BDPU)(U32 *)=0;
