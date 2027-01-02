@@ -291,6 +291,7 @@ U0 KMain()
   "DskChg(':');\n";
   DskChg(':');
   SlotStart;
+  ClockRead;
   BootBarRead;
   #exe {
     StreamPrint("HomeSet(\"%s\");\n"

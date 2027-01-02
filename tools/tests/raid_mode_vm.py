@@ -3,7 +3,11 @@
 
 QEMU has no such controller. So this runs on an image whose kernel was built to take QEMU's AHCI controller for
 one: in AhciIs (Kernel/BlkDev/DskAhci.HC) set cls to 0x010400 for the id 0x29228086, in AhciHba set raid to TRUE.
-    python3 -B tools/tests/raid_mode_vm.py PRETENDIMAGE
+    python3 -B tools/tests/raid_mode_vm.py PRETENDIMAGE [nolink]
+nolink: the kernel was also built with
+    if ((r(I64)&0xFFF)>=0x180 && !(r[11]&0xF00)) return 0;
+as the first line of AhciLink: like a controller whose firmware woke only the disk that it started from. On the HP 17
+laptop CalicOS saw no link at the second disk (2 January 2027). The kernel must wake it.
 """
 import hashlib
 import sys

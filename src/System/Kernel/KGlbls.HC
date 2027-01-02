@@ -12,6 +12,9 @@ CTask *sys_winmgr_task,*sys_task_being_scrn_updated;
 U8 *rev_bits_table, //Table with U8 bits revd
    *set_bits_table; //Table with count of set bits in a U8
 CDate local_time_offset;
+Bool clock_utc=FALSE,		//The clock chip holds UTC, not local time. These three: see ClockRead in KDate.HC
+	clock_summer=TRUE;	//Summer time, by the rule of the US
+I64 clock_zone=-300;		//Minutes from UTC
 F64	*pow10_I64,
 	sys_os_version=5.030;
 
