@@ -514,6 +514,9 @@ BS_GEOMETRY:
 	JC	I16 BS_SKIP
 	CMP	U8 22[EBX],1
 	JNE	@@29
+// A try only in a normal start: without a desktop SlotWatch would call it bad
+	CMP	U8 [BMHD2_SEL-BMHD2_START],1
+	JNE	BS_ACTIVE
 	MOV	AL,U8 21[EBX]
 	CALL	BS_EXTENT
 	JC	BS_ACTIVE

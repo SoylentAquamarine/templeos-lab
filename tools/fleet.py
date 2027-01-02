@@ -397,7 +397,7 @@ def size_of(key):
     """MB a test's working folder is expected to take: what it took before, and a quarter more."""
     known = sizes_read()
     mb = known.get(key, known.get(key.split()[0]))
-    return int(os.environ.get("FLEET_RAMFIRST", 1500)) if mb is None else int(mb * 1.25) + 100
+    return int(os.environ.get("FLEET_RAMFIRST", 1000)) if mb is None else int(mb * 1.25) + 100
 
 
 def size_note(key, mb):

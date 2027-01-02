@@ -59,7 +59,7 @@ class Case:
     kernel: str
     message: str
     action: int = 0
-    key: str = "2"
+    key: str = "1"
     missing: bool = False
     trynew: bool = False
     marker: bytes | None = None
@@ -124,8 +124,10 @@ CASES = {
     "torn": Case(TORN, "B", "START verified", sr.START),
     "missing": Case(B, "A", "falling back to A", missing=True),
     "missing-trial": Case(WANT, "A", "trial kernel unavailable", missing=True),
-    "readonly": Case(WANT, "A", "START not verified"),
-    "safe": Case(WANT, "A", "try pending in safe mode", key="3", trynew=True),
+    "readonly": Case(WANT, "A", ""),     # a normal start shows no text, and no log can be saved here: only what starts counts
+    "safe": Case(WANT, "A", "try pending, not a normal start", key="3", trynew=True),
+    # Without a desktop SlotWatch would call the new system bad: the try waits for a normal start
+    "prompt": Case(WANT, "A", "try pending, not a normal start", key="2", trynew=True),
     "two": Case(WANT, "B", "START verified", sr.START),
     "gpt": Case(WANT, "B", "START verified", sr.START),
     "reverse": Case(REVERSE, "A", "START verified", sr.START, trynew=True),
@@ -357,7 +359,7 @@ def check_start(folder, name, case, drives, boot):
         sig, flags, mode = 0x49464554, want, int(case.key)
     if letter != case.kernel or sig != 0x49464554 or flags & 88 != want or mode != int(case.key):
         errors.append(f"kernel {letter}, handoff {sig:#x} {flags:#x}, menu {mode}")
-    if case.message not in log or f"Slot {slot}:" not in log:
+    if name != "readonly" and (case.message not in log or f"Slot {slot}:" not in log):
         errors.append(f"missing log message {case.message!r} in {log[:1500]!r}")
     # Intel's watchdog, which QEMU's q35 has. SlotWatch.HC stops it, see slot_vm.py
     if case.action == sr.START and ("watchdog armed" not in log or "no watchdog here" in log):

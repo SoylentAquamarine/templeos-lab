@@ -1921,7 +1921,7 @@ def textonly(image):
     Ctrl-Alt-Del restarts there as soon as the settings are loaded."""
     bad = []
     for name, value, early in (("textonly", 0, False), ("textonly-early", 0, True), ("textonly-nothing", 3, False),
-                               ("textonly-keys", 0, False)):
+                               ("textonly-ask", 2, False), ("textonly-keys", 0, False)):
         vm = VM(image, name, uefi=True, files=[("etc/Settings.TXT", f"power_button={value}\n".encode())])
         vm.start()
         try:
@@ -1965,7 +1965,10 @@ def textonly(image):
                         bad.append(f"{name}: the settings came too soon: a press before them was not tried")
             else:
                 if off is not None or "asked for by the power button" in text:
-                    bad.append(f"{name}: the power button switched off, although it is set to do nothing")
+                    bad.append(f"{name}: the power button switched off, although its setting is {value}")
+                if value == 2:      # Ask: nobody can be asked there. The press is noted and nothing else
+                    lines(vm, r"Power: .*button watched: 1", r"without a desktop there is no question: nothing done", bad=bad, what=name + ": ")
+                    continue
                 found = re.search(r"Power: .*button watched: \d", text)
                 if found:
                     bad.append(f"{name}: the log says: " + found.group(0))
