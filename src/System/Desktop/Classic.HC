@@ -632,7 +632,7 @@ U0 PMInput(I64 msg,I64 x,I64 y)
 
 //================ Start menu, laid out like Windows 95's: a banner down the left, big icons,
 //submenus that open to the right, and Shut Down at the bottom.
-#define SM_W	206
+#define SM_W	222
 #define SM_ROW	40
 #define SM_N	7
 #define SM_H	(SM_N*SM_ROW+8+6)
