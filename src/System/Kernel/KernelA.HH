@@ -2811,6 +2811,7 @@ public class CDirContext
 #define FF_NEEDS_WRITE		8
 #define FF_CONTIGUOUS		16
 #define FF_USE_OLD_DATETIME	32
+#define FF_BUSY			128	//In the middle of FBlkWrite. See FGiveBackAll
 #define FF_LATER		64	//Its data are on the disk, and the caller flushes its size: FCloseAll
 
 public class CFile //See $LK,"::/Programs/Examples/Dsk/DataBase.HC"$.
@@ -2821,6 +2822,9 @@ public class CFile //See $LK,"::/Programs/Examples/Dsk/DataBase.HC"$.
   I64	fblk_num,clus,file_clus_num,max_blk;
   U8	*clus_buf;
   I64	drv_id; //DrvId when it was opened: the stick may be swapped. 0 not known
+  CFile	*next_open; //See f_open
+  CTask	*open_task; //Who opened it for writing
+  I64	old_size; //When it was opened with "w+"
 };
 
 #help_index "Memory/Heap"

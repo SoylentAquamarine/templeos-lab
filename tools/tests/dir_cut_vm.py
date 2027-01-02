@@ -467,7 +467,7 @@ def pat(size, seed):
 
 
 NAMES = "mkdir mkgrow del delmany deltree rename rendir move movedir touch opennew openmore openroom copy copyover copytree hide".split()
-OPEN = ("opennew", "openmore", "openroom")
+OPEN = ("openroom",)
 # What a file may hold afterwards, where it isn't simply absent: size and seed (see Pat in storage_vm.py)
 MAY = {"opennew": {"One.TXT": [(5000, 1), (6144, 4)]}, "openmore": {"One.TXT": [(5000, 1), (10240, 1)]}, "openroom": {"Room.TXT": [(6144, 5)]},
        "copy": {"One.TXT": [(70000, 1)], "Two.TXT": [(70000, 1)]}, "copyover": {"One.TXT": [(70000, 1)], "Two.TXT": [(5000, 2), (70000, 1)]},
@@ -707,8 +707,8 @@ def one(image, kind, say, bus="sata", ops=NAMES):
             p.stdin.flush()
             what, lost = judge(data, kind, at, lost, old, name, int(times))
             names.append(name)
-            if name in OPEN:    # These can't be whole: see docs/SHUTDOWN.md. Lost room and, with a size given to FOpen, a half file
-                bad = [x for x in what if "nobody owns" not in x and not (name == "openroom" and "neither" in x)]
+            if name in OPEN:    # With a size given to FOpen, a half file: see docs/SHUTDOWN.md
+                bad = [x for x in what if "neither" not in x]
                 print("      " + name + ", as documented: " + "; ".join(x for x in what if x not in bad))
                 what = bad
             say(not what and int(ended) > 0, f"{kind} {name}: {times} tries, the task was ended in {ended} of them" + "".join("; " + x for x in what))

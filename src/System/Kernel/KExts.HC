@@ -64,6 +64,7 @@ extern U0 FAT32Init(CDrv *dv);
 extern Bool FBlkRead(CFile *f,U8 *buf,I64 blk=FFB_NEXT_BLK,I64 cnt=1);
 extern Bool FBlkWrite(CFile *f,U8 *buf,I64 blk=FFB_NEXT_BLK,I64 cnt=1);
 extern U0 FClose(CFile *f);
+extern CFile *FOpenOf(CTask *task);
 extern CFile *FOpen(U8 *filename,U8 *flags,I64 cnt=0);
 extern U8 *FileExtRem(U8 *src,U8 *dst=NULL);
 extern Bool FileFind(U8 *filename,CDirEntry *_de=NULL,I64 fuf_flags=0);
