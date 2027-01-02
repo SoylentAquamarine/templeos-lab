@@ -20,7 +20,8 @@ RING0 = ["Directives", "DolDoc/TextDemo", "MultiCore/Lock", "PullDownMenu", "Reg
 MENU = {"Templates/Game1": "Play", "PullDownMenu": "Misc"}  # An entry of its own menu
 # What a program says when it has run: the same words as with the system's rights
 SAYS = {"Asm/DivByHand": "123456/10=12345", "Asm/MulByHand": "0x0123466789ABCDEF*0x1000001=0x", "ParenWarn": "",
-        "Graphics/SpritePlot": "Image size:167", "Exceptions": "", "SubIntAccess": "q.i32[0].i8[1]"}
+        "Graphics/SpritePlot": "Image size:167", "Exceptions": "", "SubIntAccess": "q.i32[0].i8[1]",
+        "MsgLoop": "Use msg_code defines in", "RandDemo": "A task starts with Seed(0) by dft."}  # Of a link, the words
 BAD = ["ring 3 yet", "was stopped", "can't run behind walls", "ERROR", "full rights", "needs something"]
 fails = []
 

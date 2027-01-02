@@ -7,29 +7,30 @@ runs there can change everything. The goal is that only the kernel, the drivers 
 
 | What | Why it is still there | What has to come first |
 |---|---|---|
-| 111 of the 152 examples in `C:/Programs/Examples`, and `System/Tests` | They show and test the system itself: [each with its reason](#the-examples) | Nothing for most. Some need what ring 3 doesn't offer yet |
+| 109 of the 152 examples in `C:/Programs/Examples`, and `System/Tests` | They show and test the system itself: [each with its reason](#the-examples) | Nothing for most. Some need what ring 3 doesn't offer yet |
 
 ### The examples
 
 Each of the 152 was started in ring 3 and, where that worked, compared with how it was before: its text, its pictures, a few keys and the mouse.
-41 do the same there, so they run there since 2 January 2027, from Files and with F5 (`PW_EXAMPLES` in `DocPopUp.HC`). If one is changed and
+43 do the same there, so they run there since 2 January 2027, from Files and with F5 (`PW_EXAMPLES` in `DocPopUp.HC`).
+`MsgLoop` and `RandDemo` came last: of a link in printed text, a program in ring 3 shows the words. If one is changed and
 then needs more, it says so, and the question for full rights comes, as with a person's own program.
 
 What is different for those: when one has ended, its functions aren't there at the prompt. With `#include` at the prompt with full rights
 everything is as before.
 
-111 stay:
+109 stay:
 
 | Why | Which |
 |---|---|
 | Uses assembler with addresses that are only known when it is loaded. In ring 3 only constants can be there | `Asm/AsmAndC1`, `Asm/AsmAndC2`, `Asm/AsmAndC3`, `MultiCore/MPRadix`, `Progress` |
 | Shows something at the prompt or in the debugger after it has run: the machine code of a function, the registers, names for addresses | `Carry`, `DbgDemo`, `Directives`, `Lectures/NegDisp`, `Lectures/MiniCompiler`, `LastClass` |
-| Shows what the compiler does: its warnings, its own functions, `#exe`, parts of a class with their notes | `ClassMeta`, `CompileDemo`, `Graphics/Cartesian`, `ParenWarn`, `SortFileDemo/F64FileSort`, `Templates/Lex1`, `TimeIns`, `DolDoc/DefineStr`, `DolDoc/UnusedDefine` |
-| Names its own constants in its menu. The system reads the menu of a program in ring 3 and takes only names it knows | `PullDownMenu` |
+| Shows what the compiler does: its warnings (`Option` in a source is a command of the program. In ring 3 it runs after everything is compiled, too late for a warning), its own functions, `#exe`, parts of a class with their notes | `ClassMeta`, `CompileDemo`, `Graphics/Cartesian`, `ParenWarn`, `SortFileDemo/F64FileSort`, `Templates/Lex1`, `TimeIns`, `DolDoc/DefineStr`, `DolDoc/UnusedDefine` |
+| Names its own constants in its menu. The system reads the menu of a program in ring 3 and takes only names it knows. No other program does this: a number does the same, as in Calico Music (`ChgDir(MSG_CMD,1);`) | `PullDownMenu` |
 | Gives variables start values that are worked out while compiling, or makes its own stack larger | `GlblVars`, `StkGrow` |
-| Makes documents of its own, or changes the one of its window. A program in ring 3 has none. Text for the window lets only colors pass, no links, buttons or moving cursor | `DolDoc/CallBack`, `DolDoc/ClickCallBack`, `DolDoc/CursorMove`, `DolDoc/Data`, `DolDoc/FileRead`, `DolDoc/Form`, `DolDoc/MenuBttn`, `DolDoc/MenuSprite`, `DolDoc/TextDemo`, `DolDoc/TreeDemo`, `Dsk/DataBase`, `Dsk/FPrintF`, `Graphics/FontEd`, `MagicPairs`, `MsgLoop`, `RandDemo`, `RevFileDemo/Rev`, `Snd/MorseCode`, `SortFileDemo/F64FileGen`, `Spy`, `Templates/Util2`, `ToHtmlToTXTDemo/HtmlGen`, `ToHtmlToTXTDemo/ToHtml`, `ToHtmlToTXTDemo/TXTGen`, `WebLogDemo/WebLogRep`, `WebLogDemo/WebLogScramble` |
+| Makes documents of its own, or changes the one of its window. A program in ring 3 has none. Text for the window lets only colors pass, no buttons or moving cursor, and of a link only the words | `DolDoc/CallBack`, `DolDoc/ClickCallBack`, `DolDoc/CursorMove`, `DolDoc/Data`, `DolDoc/FileRead`, `DolDoc/Form`, `DolDoc/MenuBttn`, `DolDoc/MenuSprite`, `DolDoc/TextDemo`, `DolDoc/TreeDemo`, `Dsk/DataBase`, `Dsk/FPrintF`, `Graphics/FontEd`, `MagicPairs`, `RevFileDemo/Rev`, `Snd/MorseCode`, `SortFileDemo/F64FileGen`, `Spy`, `Templates/Util2`, `ToHtmlToTXTDemo/HtmlGen`, `ToHtmlToTXTDemo/ToHtml`, `ToHtmlToTXTDemo/TXTGen`, `WebLogDemo/WebLogRep`, `WebLogDemo/WebLogScramble` |
 | Puts a picture in its window's document (`Sprite`) | `Graphics/Blot`, `Graphics/EdSprite`, `Graphics/SpritePut`, `Graphics/SpritePutExt`, `Graphics/SpriteRaw`, `Graphics/SpriteText`, `Snd/ASCIIOrgan`, `Snd/WaterFowl` |
-| Letters 1 to 31 are boxes in ring 3: it shows faces | `ExtChars` |
+| Changes a letter of the font that all windows use. In ring 3 a program has its own copy, for what it draws (`CharDemo`), and it stays so | `ExtChars` |
 | Asks with a window that ring 3 doesn't offer: a color, a number, a date, yes or no | `Graphics/Doodle`, `Graphics/Lattice`, `Graphics/LightTable`, `Graphics/Speedline`, `InFile/InPopUp`, `Prompt` |
 | Types or moves the mouse for other programs | `InFile/InSetIP` |
 | Reads or changes what belongs to the whole screen: its colors, letters, grid, wallpaper, pictures of it, the list of windows in front | `Graphics/CharAnimation`, `Graphics/Grid`, `Graphics/Palette`, `Graphics/PoleZeros`, `Graphics/ScrnCapture`, `Graphics/WallPaperCtrl`, `Graphics/WallPaperFish`, `Graphics/WinZBuf` |
@@ -41,7 +42,7 @@ everything is as before.
 | Shows the system's memory | `MemDemo` |
 | Names the processor and measures it (`CPURep`) | `Lectures/AndNotMod`, `Lectures/FixedPoint`, `Lectures/FixedPointAdvanced`, `Lectures/Optimization` |
 | Goes through the system's dictionary. Ring 3 gets one word at a time | `PhoneNumWords`, `SuggestSpelling`, `WordSearch` |
-| Keeps lines or values in the system's own registry (`Once`, `RegExe` with a result) | `OnceDemo`, `RegistryDemo` |
+| Keeps lines in the system's own registry, to be run at the next start (`Once`), or takes a value as the result of `RegExe`. In ring 3 that is always 0, without a word. Nothing else uses it: saved variables, as in `Templates/Registry1`, work | `OnceDemo`, `RegistryDemo` |
 | SQLite is in the system's own task | `Sqlite` |
 | Only defines functions, to be used at the prompt afterwards. Those would be gone | `Templates/ODE1`, `Templates/Util1` |
 

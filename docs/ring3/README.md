@@ -275,6 +275,10 @@ six letters, `##` and a checksum (`R3ProgFile`).
 - One processor, number 0 (`mp_cnt` is 1, `Gs` is a copy of its own)
 - `GrPeek` of a dot nobody drew gives the window's color, never `TRANSPARENT`. To ask for that, read the `CDC`'s body
 - `__DIR__`, `__FILE__`, `__DATE__` and `__TIME__` are plain text from when it was compiled; `__LINE__` is 0
+- *Menus:* a number instead of a name from your own `#define`: `Opt1(MSG_CMD,1);`. With such a name there is no menu
+- `RegExe` gives 0. Keep variables with `RegDft` and `RegWrite`, not a value without a name
+- A link in printed text (`$LK`) shows only its words, and can't be clicked
+- `Option` does nothing: the whole program is compiled before it runs
 - `%Z` knows the lists of colors, days, months and Off/On
 - At most 64 MB of program (`Talons` has 35, nearly all empty tables) and 4 GB of memory it asks for, from the memory above 2 GB. On a computer without that, 256 MB
 
