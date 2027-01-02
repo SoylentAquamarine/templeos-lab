@@ -107,8 +107,8 @@ def start(image, name):
   U8 *s;
   while (!desktop_drawn) Sleep(200);
   Sleep(7000);
-  if (TaskValidate(dkw_task)) {	//DiskWatch's window
-    s=DocSave(dkw_task->put_doc);
+  if (TaskValidate(dkw_task) && dkw_task->popup_task) {	//DiskWatch's window
+    s=DocSave(dkw_task->popup_task->put_doc);
     FileWrite("::/Home/Window.TXT",s,StrLen(s));
   }
   s=SysLogTxt;

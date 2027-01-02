@@ -14,40 +14,49 @@ I64 DkwLost()
   return (*lost)();
 }
 
+Bool dkw_shown=FALSE;	//The window has its text
 U0 DkwText(U8 *st)
 {//In the window's own task. Not PopUpOk: what somebody is just typing would go into its text, and Enter would close it
 //unread. Here only Esc or the window's X does, and not in the first second
   WinTitle("Message");
   DocPut->flags|=DOCF_SIZE_MIN;
   DocPrint(,"%s\nPress Esc to close this message.\n",st);
+  dkw_shown=TRUE;
   Sleep(1000);
   FlushMsgs;
   ViewOnly;
 }
 
-CTask *dkw_task=NULL;	//The window that is open now, and its text
+CTask *dkw_task=NULL;	//The task of the window that is open now, and its text
 I64 dkw_num=0;
 U8 *dkw_st=NULL;
 
+U0 DkwShow(U8 *st)
+{//A task of its own, and the window is its pop-up: so the window opens in the middle of the screen. Closed with
+//Ctrl-Alt-X, a pop-up ends its parent too: then that is this task, not DiskWatch
+  try
+    PopUpPrint("WinTallNew;DkwText(0x%X);",st);
+  catch
+    Fs->catch_except=TRUE;	//DkwSay sees that there is no window
+}
+
+Bool DkwOpen()
+{
+  return TaskValidate(dkw_task) && dkw_task->task_num==dkw_num;
+}
+
 U0 DkwSay(U8 *st)
-{//One window after the other: it waits until the last one is closed. Not a pop-up of this task: closed with Ctrl-Alt-X, that
-//would end this task too. Without memory there is an exception, and DiskWatchTask says it again later.
-  U8 *buf=NULL;
-  try {
-    while (TaskValidate(dkw_task) && dkw_task->task_num==dkw_num) Sleep(200);
-    dkw_task=NULL;
-    Free(dkw_st);
-    dkw_st=NULL;
-    buf=MStrPrint("WinTallNew;DkwText(0x%X);",st);
-    PopUp(buf,NULL,&dkw_task);
-    dkw_num=dkw_task->task_num;
-  } catch {
-    Free(buf);
-    Free(st);
-    buf=st=NULL;
-  }
+{//One window after the other: it waits until the last one is closed, and then until the new one shows its text. Without
+//memory for it there is an exception, and DiskWatchTask says it again later.
+  while (DkwOpen) Sleep(200);
+  dkw_task=NULL;
+  Free(dkw_st);
   dkw_st=st;
-  Free(buf);
+  dkw_shown=FALSE;
+  dkw_task=Spawn(&DkwShow,st,"DiskWatchSay",,Fs);	//It ends with DiskWatch, as the text does
+  dkw_num=dkw_task->task_num;
+  while (!dkw_shown && DkwOpen) Sleep(20);
+  if (!dkw_shown) throw('OutMem');
 }
 
 U8 *DkwPart(Bool said=FALSE)

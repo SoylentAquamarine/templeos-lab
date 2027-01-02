@@ -2005,6 +2005,22 @@ CBlkDev *MyDisk(I64,I64)
   throw('Drv');
   return NULL;
 }
+I64 g_popup=0;
+I64 NoPopUp(U8 *,CTask *,CTask **)
+{
+  g_popup++;
+  throw('OutMem');
+  return 0;
+}
+CTask *Window()
+{//DiskWatch's window, once it shows its text
+  I64 i;
+  for (i=0;i<80;i++) {
+    if (TaskValidate(dkw_task) && dkw_task->popup_task && dkw_shown) return dkw_task->popup_task;
+    Sleep(200);
+  }
+  return NULL;
+}
 U0 MyDog()
 {
   if (++g_dog<3) throw('OutMem');
@@ -2012,7 +2028,7 @@ U0 MyDog()
 U0 Main()
 {
   I64 i,n;
-  CTask *ssh,*dog,*dw=TaskOf("DiskWatch");
+  CTask *w,*ssh,*dog,*dw=TaskOf("DiskWatch");
   if (!HashFind("SshTask",adam_task->hash_table,HTT_FUN)) Adam("#include \"::/System/Network/Ssh/MakeSsh\";\n");
   Patch(0,"TCPAccept",&MyAccept);
   Patch(1,"DkwDisk",&MyDisk);
@@ -2031,6 +2047,23 @@ U0 Main()
   n=g_disk;
   Sleep(5000);
   Check(g_disk==n && TaskValidate(dw),"DiskWatch works as before");
+  Patch(1,"PopUp",&NoPopUp);
+  registry_damaged_st="First message";
+  Sleep(7000);
+  Check(TaskValidate(dw) && g_popup && registry_damaged_st,"no memory for a message: DiskWatch keeps it (%d tries)",g_popup);
+  Back(1);
+  w=Window;
+  Check(w!=NULL && !registry_damaged_st,"the message comes later");
+  if (w) {
+    Sleep(1500);
+    Check(AbsI64(w->win_left+w->win_right-TEXT_COLS)<6,"it is in the middle: columns %d to %d",w->win_left,w->win_right);
+    Kill(w);
+  }
+  Sleep(1000);
+  Check(TaskValidate(dw) && !TaskValidate(w),"its window was ended, and DiskWatch goes on");
+  registry_damaged_st="Second message";
+  w=Window;
+  Check(w!=NULL && !registry_damaged_st,"the next message comes too");
 }
 ''')
 PARTS["trial"] = (100, PATCH + r'''
