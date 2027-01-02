@@ -4,13 +4,12 @@
 
 **In short.** Build 17 of 0.1.4 passed its series and VirtualBox. It is in main, on the MacBook and on the HP 17 laptop, and passed the automatic tests on both. The HP still has build 15 and waits for Steve (Q26).
 
-**Next**
-1. `&&` and `||` stop early everywhere (Calico C 0.17, branch claude/and-or2, on build 17): its own tests passed, the full series runs
-2. The HP's own starter: three trial starts, when Steve is near it (Q26). Then build 17 on the HP
-3. Suggested to Steve: build 17 becomes 0.1.5, and the HP skips build 16
-4. Accounts (13): the login screen is in build 17, off until somebody makes an account. Next: the answers to questions 1, 2 and 6, a guest, locking after 10 minutes
-5. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
-6. Sound: refilled from the timer (known problem 149)
+**Next,** in the order of [the roadmap](../../ROADMAP.md#the-core-what-is-left), one line at a time
+1. Claude with the API key (19), part 3: everything with pretend answers, before the key comes about 4 January
+2. Running out by itself: the full series of `&&` and `||` stopping early (11a, Calico C 0.17, branch claude/and-or2). If it passes, it goes into the next build
+3. Logging (9c)
+
+**Waits for Steve:** three trial starts of the HP's own starter, when somebody is near it (Q26). Then build 17 goes on the HP
 
 **In build 17:** the whole Command Prompt, our own dictionary, BIOS start repairs, the compiler's old faults (0.16), sound under load, a processor's first task (problem 144), the login screen, the examples out, the installer's questions, unit tests as a fixed step
 
