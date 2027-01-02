@@ -7,7 +7,9 @@ FileWrite writes in the shell and is no command of the prompt.
   uefi2 uefi3 uefi4 uefi6   numbers 2 (no desktop), 3 and 6 (safe mode) are the prompt, 4 is safe mode's shell
   bios2 bios3 bios4         the same from the menu in the boot record
   sata2 nvme2 usb2          number 2 from other disks
-  broken, crash             a prompt that doesn't compile, and one that fails as it starts: the shell is there
+  broken, crash, nostart    a prompt that doesn't compile, one that fails as it starts, and a start file that
+                            doesn't compile: the shell is there
+  desktop                   number 1 with the broken start file: the desktop comes all the same
   ends                      exit, then desktop (the menu comes again) and shutdown (the computer goes off)
 """
 import shutil
@@ -26,15 +28,18 @@ CASES = {"uefi2": ("uefi-sata", "2", "prompt"), "uefi3": ("uefi-sata", "3", "pro
          "bios4": ("bios-sata", "4", "shell"),
          "sata2": ("uefi-ide", "2", "prompt"), "nvme2": ("uefi-nvme", "2", "prompt"), "usb2": ("uefi-usb", "2", "prompt"),
          "broken": ("uefi-sata", "2", "shell"), "crash": ("uefi-sata", "2", "shell"),
+         "nostart": ("uefi-sata", "2", "shell"), "desktop": ("uefi-sata", "1", "desktop"),
          "ends": ("uefi-sata", "2", "prompt")}
-# What is put in place of a file of the prompt
-BREAK = {"broken": b"U0 CmdpBoot( this doesn't compile\n",
-         "crash": b"""public Bool CmdpBoot()
+# What is put in place of a file: its name and its text
+WINDOW, START = "System/Prompt/Window.HC", "System/StartUp/CmdStart.HC"
+BREAK = {"broken": (WINDOW, b"U0 CmdpBoot( this doesn't compile\n"),
+         "crash": (WINDOW, b"""public Bool CmdpBoot()
 {
   throw('Boom');
   return TRUE;
 }
-"""}
+"""), "nostart": (START, b"U0 OnceCommandPrompt( this doesn't compile\n"),
+         "desktop": (START, b"U0 OnceCommandPrompt( this doesn't compile\n")}
 
 
 class Boot(safe_vm.Safe):
@@ -70,12 +75,11 @@ class Boot(safe_vm.Safe):
         return False
 
 
-def inject(image, folder, data):
-    """A copy of the image with a broken Window.HC."""
+def inject(image, folder, name, data):
+    """A copy of the image with a broken file."""
     raw = folder / "broken.raw"
     shutil.copy(image, raw)
     c = f"{raw}@@{sv.C*512}"
-    name = "System/Prompt/Window.HC"
     sv.run("mdel", "-i", c, f"::/{name}.Z", ok=False)
     sv.run("mcopy", "-o", "-i", c, "-", "::/" + name, data=data)
     return raw
@@ -87,13 +91,17 @@ def test(image, case):
     work = ROOT / "build/boot"
     work.mkdir(parents=True, exist_ok=True)
     if case in BREAK:
-        image = inject(image, work, BREAK[case])
+        image = inject(image, work, *BREAK[case])
     vm = Boot(image, f"{kind}-plain")
     bad = []
     try:
         if not vm.choose(digit):
             return ["the start menu didn't come"]
         time.sleep(12)
+        if want == "desktop":  # The desktop writes this when it is drawn (StartUp/LogFiles.HC)
+            ok = vm.until(lambda: vm.wrote("etc/StartTime.TXT"), 120)
+            vm.picture(case)
+            return [] if ok else [f"the desktop didn't come (see {case}.ppm)"]
         ok = vm.there(want, "A")
         vm.picture(case)
         if not ok:

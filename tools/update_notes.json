@@ -972,6 +972,7 @@
   "System/Sqlite/whereexpr.HC": {"what": "SQLite part: sorts out the conditions after WHERE"},
   "System/Sqlite/window.HC": {"what": "SQLite part: does window functions"},
   "System/StartUp/BootLog.HC": {"what": "Saves startup messages for later inspection"},
+  "System/StartUp/CmdStart.HC": {"what": "Starts the Command Prompt when the computer starts without a desktop"},
   "System/StartUp/DiskWatch.HC": {"what": "Tells you in a window when a disk can no longer be written"},
   "System/StartUp/LogFiles.HC": {"what": "Writes the messages of every part of CalicOS to files"},
   "System/StartUp/LogShow.HC": {"what": "Shows the log at the prompt, also only parts of it"},

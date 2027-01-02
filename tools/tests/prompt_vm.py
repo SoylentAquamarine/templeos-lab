@@ -28,7 +28,7 @@ from tools.tests import slot_vm as sv, ssh_guest as sg  # noqa: E402
 
 SRC = ("System/Prompt/MakePrompt.HC", "System/Prompt/Screen.HC", "System/Prompt/Language.HC",
        "System/Prompt/Commands.HC", "System/Prompt/Changes.HC", "System/Prompt/Open.HC",
-       "System/Prompt/Window.HC", "System/Ring3/Term.HC", "System/StartUp/Once.HC")
+       "System/Prompt/Window.HC", "System/Ring3/Term.HC", "System/StartUp/Once.HC", "System/StartUp/CmdStart.HC")
 KEYS = {"$": "shift-4", "~": "shift-grave_accent", "|": "shift-backslash", "^": "shift-6", "@": "shift-2",
         "?": "shift-slash", "`": "grave_accent", "\t": "tab"}
 COMMANDS = ("cd", "C:", "cls", "date", "dir", "drives", "exit", "help", "mem", "time", "type", "ver",
