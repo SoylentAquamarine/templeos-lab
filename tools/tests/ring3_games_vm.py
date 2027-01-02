@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Games and programs in ring 3: python3 -B tools/tests/ring3_games_vm.py build/calicos-REV.raw [--src] [--one] [1/2 | 2/2 | GAME ...]
+"""Games and programs in ring 3: python3 -B tools/tests/ring3_games_vm.py build/calicos-REV.raw [--src] [--one] [1/3 | 2/3 | 3/3 | GAME ...]
 
 --src: src/Games, src/Programs and SRC from this checkout instead of the image's. --one: one machine at a time.
-1/2 and 2/2: half of all games and programs each. One at a time, both together take longer than the 15 minutes
+1/3, 2/3, 3/3: a third of all games and programs each. One at a time, all together take longer than the 15 minutes
 that a test may have.
 
 Three at a time, each in a virtual machine of its own: start it as the Start menu does (ProgStart), press
@@ -326,7 +326,7 @@ def main():
     ring0 = "--ring0" in sys.argv
     args = [a for a in sys.argv[1:] if a not in ("--ring0", "--src", "--one")]
     image = Path(args[0]).resolve()
-    half = args.pop(1) if args[1:] and args[1] in ("1/2", "2/2") else ""
+    part = args.pop(1) if args[1:] and args[1] in ("1/3", "2/3", "3/3") else ""
     names = args[1:] or sorted([p.stem for p in (ROOT / "src/Games").glob("*.HC")] +
                                [f"{p.parent.name}/Run" for p in (ROOT / "src/Games").glob("*/Run.HC")] +
                                ["Stadium/Stadium"] +
@@ -335,8 +335,8 @@ def main():
         sys.exit("Budget, GrModels and Vocabulary require the ring 3 library")
     if not args[1:] and not ring0:
         names.extend(PORTS)
-    if half:
-        names = names[int(half[0]) - 1::2]
+    if part:
+        names = names[int(part[0]) - 1::3]
     out = ROOT / "build" / ("ring3-games0" if ring0 else "ring3-games")
     out.mkdir(parents=True, exist_ok=True)
     failed = 0
