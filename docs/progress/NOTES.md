@@ -19,7 +19,7 @@ Everyone can read this file. No passwords, keys, or private things.
 **73. Shorter files, and a system that saves tokens.** *Steve, 2 Jan 14:28:* "You can tell it to do things differently, and you can optimize the MD files and design a system that works for the ideal token usage over time." He let the planning chat change these files itself this once. **Now, at the end of the step in hand:**
 - **Changed already:** AGENTS.md is short, its manuals are in [TEST-TOOLS.md](../TEST-TOOLS.md). `tools/notes.sh` shows only notes that are new or changed; before, one new note printed all of them again, about 20,000 tokens. Older notes are in [NOTES-OLDER.md](NOTES-OLDER.md), and the background of the roadmap is in [ROADMAP-BACKGROUND.md](../ROADMAP-BACKGROUND.md)
 - **Please do:** read [TOKENS.md](../TOKENS.md) once and work by it. Let a cheap helper sort NOTES-OLDER.md: what is done goes to its Done part, with your check
-- **Ask Steve first,** because it changes his settings: turning off the claude.ai connectors on the ThinkStation (TOKENS.md, Settings)
+- **The claude.ai connectors are off on the ThinkStation** (2 Jan, Steve said yes in the code chat). It works from the next session on. The CalicOS tools stay
 
 **72. A new code chat with each version.** *Steve, 2 Jan 13:23:* "As we hit a new version, I should close out the code chat and start a new one." So when a version is finished (0.1.5, 0.1.6 and so on), commit everything, bring "Now" in [MAIN.md](MAIN.md) up to date so that a new session can go on from it, and tell him that it is a good moment to change. He closes the chat and starts the new one himself.
 

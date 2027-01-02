@@ -59,7 +59,7 @@ What a cheaper one gets wrong twice goes one step up, with what was found. **Qua
 
 They are Steve's. Ask him before you change them.
 
-- `"disableClaudeAiConnectors": true` in `~/.claude/settings.json`. His mail, Dropbox, WordPress and the others come from his Claude account into every session, and CalicOS needs none of them. They are most of the 490 tools. The CalicOS tools are set up on the computer itself and stay. They stay in his chats too. It works from the next session on ([how](https://code.claude.com/docs/en/mcp#disable-claude-ai-connectors))
+- `"disableClaudeAiConnectors": true` in `~/.claude/settings.json`. **Set on 2 January, Steve said yes.** His mail, Dropbox, WordPress and the others come from his Claude account into every session, and CalicOS needs none of them. They are most of the 490 tools. The CalicOS tools are set up on the computer itself and stay. They stay in his chats too. It works from the next session on ([how](https://code.claude.com/docs/en/mcp#disable-claude-ai-connectors))
 - `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`, without the FORCE switch. He said yes (Q24)
 - `/autocompact 200k` makes a long conversation shorten itself earlier; the usual value is 400k. *A suggestion to try for a few days.* Shortening loses details, so the state has to be in MAIN.md first ([how](https://code.claude.com/docs/en/model-config#set-the-auto-compact-window))
 
