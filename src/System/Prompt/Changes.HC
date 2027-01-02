@@ -183,7 +183,7 @@ I64 CmdpCopyFile(CCmdp *c,U8 *src,U8 *dst)
       //It may have come when the file was written whole (a packed or unpacked copy, the last piece): then
       //it is there, and counts. An unfinished one is gone, and what was there before is as it was
       if (FileFind(dst,&de,FUF_JUST_FILES)) {
-	res=!had || de.cluster!=was.cluster;
+	res=!had || de.clus!=was.clus;
 	Free(de.full_name);
       }
     }
