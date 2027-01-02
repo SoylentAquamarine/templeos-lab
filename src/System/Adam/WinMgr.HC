@@ -241,7 +241,7 @@ U0 WinKeys()
     else if (top) {
       if (!(sc&SCF_KEY_UP))
         TaskMsg(wmTopTask,0,MSG_KEY_DOWN,ScanCode2Char(sc),sc,0);
-    } else if (*wm_hold || !WFHelpKey(sc) && !WTKey(sc)) {
+    } else if (*wm_hold==1 || !WFHelpKey(sc) && !WTKey(sc)) {
       code=MSG_KEY_DOWN;
       if (sc&SCF_KEY_UP) code=MSG_KEY_UP;
       if (sys_focus_task)

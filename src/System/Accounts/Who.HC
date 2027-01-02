@@ -2,6 +2,9 @@
 #define ACCTF_LOGIN	0	//Everybody's names. Nobody gets past it without a password
 #define ACCTF_ADMIN	1	//Administrators' names. Esc is a no
 #define ACCTF_SELF	2	//One person's. Esc is a no
+#define ACCTF_SHELL	3	//Administrators', and nobody gets past it: before the Calico C Shell
+
+I64 acct_asking=0;	//1 and the kind, while a window asks
 
 class CAcctForm
 {
@@ -26,10 +29,15 @@ U0 AcctIs(CAcct *a,U8 *how)
   LogPut(LP_PERMISSION,LL_NOTE,"Accounts: %s is logged in, %s",a->name,how);
 }
 
+Bool AcctStays(CAcctForm *f)
+{//No Esc: who knows no password restarts the computer or switches it off
+  return f->kind==ACCTF_LOGIN || f->kind==ACCTF_SHELL;
+}
+
 Bool AcctShown(CAcctForm *f,CAcct *a)
 {
   if (!a->on) return FALSE;
-  if (f->kind==ACCTF_ADMIN && a->level!=ACCTL_ADMIN) return FALSE;
+  if ((f->kind==ACCTF_ADMIN || f->kind==ACCTF_SHELL) && a->level!=ACCTL_ADMIN) return FALSE;
   if (f->kind==ACCTF_SELF && a->num!=f->only) return FALSE;
   return TRUE;
 }
@@ -62,7 +70,7 @@ U0 AcctFormShow(CAcctForm *f)
   "\n %Q\n\n",f->text;
   if (!f->n) {
     " $$RED$$%s$$FG$$\n\n",AcctErr(AcctStateErr(f->list));
-    if (f->kind==ACCTF_LOGIN)
+    if (AcctStays(f))
       " Nothing of your files is lost by that, but nobody can log in.\n"
 	    " Start this computer from a CalicOS stick to repair the list.\n\n";
   } else {
@@ -79,7 +87,7 @@ U0 AcctFormShow(CAcctForm *f)
     else "\n\n";
     if (f->n>1) " Arrows up and down choose the name.";
   }
-  if (f->kind==ACCTF_LOGIN) "\n F2 restarts the computer, F3 switches it off.\n";
+  if (AcctStays(f)) "\n F2 restarts the computer, F3 switches it off.\n";
   else " Esc: no.\n";
 }
 
@@ -115,6 +123,7 @@ public I64 AcctFormRun(CAcctForm *f)
   I64 ch,sc,n,shown=-1,left,t_load=cnts.jiffies;
   Bool end=FALSE;
   DocCursor;
+  acct_asking=f->kind+1;
   AcctFormLoad(f);
   while (!end && !f->num) {
     try {
@@ -132,7 +141,7 @@ public I64 AcctFormRun(CAcctForm *f)
 	shown=-1;
 	n=StrLen(f->pass);
 	if (ch==CH_ESC || ch==CH_SHIFT_ESC) {
-	  if (f->kind!=ACCTF_LOGIN) end=TRUE;
+	  if (!AcctStays(f)) end=TRUE;
 	  MemSet(f->pass,0,ACCT_PASS_MAX+1);
 	} else if (ch=='\n') {
 	  if (f->n && n && !left) AcctFormTry(f);
@@ -141,8 +150,8 @@ public I64 AcctFormRun(CAcctForm *f)
 	} else if (!ch) {
 	  if (sc.u8[0]==SC_CURSOR_UP && f->n) f->pick=(f->pick+f->n-1)%f->n;
 	  if (sc.u8[0]==SC_CURSOR_DOWN && f->n) f->pick=(f->pick+1)%f->n;
-	  if (f->kind==ACCTF_LOGIN && sc.u8[0]==SC_F2) ShutDown(SD_RESTART|SDF_PERSON,,"the login screen");
-	  if (f->kind==ACCTF_LOGIN && sc.u8[0]==SC_F3) ShutDown(SD_OFF|SDF_PERSON,,"the login screen");
+	  if (AcctStays(f) && sc.u8[0]==SC_F2) ShutDown(SD_RESTART|SDF_PERSON,,"the login screen");
+	  if (AcctStays(f) && sc.u8[0]==SC_F3) ShutDown(SD_OFF|SDF_PERSON,,"the login screen");
 	} else if (CH_SPACE<=ch<=255 && ch!=127 && n<ACCT_PASS_MAX && f->n) {
 	  f->pass[n]=ch;
 	  f->say=NULL;
@@ -153,6 +162,7 @@ public I64 AcctFormRun(CAcctForm *f)
       Fs->catch_except=TRUE;
   }
   MemSet(f->pass,0,ACCT_PASS_MAX+1);
+  acct_asking=0;
   return f->num;
 }
 
@@ -166,7 +176,7 @@ CAcctForm *AcctFormNew(I64 kind,U8 *text)
 
 U0 AcctFormDel(CAcctForm *f)
 {//In a pop-up the list was that window's, and went with it
-  if (f->kind==ACCTF_LOGIN) AcctFree(f->list);
+  if (AcctStays(f)) AcctFree(f->list);
   MemSet(f,0,sizeof(CAcctForm));
   Free(f);
 }
@@ -188,19 +198,70 @@ public Bool AcctYes(U8 *what)
   return res;
 }
 
+U0 AcctKeys()
+{//Which Ctrl-Alt keys work from now on. 1: none, nobody is in. 2: not the debugger, which is a shell with full rights
+  if (acct_who && acct_who_level!=ACCTL_ADMIN) *wm_hold=2;
+  else *wm_hold=0;
+}
+
+public U0 AcctText(Bool admin)
+{//Ask in this very window, without a desktop: before the Command Prompt (anybody), or before the Calico C Shell (admin).
+//Returns when it may go on. StartUp/CmdStart.HC
+  CAcctForm *f;
+  CAcct *a;
+  Bool unlock,ok=FALSE;
+  I64 kind=ACCTF_LOGIN;
+  U8 *text="Welcome to CalicOS";
+  if (admin) {
+    kind=ACCTF_SHELL;
+    text="The Calico C Shell has full rights. An administrator has to open it.";
+  }
+  if (!acct_on || acct_who && (!admin || acct_who_level==ACCTL_ADMIN)) {
+    AcctKeys;
+    return;
+  }
+  unlock=BreakLock;	//Ctrl-Alt-C must not end this and leave the command line
+  while (!ok) {
+    try {
+      f=AcctFormNew(kind,text);
+      if (AcctFormRun(f)) {
+	a=AcctByNum(f->list,f->num);
+	if (!acct_who) AcctIs(a,"with a password");
+	else LogPut(LP_PERMISSION,LL_NOTE,"Accounts: %s opened the Calico C Shell",a->name);
+	ok=TRUE;
+      }
+      AcctFormDel(f);
+    } catch
+      Fs->catch_except=TRUE;
+  }
+  DocClear;
+  AcctKeys;
+  if (unlock) BreakUnlock;
+}
+
 public U0 AcctStart()
 {//Once at the start, when there is a list of people
   CAccts *c;
   CAcct *a;
-  I64 res;
+  I64 i,res;
   AcctMend;
   c=AcctGet;
   res=AcctStateErr(c);
   if (res==ACCTE_OK) {
     LogPut(LP_PERMISSION,LL_DETAIL,"Accounts: %d people",c->num);
     if (a=AcctByNum(c,c->auto)) AcctIs(a,"by itself");
+    else if (DevMode) {//The first administrator
+      for (i=0;i<c->num && !acct_who;i++)
+	if (c->a[i].on && c->a[i].level==ACCTL_ADMIN) AcctIs(&c->a[i],"without a password: development mode");
+    }
   } else if (res==ACCTE_NONE) acct_on=FALSE;	//Only what an unfinished first account left
-  else LogPut(LP_PERMISSION,LL_ERROR,"Accounts: %s",AcctErr(res));
+  else {
+    LogPut(LP_PERMISSION,LL_ERROR,"Accounts: %s",AcctErr(res));
+    if (DevMode) {
+      LogPut(LP_PERMISSION,LL_ERROR,"Accounts: development mode, so this computer starts as if it had none");
+      acct_on=FALSE;
+    }
+  }
   AcctFree(c);
 }
 ;

@@ -11,6 +11,10 @@ broken   what asks for the password can't be compiled: nobody gets in
 killed   the login screen's task is ended: it comes again, and nobody is in
 users    Settings > Users, by keys: the first account on a computer without any, then a user, a new password and a removal.
          Pictures in build/login/users
+text     the Command Prompt at the start (2) and safe mode (3) ask for anybody's password, the Calico C Shell (4, and what is
+         behind the Command Prompt) for an administrator's. Pictures in build/login
+nostart  the file that starts the Command Prompt can't be compiled: the command line that is left asks too
+dev      the switch for development mode: nobody is asked. Nothing but the right file means on
 time     without accounts, is the start as long as without our lines in Once.HC? Six starts each
 """
 import re
@@ -23,7 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.tests import kern_vm as kv, slot_vm as sv  # noqa: E402
+from tools.qtype import key  # noqa: E402
+from tools.tests import kern_vm as kv, safe_vm, slot_vm as sv  # noqa: E402
 
 SALT = "000102030405060708090A0B0C0D0E0F"
 # "x" and "cat nap", with 8 KiB and one round (made with OpenSSL's Argon2id and Python's BLAKE2b)
@@ -62,9 +67,10 @@ U0 Watch(I64)
   I64 n=0,t=0,*who;
   Say("BEGIN");
   while (TRUE) {
-    st=MStrPrint("who=%d on=%d desk=%d drawn=%d hold=%d terms=%d ans=%d loaded=%d seen=%d",Val("acct_who"),
+    st=MStrPrint("who=%d on=%d desk=%d drawn=%d hold=%d terms=%d ans=%d loaded=%d seen=%d asks=%d cmd=%d",Val("acct_who"),
 	  acct_on!=0,Val("wmTopDraw")!=0,desktop_drawn!=0,*KVar("sys_key_hold"),Terms,g_ans,
-	  HashFind("AcctCheck",adam_task->hash_table,HTT_FUN)!=NULL,Val("acct_login_seen")&255);
+	  HashFind("AcctCheck",adam_task->hash_table,HTT_FUN)!=NULL,Val("acct_login_seen")&255,Val("acct_asking"),
+	  Val("cmdp_drawn")&255);
     if (StrCmp(st,old)) {
       Say("%s jiffies=%d",st,cnts.jiffies);
       Free(old);
@@ -113,6 +119,9 @@ def check(ok, what):
 
 
 class Machine:
+    firmware = "uefi"
+    screen, menu = safe_vm.Safe.screen, safe_vm.Safe.menu
+
     def __init__(self, image, name, files, extra="", lines=True):
         self.dir = ROOT / "build/login" / name
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -124,6 +133,7 @@ class Machine:
         if bring:  # The sources of this tree instead of the image's, to try something without a build
             files = {**{f"System/Accounts/{f.name}": f.read_bytes() for f in (ROOT / "src/System/Accounts").glob("*.HC")}, **files}
             once = (ROOT / "src/System/StartUp/Once.HC").read_bytes()
+            files = {"System/StartUp/CmdStart.HC": (ROOT / "src/System/StartUp/CmdStart.HC").read_bytes(), **files}
         hook = b"switch (sys_boot_blk) {"
         assert once.count(hook) == 1 and b"OnceAccounts" in once, "Once.HC has changed, or the image is too old"
         if not lines:  # As it was before there were accounts
@@ -138,7 +148,7 @@ class Machine:
         shutil.copyfile(sv.FW / "OVMF_VARS.4m.fd", self.dir / "v.fd")
         self.vm = subprocess.Popen(
             ["qemu-system-x86_64", "-machine", "q35", "-accel", "kvm", "-smp", "2", "-m", "1024", "-nic", "none", "-display", "none",
-             "-monitor", "stdio", "-debugcon", f"file:{self.port}", "-global", "isa-debugcon.iobase=0xe9",
+             "-monitor", "stdio", "-serial", f"file:{self.dir}/serial", "-debugcon", f"file:{self.port}", "-global", "isa-debugcon.iobase=0xe9",
              "-drive", f"if=pflash,format=raw,readonly=on,file={sv.FW}/OVMF_CODE.4m.fd",
              "-drive", f"if=pflash,format=raw,cache=unsafe,file={self.dir}/v.fd",
              "-drive", f"id=d,if=none,format=raw,cache=unsafe,file={self.raw}", "-device", "ide-hd,drive=d,bus=ide.0"],
@@ -182,7 +192,22 @@ class Machine:
             time.sleep(wait)
 
     def type(self, text):
-        self.keys(*({" ": "spc"}.get(ch, "shift-" + ch.lower() if ch.isupper() else ch) for ch in text), "ret")
+        self.keys(*(key(ch) for ch in text), "ret")
+
+    def choose(self, digit):
+        """A number in the start menu."""
+        end = time.time() + 60
+        while not self.menu() and time.time() < end:
+            time.sleep(.3)
+        time.sleep(1)
+        while self.menu() and time.time() < end:
+            self.keys(digit, wait=1)
+
+    def wrote(self, line, name):
+        """Does a command line with full rights run this?"""
+        self.type(line)
+        time.sleep(3)
+        return bool(self.read(name))
 
     def picture(self, name):
         self.say(f"screendump {self.dir}/{name}.ppm")
@@ -281,6 +306,13 @@ def login(image):
     m.keys("ret", wait=2)
     m.keys("esc")
     check(m.until(lambda s: s["ans"] == 20, 10), f"the next time he is asked again, and Esc is a no {m.state().get('ans')}")
+    check(m.state().get("hold") == 2, "the key of the debugger is off")
+    beat = m.beat()
+    m.keys("ctrl-alt-d", wait=1)
+    check(m.until(lambda _: m.beat() > beat + 1, 8), "Ctrl-Alt-D stops nothing")
+    m.keys("ctrl-alt-l", wait=2)
+    check(m.state().get("asks") == 2, "the console asks for an administrator")
+    m.keys("esc", wait=1)
     log, end = b"", time.time() + 40  # The log is written now and then
     while b"Steve allowed" not in log and time.time() < end:
         m.say("info status")
@@ -358,7 +390,7 @@ def users(image):
     m.type("Bob")
     time.sleep(1)
     m.picture("2-password")
-    for text in ("one", "two", "one"):  # Not the same: both again
+    for text in ("seven77", "one 12345", "two 12345", "one 12345"):  # Too short, then not the same: both again
         m.type(text)
     check(m.read("etc/users.txt") == b"", "two different passwords make no account")
     m.keys("esc", wait=1.5)
@@ -366,8 +398,8 @@ def users(image):
     choose(1)
     m.type("Bob")
     time.sleep(1)
-    m.type("one")
-    m.type("one")
+    m.type("one 12345")
+    m.type("one 12345")
     check(m.until(lambda s: s["who"] == 1 and s["on"], 15), "Bob is the first, and logged in")
     time.sleep(2)
     m.picture("3-bob")
@@ -382,20 +414,20 @@ def users(image):
     choose(2)  # Close, Bob, Add somebody, My password
     m.type("Ann")
     time.sleep(1)
-    m.type("two")
-    m.type("two")
+    m.type("two 12345")
+    m.type("two 12345")
     has(b"user 2 user on Ann Ann", what="Ann is added, as a user")
     time.sleep(2)
     m.picture("4-ann")
     old = m.read("etc/secrets.txt")
     choose(4)  # Close, Bob, Ann, Add, My password
-    m.type("two")
+    m.type("two 12345")
     time.sleep(1.5)
     m.picture("5-wrong-old")
-    m.type("one")
+    m.type("one 12345")
     time.sleep(1.5)
-    m.type("three")
-    m.type("three")
+    m.type("three 12345")
+    m.type("three 12345")
     time.sleep(3)
     new = m.read("etc/secrets.txt")
     check([x.startswith(b"secret 1 ") for x in new.splitlines() if x not in old.splitlines() and x.startswith(b"secret")] == [True],
@@ -409,6 +441,121 @@ def users(image):
     check(b"Ann" not in m.read("etc/users.txt") and b"secret 2 " not in m.read("etc/secrets.txt"), "Ann is removed")
     check(b"user 1 administrator on Bob Bob" in m.read("etc/users.txt"), "and Bob is not")
     m.picture("8-last")
+    m.stop()
+
+
+SHELL = 'FileWrite("C:/Home/%s.TXT","y",1);'
+
+
+def shell_asks(m, name):
+    """The command line with full rights: an administrator's password, and nothing else, opens it."""
+    check(m.until(lambda s: s["asks"] == 4, 30), "the Calico C Shell asks for an administrator")
+    m.picture(f"{name}-shell")
+    m.keys("ctrl-alt-c", "esc", "shift-esc", wait=.6)
+    check(not m.wrote(SHELL % "No", "Home/No.TXT"), "what is typed isn't run")
+    m.keys("esc", wait=.5)
+    time.sleep(3)
+    m.type("cat nap")
+    time.sleep(2)
+    check(m.state().get("asks") == 4, "a user's password doesn't open it")
+    time.sleep(3)
+    m.type("x")
+    check(m.until(lambda s: s["asks"] == 0 and s["hold"] == 0 or s["who"] == 2 and s["asks"] == 0, 20), "an administrator's does")
+    check(m.wrote(SHELL % "Yes", "Home/Yes.TXT"), "and then it works")
+
+
+def text(image):
+    m = Machine(image, "text2", good())
+    m.choose("2")
+    check(m.until(lambda s: s["asks"] == 1, 90), "2: the Command Prompt's start asks")
+    time.sleep(1)
+    m.picture("1-asks")
+    for k in ("ctrl-alt-t", "ctrl-alt-c", "ctrl-alt-d", "shift-esc", "ctrl-alt-x", "f1"):
+        m.keys(k, wait=.7)
+    m.type("y")
+    time.sleep(2)
+    s = m.state()
+    check(s.get("who") == 0 and s.get("asks") == 1 and s.get("cmd") in (0, 255) and s.get("terms") == 0, f"nobody is in {s}")
+    m.keys("down")
+    m.type("cat nap")
+    check(m.until(lambda s: s["who"] == 2 and s["cmd"] == 1, 60), "Ann is in, and the prompt is there")
+    time.sleep(6)
+    m.type("md Made")
+    time.sleep(3)
+    m.picture("2-prompt")
+    check(sv.run("mdir", "-i", m.c, "::/Home/Made", ok=False) != b"", "it works")
+    m.type("exit")
+    time.sleep(3)
+    shell_asks(m, "3")
+    m.stop()
+    m = Machine(image, "text3", good())
+    m.choose("3")
+    check(m.until(lambda s: s["asks"] == 1, 90), "3: safe mode asks")
+    m.type("x")
+    check(m.until(lambda s: s["who"] == 1 and s["cmd"] == 1 and s["asks"] == 0, 60), "Steve is in, and isn't asked again")
+    m.stop()
+    m = Machine(image, "text4", good())
+    m.choose("4")
+    check(m.until(lambda s: s["asks"] > 0, 90), "4: safe mode with the Calico C Shell")
+    shell_asks(m, "1")
+    check(m.state().get("who") == 1, "and Steve is logged in")
+    m.stop()
+    m = Machine(image, "text2none", {})
+    m.choose("2")
+    check(m.until(lambda s: s["cmd"] == 1 and s["loaded"] == 0 and s["hold"] == 0, 90), "without accounts nobody is asked")
+    m.stop()
+
+
+def nostart(image):
+    m = Machine(image, "nostart", {**good(), "System/StartUp/CmdStart.HC": b"U0 OnceCommandPrompt( this doesn't compile\n"})
+    m.choose("2")
+    shell_asks(m, "1")
+    m.stop()
+
+
+DEV = b"CalicOS development mode 1: on\n"
+DEV_TRY = r'''
+    if (++g_told==10) {
+      U8 *f="C:/etc/Developer.TXT",*w="CalicOS development mode 1: on\n",*t;
+      Bool (*dev)()=HashFind("DevMode",adam_task->hash_table,HTT_FUN)(CHashFun *)->exe_addr;
+      Bool (*put)(Bool on)=HashFind("DevModePut",adam_task->hash_table,HTT_FUN)(CHashFun *)->exe_addr;
+      Say("dev as it was %d",(*dev)());
+      FileWrite(f,w,StrLen(w));
+      Say("dev right %d",(*dev)());
+      FileWrite(f,w,StrLen(w)-1);
+      Say("dev short %d",(*dev)());
+      FileWrite(f,w,StrLen(w)+1);
+      Say("dev long %d",(*dev)());
+      t=StrNew(w);
+      t[3]='X';
+      FileWrite(f,t,StrLen(t));
+      Say("dev changed %d",(*dev)());
+      FileWrite(f,t,0);
+      Say("dev empty %d",(*dev)());
+      Say("dev put on %d",(*put)(TRUE)*10+(*dev)());
+      Say("dev put off %d",(*put)(FALSE)*10+(*dev)());
+      DirMk(f);
+      Say("dev folder %d",(*dev)());
+      Say("dev end");
+    }
+'''
+
+
+def dev(image):
+    m = Machine(image, "dev-on", {**good(), "etc/Developer.TXT": DEV})
+    check(m.until(lambda s: s["who"] == 1 and s["desk"], 90), "on: the desktop comes, with the administrator and without a password")
+    check(m.state().get("hold") == 0, "and all keys")
+    m.stop()
+    m = Machine(image, "dev-damaged", {**{f"etc/{n}": BAD for n in ("users.txt", "users.bak", "secrets.txt", "secrets.bak")},
+                                       "etc/Developer.TXT": DEV})
+    check(m.until(lambda s: s["who"] == 0 and s["on"] == 0 and s["desk"], 90), "on, and a damaged list: as without accounts")
+    m.stop()
+    m = Machine(image, "dev-off", {**good(), "etc/Developer.TXT": DEV.replace(b"on", b"On")}, DEV_TRY)
+    check(m.until(lambda s: s["seen"] == 1 and s["drawn"], 90), "not the very same bytes: the login screen")
+    m.until(lambda _: "dev end" in m.lines(), 30)
+    got = [x[4:] for x in m.lines() if x.startswith("dev ")]
+    check(got == ["as it was 0", "right 1", "short 0", "long 0", "changed 0", "empty 0", "put on 11", "put off 10", "folder 0", "end"], f"{got}")
+    outside(m, "after all that")
     m.stop()
 
 
@@ -433,6 +580,7 @@ def same_time(image):
 
 def main():
     parts = {"none": none, "auto": auto, "login": login, "damaged": damaged, "lost": lost, "broken": broken, "killed": killed, "users": users,
+             "text": text, "nostart": nostart, "dev": dev,
              "time": same_time}
     global bring
     image = Path(sys.argv[1]).resolve()

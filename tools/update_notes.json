@@ -343,6 +343,7 @@
   "StartOS.HC.Z": {"what": "Loads the desktop and personal settings at startup"},
   "System/Accounts/Accounts.HC": {"what": "Keeps the list of people who may use this computer"},
   "System/Accounts/Argon2.HC": {"what": "Makes guessing a password slow and costly"},
+  "System/Accounts/DevMode.HC": {"what": "The switch for development mode, which asks for no password"},
   "System/Accounts/Login.HC": {"what": "The screen that asks who you are, before the desktop"},
   "System/Accounts/MakeAccounts.HC": {"what": "Loads the accounts, once something uses them"},
   "System/Accounts/Users.HC": {"what": "The window for adding and changing people"},

@@ -69,6 +69,7 @@ TEXT = [(kind, re.compile(rx)) for kind, rx in (
     ("network name", rb"(?i)\bssid[\"']?[ \t]*[:=][ \t]*[\"']?[^\s\"';,()]{2,}"),
     ("private address", rb"(?<![\d.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?![\d]|\.\d)"),
     ("e-mail address", rb"[A-Za-z0-9._+-]{2,}@(?:[A-Za-z0-9-]{2,}\.)+[A-Za-z]{2,6}(?![A-Za-z0-9])"),
+    ("development mode", rb"CalicOS development mode \d+: on"),
     ("log", rb"CalicOS boot log, mode \d+|SELFBUILD-DONE \d|BootCurrent 0x[0-9A-Fa-f]{16}"),
 )]
 HEX32 = re.compile(rb"0[xX][0-9A-Fa-f]{1,2}(?:\s*,\s*0[xX][0-9A-Fa-f]{1,2}){31,}")
@@ -79,6 +80,10 @@ B64 = re.compile(rb"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{43}=")
 KEY_NAMES = re.compile(r"(?i)^(ssh)?keys\.hc$|^id_(rsa|dsa|ecdsa|ed25519)|^authorized_keys|^known_hosts|"
                        r"\.(pem|key|ppk|p12|pfx)$")
 LOG_NAMES = re.compile(r"(?i)^/?logs/|\.log$|(^|/)(bootlog|tosload)\.txt$")
+# The switch that lets everybody in without a password (src/System/Accounts/DevMode.HC), and somebody's accounts.
+# Nothing may excuse the switch.
+DEV_NAME = re.compile(r"(?i)^etc/developer\.txt$")
+ACCOUNTS = re.compile(r"(?i)^(etc/(users|secrets)\.(txt|bak)|accounts\.txt)$")
 OWN_NAMES = re.compile(r"(?i)^(users|downloads|documents)/.")
 ATARI = re.compile(r"(?i)\.(atr|xfd|dcm|atx|xex|cas|car|a26|a52|a78|st|msa|stx|adf|d64)$")
 SONGS = re.compile(r"(?i)\.(mod|xm|s3m|it|mp3|ogg|wav|flac|mid|midi|m4a|aac|wma|sap)$")
@@ -247,7 +252,7 @@ class Checker:
                 raise CannotCheck("an exception without kind, reason, or path or value")
             # A word of a dictionary can be the same as a user's name. Nothing else of ours has exceptions,
             # and the name itself must not stand in the public list.
-            if (a["kind"] in ("private key", "public SSH key", "name of a key file", "access token") or
+            if (a["kind"] in ("private key", "public SSH key", "name of a key file", "access token", "development mode") or
                     a["kind"].startswith("our ") and (a["kind"] != "our user" or "value" in a)):
                 raise CannotCheck(f"this exception is not possible: {a['kind']}")
         self.finds = collections.OrderedDict()
@@ -346,6 +351,8 @@ class Checker:
         last = last[:-2] if last.lower().endswith(".z") else last
         for kind, hit in (("name of a key file", KEY_NAMES.search(last)),
                           ("log", LOG_NAMES.search(path.removesuffix(".Z"))),
+                          ("development mode", DEV_NAME.search(path.removesuffix(".Z"))),
+                          ("accounts", ACCOUNTS.search(path.removesuffix(".Z"))),
                           ("personal file", OWN_NAMES.search(path)), ("Atari disk", ATARI.search(last)),
                           ("song", SONGS.search(last)), ("picture, document or archive", PAPERS.search(last))):
             if hit and not self.allowed(kind, path.removesuffix(".Z"), b""):

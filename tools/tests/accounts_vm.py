@@ -37,6 +37,7 @@ U0 Bring()
   Copy("C:/Home/AcC.HC","C:/System/Accounts/MakeAccounts.HC");
   Copy("C:/Home/AcD.HC","C:/System/Accounts/Who.HC");
   Copy("C:/Home/AcE.HC","C:/System/Accounts/Login.HC");
+  Copy("C:/Home/AcF.HC","C:/System/Accounts/DevMode.HC");
 }
 Bring;;	//Two: the next line is read before the one in front of it has run
 #include "C:/System/Accounts/MakeAccounts"
@@ -97,14 +98,15 @@ U0 Refused(U8 *text,U8 *what)
 }
 U0 Names()
 {
-  Is(AcctAdd("","pass"),ACCTE_NAME,"no name");
-  Is(AcctAdd("../etc","pass"),ACCTE_NAME,"a path as a name");
-  Is(AcctAdd("Ann Lee","pass"),ACCTE_NAME,"a space in a name");
-  Is(AcctAdd("1Ann","pass"),ACCTE_NAME,"a digit first");
-  Is(AcctAdd("Ann\n","pass"),ACCTE_NAME,"a new line in a name");
-  Is(AcctAdd("ABCDEFGHIJKLMNOPQRSTU","pass",0),ACCTE_NAME,"21 letters");
+  Is(AcctAdd("","pass-1234567"),ACCTE_NAME,"no name");
+  Is(AcctAdd("../etc","pass-1234567"),ACCTE_NAME,"a path as a name");
+  Is(AcctAdd("Ann Lee","pass-1234567"),ACCTE_NAME,"a space in a name");
+  Is(AcctAdd("1Ann","pass-1234567"),ACCTE_NAME,"a digit first");
+  Is(AcctAdd("Ann\n","pass-1234567"),ACCTE_NAME,"a new line in a name");
+  Is(AcctAdd("ABCDEFGHIJKLMNOPQRSTU","pass-1234567",0),ACCTE_NAME,"21 letters");
   Is(AcctAdd("Ann",""),ACCTE_PASS,"no password");
-  Is(AcctAdd("Ann","a\tb"),ACCTE_PASS,"a tab in a password");
+  Is(AcctAdd("Ann","a tab\tin it"),ACCTE_PASS,"a tab in a password");
+  Is(AcctAdd("Ann","seven77"),ACCTE_PASS,"seven letters");
 }
 Bool (*g_disk)(U8 *buf,I64 blk,I64 cnt,Bool wr);
 Bool g_no_read=FALSE,g_no_write=FALSE;
@@ -127,7 +129,7 @@ U0 DiskErrors()
   bd->RAM_dsk=&Faulty;
   g_no_read=TRUE;
   DskCacheInvalidate(dv);
-  Is(AcctAdd("Evil","x",ACCTL_ADMIN),ACCTE_DAMAGED,"it can't be read: nobody begins anew");
+  Is(AcctAdd("Evil","x-1234567",ACCTL_ADMIN),ACCTE_DAMAGED,"it can't be read: nobody begins anew");
   g_no_read=FALSE;
   Check(g_failed>0,"%d reads failed",g_failed);
   g_failed=0;
@@ -164,11 +166,11 @@ U0 Review()
   Check(HashFind("AcctCheck",Fs->hash_table,HTT_FUN)==old,"3: taken in twice, there is still one copy");
 
   Fresh("C:/Home/AcR1");
-  Is(AcctAdd("Steve","one",ACCTL_ADMIN),ACCTE_OK,"1: an account");
+  Is(AcctAdd("Steve","one-1234567",ACCTL_ADMIN),ACCTE_OK,"1: an account");
   LoseAs("users.txt");
   LoseAs("users.bak");
   Check(AcctState==ACCTS_DAMAGED,"its list and the copy are lost: damaged");
-  Is(AcctAdd("Evil","x",ACCTL_ADMIN),ACCTE_DAMAGED,"nobody begins anew");
+  Is(AcctAdd("Evil","x-1234567",ACCTL_ADMIN),ACCTE_DAMAGED,"nobody begins anew");
   LoseAs("secrets.txt");
   LoseAs("secrets.bak");
   Check(AcctState==ACCTS_DAMAGED,"all four lost: the mark still says so");
@@ -180,11 +182,11 @@ U0 Review()
   Check(AcctState==ACCTS_DAMAGED,"a secret of number 2 alone: a list was lost");
 
   Fresh("C:/Home/AcR2");
-  AcctAdd("Steve","one",ACCTL_ADMIN);
+  AcctAdd("Steve","one-1234567",ACCTL_ADMIN);
   LoseAs("secrets.bak");
   DirMk(FilesAs("secrets.bak"));
-  Is(AcctPass(1,"two"),ACCTE_COPY,"2: the copy can't be written or deleted: it is said");
-  Is(AcctCheck("Steve","two"),ACCTE_OK,"and the new password counts");
+  Is(AcctPass(1,"two-1234567"),ACCTE_COPY,"2: the copy can't be written or deleted: it is said");
+  Is(AcctCheck("Steve","two-1234567"),ACCTE_OK,"and the new password counts");
 
   Fresh("C:/Home/AcR4");
   PutAs("users.txt","CalicOS users 1\nnext 90\nauto 2\nuser 1 administrator on A A\nuser 2 user off B B\nuser 3 administrator on C C\nsum by-hand\n");
@@ -198,32 +200,32 @@ U0 Review()
   PutAs("secrets.txt",MStrPrint("%ssum by-hand\n",st));
   Is(AcctCheck("A","x"),ACCTE_OK,"4: 32 secrets, and somebody without one");
   Is(AcctDel(1),ACCTE_LAST,"6: an administrator without a password isn't one who is left");
-  Is(AcctPass(3,"three"),ACCTE_OK,"4: a password for who had none");
-  Is(AcctCheck("C","three"),ACCTE_OK,"is right");
+  Is(AcctPass(3,"three-1234567"),ACCTE_OK,"4: a password for who had none");
+  Is(AcctCheck("C","three-1234567"),ACCTE_OK,"is right");
   Is(AcctDel(1),ACCTE_OK,"6: now the first can go");
   b=AcctGet;
   Check(!b(CAccts *)->auto,"14: nobody who is switched off logs in by itself");
   AcctFree(b);
 
-  for (i=0;i<6;i++) AcctCheck("C","no");
-  Is(AcctCheck("C","three",,&ms),ACCTE_WAIT,"5: a wait");
-  Is(AcctPass(3,"four"),ACCTE_OK,"a new password");
-  Is(AcctCheck("C","four"),ACCTE_OK,"ends it");
+  for (i=0;i<6;i++) AcctCheck("C","no-1234567");
+  Is(AcctCheck("C","three-1234567",,&ms),ACCTE_WAIT,"5: a wait");
+  Is(AcctPass(3,"four-1234567"),ACCTE_OK,"a new password");
+  Is(AcctCheck("C","four-1234567"),ACCTE_OK,"ends it");
 
   PutAs("users.txt","CalicOS users 1\r\nnext 90\r\nauto 0\r\nuser 3 administrator on \x05" "Cleo C\r\nsum by-hand");
-  Is(AcctCheck("Cleo","four"),ACCTE_OK,"7: saved by an editor, with its cursor, \\r and no end of the last line");
+  Is(AcctCheck("Cleo","four-1234567"),ACCTE_OK,"7: saved by an editor, with its cursor, \\r and no end of the last line");
 
   Check(!AcctPut1("users.txt","x"),"9: nobody writes who hasn't got the lock");
-  Is(AcctCheck("Cleo","four"),ACCTE_OK,"nothing was written");
+  Is(AcctCheck("Cleo","four-1234567"),ACCTE_OK,"nothing was written");
 
   st=CAlloc(70000);
   StrCpy(st,"CalicOS users 1\nnext 90\nauto 0\nuser 3 administrator on C C\n");
   while (StrLen(st)<65420) CatPrint(st,"color blueblueblueblueblueblueblueblueblue\n");
   CatPrint(st,"sum by-hand\n");
   PutAs("users.txt",st);
-  Is(AcctCheck("C","four"),ACCTE_OK,"11: a list that is nearly too long");
-  Is(AcctAdd("Dora","d"),ACCTE_WRITE,"one more line doesn't fit");
-  Is(AcctCheck("C","four"),ACCTE_OK,"and everybody else still gets in");
+  Is(AcctCheck("C","four-1234567"),ACCTE_OK,"11: a list that is nearly too long");
+  Is(AcctAdd("Dora","d-1234567"),ACCTE_WRITE,"one more line doesn't fit");
+  Is(AcctCheck("C","four-1234567"),ACCTE_OK,"and everybody else still gets in");
   Check(!acct_lock && !acct_task,"the lock is open");
 }
 U0 Limits()
@@ -244,24 +246,24 @@ U0 Main()
 VECTORS
   Limits;
   Check(AcctState==ACCTS_NONE,"no files: no accounts");
-  Is(AcctCheck("Steve","x"),ACCTE_NONE,"nobody can log in where there are no accounts");
+  Is(AcctCheck("Steve","x-1234567"),ACCTE_NONE,"nobody can log in where there are no accounts");
   Is(AcctDel(1),ACCTE_NONE,"and nobody can be removed");
   Names;
-  Is(AcctAdd("Ann","pass",ACCTL_USER),ACCTE_FIRST,"the first must be an administrator");
+  Is(AcctAdd("Ann","pass-1234567",ACCTL_USER),ACCTE_FIRST,"the first must be an administrator");
   Check(AcctState==ACCTS_NONE,"all that wrote nothing");
   Is(AcctAdd("Steve","correct horse",ACCTL_ADMIN,&n),ACCTE_OK,"the first administrator");
   Check(n==1,"has number %d",n);
-  Is(AcctAdd("steve","other"),ACCTE_TAKEN,"the same name in small letters");
+  Is(AcctAdd("steve","other-1234567"),ACCTE_TAKEN,"the same name in small letters");
   Is(AcctAdd("Ann","battery staple",ACCTL_USER,&m),ACCTE_OK,"a user");
   Check(m==2,"has number %d",m);
-  Is(AcctAdd("Guest1","x",ACCTL_GUEST),ACCTE_LEVEL,"no guests yet");
+  Is(AcctAdd("Guest1","x-1234567",ACCTL_GUEST),ACCTE_LEVEL,"no guests yet");
   t0=tS;
   Is(AcctCheck("STEVE","correct horse",&n),ACCTE_OK,"the right password");
   Say("     it took %d ms",ToI64((tS-t0)*1000));
   Check(n==1,"and it says who: %d",n);
   Is(AcctCheck("Steve","Correct horse",&n),ACCTE_WRONG,"a wrong password");
   Check(!n,"and it doesn't say who");
-  Is(AcctCheck("Nobody","x"),ACCTE_WRONG,"a name that isn't there");
+  Is(AcctCheck("Nobody","x-1234567"),ACCTE_WRONG,"a name that isn't there");
   Is(AcctCheck("Ann","correct horse"),ACCTE_WRONG,"somebody else's password");
   Is(AcctCheck("Steve","correct horse"),ACCTE_OK,"right again");
   for (i=0;i<129;i++) big[i]='p';
@@ -290,7 +292,7 @@ VECTORS
   AcctFree(c);
   Is(AcctName(2,"Anna"),ACCTE_OK,"another name");
   Is(AcctName(2,"Steve"),ACCTE_TAKEN,"not one that is taken");
-  Is(AcctAdd("Ann","x"),ACCTE_TAKEN,"her old folder isn't given to somebody else");
+  Is(AcctAdd("Ann","x-1234567"),ACCTE_TAKEN,"her old folder isn't given to somebody else");
   Is(AcctCheck("Anna","battery staple",&n),ACCTE_OK,"the password stays");
   Is(AcctLevel(2,ACCTL_ADMIN),ACCTE_OK,"a second administrator");
   Is(AcctLevel(1,ACCTL_USER),ACCTE_OK,"now the first can be a user");
@@ -307,12 +309,12 @@ VECTORS
   Free(s);
 
   Say("waiting");
-  for (i=0;i<3;i++) Is(AcctCheck("Ann","no"),ACCTE_WRONG,"wrong");
+  for (i=0;i<3;i++) Is(AcctCheck("Ann","no-1234567"),ACCTE_WRONG,"wrong");
   Is(AcctCheck("Ann","second Ann",,&ms),ACCTE_WAIT,"then even the right one has to wait");
   Check(0<ms<=2000,"at most 2 seconds: %d ms",ms);
   Is(AcctCheck("Steve","correct horse"),ACCTE_OK,"nobody else has to");
   Sleep(ms+50);
-  Is(AcctCheck("Ann","no"),ACCTE_WRONG,"wrong once more");
+  Is(AcctCheck("Ann","no-1234567"),ACCTE_WRONG,"wrong once more");
   Is(AcctCheck("Ann","second Ann",,&ms),ACCTE_WAIT,"a longer wait");
   Check(2000<ms<=4000,"at most 4 seconds: %d ms",ms);
   s=Get("secrets.txt");
@@ -321,7 +323,7 @@ VECTORS
   Check(AcctWaitMs(3)==2000 && AcctWaitMs(10)==256000 && AcctWaitMs(11)==300000 && AcctWaitMs(999999)==300000,"never longer than 5 minutes");
   Sleep(ms+50);
   Is(AcctCheck("Ann","second Ann"),ACCTE_OK,"after it she gets in");
-  Is(AcctCheck("Ann","no"),ACCTE_WRONG,"and the count begins anew");
+  Is(AcctCheck("Ann","no-1234567"),ACCTE_WRONG,"and the count begins anew");
   Is(AcctCheck("Ann","second Ann"),ACCTE_OK,"without a wait");
 
   Say("damage");
@@ -336,7 +338,7 @@ VECTORS
   Put("users.bak",st);
   Check(AcctState==ACCTS_DAMAGED,"both changed: damaged, not without accounts");
   Is(AcctCheck("Steve","correct horse"),ACCTE_DAMAGED,"nobody gets in by that");
-  Is(AcctAdd("Evil","x",ACCTL_ADMIN),ACCTE_DAMAGED,"and nobody can make a new administrator");
+  Is(AcctAdd("Evil","x-1234567",ACCTL_ADMIN),ACCTE_DAMAGED,"and nobody can make a new administrator");
   Is(AcctMend,ACCTE_DAMAGED,"nor can it be mended");
   Put("users.bak",u);
   Is(AcctMend,ACCTE_OK,"with one good copy it can");
@@ -377,10 +379,10 @@ VECTORS
   Refused("Something else\n","another file");
   ByHand("users.txt","CalicOS users 2\nwhatever\n");
   Check(AcctState==ACCTS_NEWER,"a newer form is said to be one");
-  Is(AcctAdd("Bob","x"),ACCTE_NEWER,"and is left alone");
+  Is(AcctAdd("Bob","x-1234567"),ACCTE_NEWER,"and is left alone");
   ByHand("users.txt","CalicOS users 1\nnext 2\nauto 0\ncolor blue\nuser 1 administrator on Steve Steve picture=7\n");
   Is(AcctCheck("Steve","correct horse"),ACCTE_OK,"repaired by hand");
-  Is(AcctAdd("Bob","bobs",ACCTL_USER,&n),ACCTE_OK,"and changed after that");
+  Is(AcctAdd("Bob","bobs-1234567",ACCTL_USER,&n),ACCTE_OK,"and changed after that");
   Check(n==4,"the secrets know that 3 was given out: %d",n);
   old=Get("users.txt");
   Check(StrMatch("Steve Steve picture=7\n",old) && StrMatch("color blue\n",old) && !StrMatch("by-hand",old),
@@ -392,23 +394,23 @@ VECTORS
   Say("no room");
   for (i=3;i<=32;i++) {
     st=MStrPrint("P%d",i);
-    n=AcctAdd(st,"x");
+    n=AcctAdd(st,"x-1234567");
     if (n) Is(n,ACCTE_OK,st);
     Free(st);
   }
-  Is(AcctAdd("P33","x"),ACCTE_FULL,"32 people, not 33");
-  Is(AcctCheck("P32","x"),ACCTE_OK,"the last one gets in");
+  Is(AcctAdd("P33","x-1234567"),ACCTE_FULL,"32 people, not 33");
+  Is(AcctCheck("P32","x-1234567"),ACCTE_OK,"the last one gets in");
 
   Say("a disk that can't be written");
   DirMk("C:/Home/AcT2");
   DirMk("C:/Home/AcT2/secrets.txt");	//A folder is in the way
   acct_dir="C:/Home/AcT2";
   acct_mark="C:/Home/AcT2/Mark.TXT";
-  Is(AcctAdd("Steve","x",ACCTL_ADMIN),ACCTE_WRITE,"says so");
+  Is(AcctAdd("Steve","x-1234567",ACCTL_ADMIN),ACCTE_WRITE,"says so");
   Check(AcctState==ACCTS_NONE,"and there is no half account");
   acct_dir="Q:/etc";
   Check(AcctState==ACCTS_DAMAGED,"a disk that can't be read: damaged, not without accounts");
-  Is(AcctAdd("Steve","x",ACCTL_ADMIN),ACCTE_DAMAGED,"and nobody begins anew there");
+  Is(AcctAdd("Steve","x-1234567",ACCTL_ADMIN),ACCTE_DAMAGED,"and nobody begins anew there");
   acct_dir="C:/Home/AcT";
   acct_mark="C:/Home/AcT/Mark.TXT";
   Check(!acct_lock && !acct_task,"the lock is open");
@@ -419,11 +421,11 @@ VECTORS
 CUT = LOAD + r'''
 U0 Mark(U8 *name) {FileWrite(name,"x",1);}
 Mark("C:/Home/AcT/ACREADY.TXT");
-AcctAdd("Steve","one",ACCTL_ADMIN);
-AcctAdd("Ann","two");
-AcctPass(2,"three");
+AcctAdd("Steve","one-1234567",ACCTL_ADMIN);
+AcctAdd("Ann","two-1234567");
+AcctPass(2,"three-1234567");
 AcctName(2,"Anna");
-AcctCheck("Anna","wrong");
+AcctCheck("Anna","wrong-1234567");
 AcctDel(2);
 Mark("C:/Home/AcT/ACDONE.TXT");
 Mark("C:/Logs/BINTEND.TXT");
@@ -434,7 +436,7 @@ def sources():
     d = ROOT / "src/System/Accounts"
     return {"Home/AcA.HC": (d / "Argon2.HC").read_bytes(), "Home/AcB.HC": (d / "Accounts.HC").read_bytes(),
             "Home/AcC.HC": (d / "MakeAccounts.HC").read_bytes(), "Home/AcD.HC": (d / "Who.HC").read_bytes(),
-            "Home/AcE.HC": (d / "Login.HC").read_bytes()}
+            "Home/AcE.HC": (d / "Login.HC").read_bytes(), "Home/AcF.HC": (d / "DevMode.HC").read_bytes()}
 
 
 def read(c, name):

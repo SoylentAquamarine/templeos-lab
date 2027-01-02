@@ -37,7 +37,11 @@ public I64 AcctNewRun(CAcctNew *n)
     k=StrLen(buf);
     if (ch==CH_ESC || ch==CH_SHIFT_ESC) end=TRUE;
     else if (ch=='\n') {
-      if (!n->second) n->second=k>0;
+      if (!n->second) {
+	n->second=AcctPassNew(n->first);
+	if (n->second) n->say=NULL;
+	else n->say="At least 8 letters, digits or other signs.";
+      }
       else if (!StrCmp(n->first,n->again)) end=n->ok=TRUE;
       else {
 	n->say="They are not the same. Please type both again.";
@@ -221,6 +225,7 @@ U0 AcctUsersOpen(I64)
 	    "So far this keeps honest people apart. Old programs can still go around it.\n");
     else if (c->state!=ACCTS_OK) doc=SetMenu("Users","%s\n",AcctErr(AcctStateErr(c)));
     else doc=SetMenu("Users","Who may use this computer.\n");
+    if (DevMode) DocPrint(doc,"$$RED$$Development mode is on: this computer asks for no password at the start.$$FG$$\n\n");
     for (n=0;n<c->num;n++) {
       a=&c->a[n];
       st="";
@@ -234,6 +239,10 @@ U0 AcctUsersOpen(I64)
     else if (c->state==ACCTS_OK) {
       if (may) DocPrint(doc,"$$MU,\"Add somebody\",LE=2$$\n");
       if (acct_who) DocPrint(doc,"$$MU,\"My password\",LE=3$$\n");
+      if (may) {
+	if (DevMode) DocPrint(doc,"$$MU,\"Development mode: switch off\",LE=5$$\n");
+	else DocPrint(doc,"$$MU,\"Development mode: switch on\",LE=6$$\n");
+      }
       if (!may) DocPrint(doc,"$$MU,\"Change more, as an administrator\",LE=4$$\n");
     }
     AcctFree(c);
@@ -245,6 +254,11 @@ U0 AcctUsersOpen(I64)
 	break;
       case 2: AcctAddAsk(FALSE); break;
       case 3: AcctOwnPass; break;
+      case 5: DevModePut(FALSE); break;
+      case 6:
+	if (PopUpNoYes("\n Then nobody is asked for a password at the start of this\n computer any more. Only for a computer that CalicOS is\n developed on!\n\n"))
+	  DevModePut(TRUE);
+	break;
       case 4: may=AcctYes("change the accounts"); break;
     }
     if (i>1000 && may) AcctPersonOpen(i-1000);

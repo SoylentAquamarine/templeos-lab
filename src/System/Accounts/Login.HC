@@ -24,7 +24,7 @@ public U0 AcctLogin()
   I64 i,num;
   CTask *t;
   if (acct_who || !acct_on) {	//By itself, or there are none
-    *wm_hold=0;
+    AcctKeys;
     return;
   }
   *wm_hold=1;	//As since the start: Once.HC
@@ -49,6 +49,6 @@ public U0 AcctLogin()
       Fs->catch_except=TRUE;
   }
   FlushMsgs;	//What was typed here while the other window wasn't in front yet
-  *wm_hold=0;
+  AcctKeys;
 }
 ;

@@ -10,6 +10,7 @@
       if (!HashFind("NetRand",adam_task->hash_table,HTT_FUN)) StreamPrint("#include \"::/System/Network/NetRand\"\n");
       if (!HashFind("Sha256",adam_task->hash_table,HTT_FUN)) StreamPrint("#include \"::/System/Network/Ssh/Sha256\"\n");
       StreamPrint("#include \"::/System/Accounts/Argon2\"\n#include \"::/System/Accounts/Accounts\"\n"
+	    "#include \"::/System/Accounts/DevMode\"\n"
 	    "#include \"::/System/Accounts/Who\"\n#include \"::/System/Accounts/Login\"\n");
     }
   }

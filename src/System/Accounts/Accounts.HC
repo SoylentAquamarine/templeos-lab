@@ -13,6 +13,7 @@
 #define ACCT_NUM_MAX	999999
 #define ACCT_NAME_MAX	20
 #define ACCT_PASS_MAX	128
+#define ACCT_PASS_MIN	8	//Of a new one (Steve, 2 January 2027)
 #define ACCT_FILE_MAX	0x10000
 #define ACCT_MORE_MAX	200	//What a newer system wrote behind a line. It is kept
 #define ACCT_MEM	19456	//KiB and rounds for a new password. Each line has its own, so these may change
@@ -99,7 +100,7 @@ public U8 *AcctErr(I64 err)
     case ACCTE_NEWER:	return "The list of accounts was written by a newer CalicOS.";
     case ACCTE_NAME:	return "A name has 1 to 20 letters, digits, - or _, and begins with a letter.";
     case ACCTE_TAKEN:	return "This name is taken.";
-    case ACCTE_PASS:	return "A password has 1 to 128 letters.";
+    case ACCTE_PASS:	return "A password has 8 to 128 letters.";
     case ACCTE_LEVEL:	return "There is no such level.";
     case ACCTE_LAST:	return "One administrator must be left.";
     case ACCTE_FULL:	return "There is no room for more accounts.";
@@ -689,6 +690,11 @@ Bool AcctPassOk(U8 *pass)
   return i>0;
 }
 
+Bool AcctPassNew(U8 *pass)
+{//May this become somebody's password?
+  return AcctPassOk(pass) && StrLen(pass)>=ACCT_PASS_MIN;
+}
+
 Bool AcctHash(CAcctSecret *s,U8 *pass,U8 *hash)
 {//What is kept isn't the result itself but made from it. The key for the person's own store will be made from it in
 //another way, so the file tells nothing about that key
@@ -915,7 +921,7 @@ public I64 AcctAdd(U8 *name,U8 *pass,I64 level=ACCTL_USER,I64 *_num=NULL)
   I64 res=ACCTE_FAILED;
   if (_num) *_num=0;
   if (!AcctNameOk(name)) return ACCTE_NAME;
-  if (!AcctPassOk(pass)) return ACCTE_PASS;
+  if (!AcctPassNew(pass)) return ACCTE_PASS;
   if (level!=ACCTL_ADMIN && level!=ACCTL_USER) return ACCTE_LEVEL;	//A guest needs more than a line: see the plan
   c=CAlloc(sizeof(CAccts));
   AcctIn;
@@ -1036,7 +1042,7 @@ public I64 AcctAuto(I64 num)
 
 public I64 AcctPass(I64 num,U8 *pass)
 {//A new password. Who asks for it must have shown the old one (AcctCheck), or be an administrator
-  if (!AcctPassOk(pass)) return ACCTE_PASS;
+  if (!AcctPassNew(pass)) return ACCTE_PASS;
   return AcctChange(num,ACCTC_PASS,0,pass);
 }
 

@@ -246,6 +246,7 @@ public U0 Console()
   if (ConValid)
     WinFrameRestore(con_task);
   else {
+    if (!AcctMay("The console, a command line with full rights")) return;
     look=WinNewLook;
     con_pos=0;		//Show everything the log still has
     con_task=User("WinBorder(ON);WinSize(3,76,8,48);%s"
@@ -296,6 +297,7 @@ public U0 TermStart()
   CHashFun *f=HashFind("R3Terminal",adam_task->hash_table,HTT_FUN);
   Bool (*fp)();
   if (f && (fp=f->exe_addr) && (*fp)()) return;	//The person said yes to full rights
+  if (!AcctMay(TERM_FULL)) Exit;
   TermFullLook;
   "Programs can't run behind walls since this start of the computer, so this is the only kind there is.\n";
 }

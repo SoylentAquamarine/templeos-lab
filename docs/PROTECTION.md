@@ -393,9 +393,19 @@ If the login screen itself can't be loaded, for instance after a bad update, no 
 ### SSH, the Command Prompt and safe modes
 
 - **SSH** has no passwords and gets none: keys only, as today (`etc/ssh/Keys.HC`), and a key has the whole computer. `Accounts.HC` uses SSH's SHA-256 and random numbers, not its own. Later a key may belong to a person, as `key` lines in `users.txt`; then that person's level counts. That needs a command line over SSH that runs in ring 3
-- **Command Prompt without a desktop** (number 2): with accounts it asks for name and password as text, by the same function. So the check must not need the desktop, the network or a graphic screen. It doesn't. **Not built: today these modes ask nothing**, also on a computer with accounts. It waits for Steve's answer below
+- **Command Prompt without a desktop** (number 2): with accounts it asks for name and password as text, by the same function. So the check must not need the desktop, the network or a graphic screen. It doesn't. Built: `AcctText` in `Who.HC`. Anybody's password opens the prompt. The command line behind it is the Calico C Shell, so it asks for an administrator's as soon as the prompt ends, and also if the file that starts the prompt can't be compiled
 - **Safe mode** (3 and 4): the same. Safe mode is for when something is broken, so if the login itself can't be loaded, it says so and goes on to the prompt. It can't be stronger than that: who can choose safe mode can also start a stick
 - **The Calico C Shell** is ring 0: for an administrator
+
+### Development mode
+
+One switch for the computers CalicOS is developed on: **nobody is asked for a password at the start.** Who logs in by itself does, otherwise the first administrator. If the list is damaged, the computer starts as if it had no accounts, and the log says so.
+
+- It is the file `C:/etc/Developer.TXT`, and only one exact line in it means on. Missing, damaged, one byte too many or unreadable: off. So every mistake ends at the login screen
+- Only an administrator sets it, in Settings > Users. Programs in ring 3 can't write in `C:/etc`, whatever somebody allows them. What runs with full rights can, as it can do anything
+- While it is on, Settings > Users says so in red, and the log at each start
+- **It is off in every image that other people get.** `tools/release_check.py` looks for the file, its copies and its line, also in deleted files and unused space, and for anybody's accounts. `make_release.py` makes no release if it finds one, and no exception for the switch is possible. Tests: `tools/tests/test_release.py`
+- It doesn't change what needs an administrator's password later on
 
 ### The lock screen
 
@@ -411,8 +421,8 @@ Each can be tested and merged alone. Until step 4 nobody sees anything of it.
 
 1. [x] The files and passwords: `System/Accounts`, read, check, add, change, remove, mend. Not loaded at the start. Test in QEMU: `tools/tests/accounts_vm.py`, with disk errors and a power cut after each write. A check takes about 0.2 seconds on our PCs. Not measured on the MacBook
 2. [x] Loaded at the start, in all modes, and only if there is a list, a mark or a secret. `AcctMend`. Who is logged in. `auto`. Without the files nothing is loaded. Test: `tools/tests/login_vm.py`, parts `none`, `auto` and `time`
-3. [ ] Settings > Users, and commands that do the same. Only on a computer where a developer switches it on, until step 8 is there
-4. [~] The login screen before the desktop, for the normal start. While it is up the Ctrl-Alt keys do nothing (`sys_key_hold` in `Display.HC`), but for Ctrl-Alt-Del. The updater counts it as a good start. Test: `login_vm.py`, parts `login`, `damaged`, `lost`, `broken`, `killed`. **Not yet:** the Command Prompt and safe modes, a look of its own, the name of the keyboard
+3. [~] Settings > Users (`Users.HC`): add, new password (at least 8 characters, typed twice), name, level, on and off, log in by itself, remove, development mode. Shown only on a computer with accounts. On another one a developer includes the file, until step 8 is there. Test: `login_vm.py`, part `users`. **Not yet:** commands that do the same
+4. [~] The login screen before the desktop, and a question as text before the Command Prompt, the safe modes and the Calico C Shell. While it is up the Ctrl-Alt keys do nothing (`sys_key_hold` in `Display.HC`), but for Ctrl-Alt-Del. The updater counts it as a good start. Test: `login_vm.py`, parts `login`, `damaged`, `lost`, `broken`, `killed`, `text`, `nostart`, `dev`. **Not yet:** a look of its own, the name of the keyboard
 5. [~] An administrator's password where a yes needs one: full rights, and what a program in ring 3 asks for (`AcctMay`, `AcctYes`). The log says who it was. Not yet in `allowed.txt`
 6. [ ] Folders: `C:/Users/NAME` for each person, `~` leads there, and the calls for files in ring 3 know whose folder it is. If the folder is there already, from somebody who was removed, the new one is called NAME-number: nobody gets another person's files. The largest step: `C:/Home` stands in many sources
 7. [ ] The lock screen, and logging out
@@ -502,12 +512,16 @@ The [roadmap](../ROADMAP.md) decides if this list disagrees with it.
 
 ## For Steve
 
-- Should the HP and MacBook log in by themselves while they are development machines? Suggested: yes.
-- Should a guest have the internet? Suggested: no.
-- How long before the screen locks? Suggested: 10 minutes, and never on development machines.
-- Does a newly installed computer ask for the first account? Suggested: once, at its first start, with "Later" as big as "Yes". After an update it never asks.
-- The only administrator forgot the password. May a stick with CalicOS give a new one? Suggested: yes, as long as the disk isn't encrypted, and the window for the first account says so.
-- How short may a password be, and may there be none? Suggested: any length, with a friendly word below 8 letters. Never none: who doesn't want to type one chooses "log in by itself".
-- Do the Command Prompt at the start and the safe modes ask for an administrator's or anybody's password? Suggested: anybody's for the Command Prompt and safe mode, an administrator's for the Calico C Shell.
-- May a user start an old program that still runs in ring 0? Suggested: no, an administrator's password is asked for each time. Otherwise the level means nothing.
-- What happens to `C:/Home` when the first account is made? Suggested: it becomes that person's folder, and moves to `C:/Users/NAME` in step 6, without a question.
+Nothing about accounts is open. The answers are below.
+
+## What Steve answered on accounts
+
+Steve, 2 January 2027, on the questions in the roadmap. Where this differs from the text above, this counts.
+
+- **Does a new installation ask for a first account?** *Suggestion:* once, with an equally large "Later" button. Never after an update. **Answer:** As suggested.
+- **The only administrator forgets the password. May a CalicOS stick set a new one?** *Suggestion:* yes, as long as the disk isn't encrypted. Whoever has the computer and a stick can read that disk anyway. **Answer:** Yes. "Disk encryption has to be the level where you intend to not have it unlocked. Aside from that, it has to be able to act like a C64 with user accounts. So easily resetting the administrator password through the USB stick is ideal."
+- **How short may a password be?** *Suggestion:* any length, with a friendly hint below 8 characters. Never empty: automatic login is there for that. **Answer:** "I would say 8 characters." *So at least 8, and a shorter one is refused. This differs from the suggestion.*
+- **Do the Command Prompt start and the safe modes ask for a password?** *Suggestion:* yes, and the Calico C Shell for an administrator's. **Answer:** "Yes, user level for the command prompt and administrator level for the C shell."
+- **What becomes of `C:/Home`?** *Suggestion:* it becomes the first person's folder, and moves to `C:/Users/NAME` later. **Answer:** "There should be a default user folder similar to Windows", with the default settings of the desktop and everything a user can change. "When a user account is created, a copy of the default user folder is made. ... But they're not hard links, so any changes to the default user folder don't backwards change previously deployed stuff." *So `C:/Users/Default`, copied for real each time. What is in `C:/Home` today goes to the first person, as suggested: he was told so and didn't object.*
+- **The usual settings:** the HP and the MacBook log in by themselves; a guest gets no internet; the screen locks after 10 minutes, except on test computers. *Suggestion:* yes to all three. **Answer:** Yes to all three, with this: "Right now, all of the computers automatically log in just because we're in developer mode. So being in development mode bypasses everything. So we're not going to worry about that." *From the planning chat: one switch for development mode, off in every image that other people get, and a test that checks it.*
+- **May an ordinary user start old programs that have full rights?** *Suggestion:* only with an administrator's password, each time. **Answer:** **They are left out of the release instead.** When he heard that 109 of Terry's examples are all that is left: "Let's exclude all of Terry's demos and examples. Stop development on them, hold them as is, free up the cycles, and don't include them in the release." *See note 70. For what a person writes: full rights only with an administrator's password, like the Calico C Shell (Q4).*
