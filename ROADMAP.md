@@ -16,6 +16,7 @@ First let the checks of build 17 that run now come to their end and put it on th
 
 | | Item | What is left | Plan |
 |---|---|---|---|
+| [ ] | **19 Claude with the API key** | Part 3: one types to Claude on a CalicOS machine and gets an answer, and Claude Code hands it jobs. First through the ThinkStation, over the SSH client that is there. All of it works with pretend answers before the key comes (about 4 January), then the key, one real job of each kind, and the cost | [API-WORKER](docs/API-WORKER.md#3-calicos-asks-claude-itself), notes 55 and 77 |
 | [ ] | **9c Logging** | Move the logs to their new folder (step 5), a crash on the MacBook, and what its table calls open. The slider is GUI | [LOGGING](docs/LOGGING.md#as-built) |
 | [ ] | **11a Calico C** | `&&` and `\|\|` as values, `reg R12 *p`, the small missing pieces | [CALICO-C](docs/CALICO-C.md) |
 | [ ] | **13 Accounts, login** | Login screen is built, off until there is an account. Left: Steve's answers 1, 2 and 6, guest, locking after 10 minutes | [PROTECTION](docs/PROTECTION.md) |
@@ -32,7 +33,7 @@ First let the checks of build 17 that run now come to their end and put it on th
 
 **Moved to version 0.2 by Steve** (16:01): the update manager (9b) and the full network review (5). What the updater does today stays, and a fault in it is still repaired.
 
-**Nothing runs beside it.** The API worker (19, [API-WORKER](docs/API-WORKER.md), notes 55, 56 and 63) and searching logs and files (16e, [SEARCH-INDEX](docs/SEARCH-INDEX.md), note 64) wait for their turn after the core, or for Steve's word.
+**Nothing runs beside it.** Searching logs and files (16e, [SEARCH-INDEX](docs/SEARCH-INDEX.md), note 64) waits for its turn after the core, or for Steve's word. When the key is in, the API worker's own jobs may run beside the top line: they use the credits, not the plan.
 
 ## After the core
 
