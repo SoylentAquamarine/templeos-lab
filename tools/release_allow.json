@@ -24,11 +24,5 @@
   {"kind": "file not in the source", "path": "etc/Firewall.TXT", "reason": "The usual firewall rules, written at the first start. The text itself is searched"},
   {"kind": "file not in the source", "path": "etc/StartTime.TXT", "reason": "How long the last start took, one number"},
   {"kind": "private address", "path": "System/Network/Fw.HC", "value": "10.77.0.154", "reason": "Made-up example in the comment that explains the firewall rules, and in the firewall's own test"},
-  {"kind": "file not in the source", "path": "System/THIRD-PARTY.md", "reason": "The notices. build.sh copies them from the top of the repository. The text itself is searched"},
-  {"kind": "log", "path": "Programs/Examples/WebLogDemo/access_150211.LOG", "reason": "Made-up visits for the example, with addresses that are kept for examples (RFC 5737)"},
-  {"kind": "log", "path": "Programs/Examples/WebLogDemo/access_150212.LOG", "reason": "Made-up visits for the example, with addresses that are kept for examples (RFC 5737)"},
-  {"kind": "log", "path": "Programs/Examples/WebLogDemo/access_150213.LOG", "reason": "Made-up visits for the example, with addresses that are kept for examples (RFC 5737)"},
-  {"kind": "log", "path": "Programs/Examples/WebLogDemo/access_170605.log", "reason": "Made-up visits for the example, with addresses that are kept for examples (RFC 5737)"},
-  {"kind": "log", "path": "Programs/Examples/WebLogDemo/access_170606.log", "reason": "Made-up visits for the example, with addresses that are kept for examples (RFC 5737)"},
-  {"kind": "log", "path": "Programs/Examples/WebLogDemo/access_170622.log", "reason": "Made-up visits for the example, with addresses that are kept for examples (RFC 5737)"}
+  {"kind": "file not in the source", "path": "System/THIRD-PARTY.md", "reason": "The notices. build.sh copies them from the top of the repository. The text itself is searched"}
 ]
