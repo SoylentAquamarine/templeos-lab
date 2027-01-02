@@ -26,7 +26,7 @@ from tools.tests.efi_vm import C_DRIVE, qemu, run  # noqa: E402
 
 LITERALS, STRINGS = 12000, 14000
 SOURCES = ("CcFix.HC", "CcFixA.HC", "CcFixB.HC", "CcStep.HC", "CcReg.HC", "CcAsm.HC", "CcDiv.HC", "CcCatch.HC", "CcAndOr.HC",
-           "CcJump.HC", "CcF64.HC", "CcZero.HC", "CcJoin.HC")
+           "CcJump.HC", "CcF64.HC", "CcZero.HC", "CcJoin.HC", "CcGoAsm.HC")
 
 GUEST = r'''
 U0 CfSerial(U8 *s)
@@ -211,11 +211,13 @@ def main():
     refused = re.findall(r"CFREF ([^\n$]*)(.*?)CFEND (\d)", log, re.S)
     for name, said, ran in refused:
         want = {"too long a number": "Number is too long",
+                "asm of 32768 bytes": "asm in a function has room for 32767 bytes",
+                "asm of 65536 bytes": "asm in a function has room for 32767 bytes",
                 "step of !*p": "Invalid lval", "step of -*p": "Invalid lval", "step of &*p": "Invalid lval",
                 "imported function": "Can't take addr of extern fun"}.get(
                     name, "Structures can't be passed by value")
         report("3 refused: " + name, want in said and ran == "0", f"({want})")
-    report("3 refusals", len(refused) == 13, f"{len(refused)} tried")
+    report("3 refusals", len(refused) == 15, f"{len(refused)} tried")
     one, two = ((work / n).read_bytes() if (work / n).exists() else b"" for n in ("CfA1.BIN", "CfA2.BIN"))
     differ = sum(a != b for a, b in zip(one, two))
     report("5 two compiles give the same file", bool(one) and one == two,

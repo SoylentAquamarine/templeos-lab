@@ -6,6 +6,12 @@ CCodeMisc *OptLabelFwd(CCodeMisc *lb)
   return lb;
 }
 
+Bool OptLabelInAsm(CCodeMisc *lb)
+{//Is it behind the first bytes of an asm block? In the list all labels of a block stand before it,
+//so what stands beside this one is somewhere else.
+  return lb->type==CMT_ASM_LABEL && lb->rip;
+}
+
 CHashClass *OptClassFwd(CHashClass *tmpc)
 {//Class forwarding for unions and subclasses.
   CHashClass *tmpc1;

@@ -1125,7 +1125,11 @@ args.
 	  lb1->fwd=lb;
 	  lb1=lb2;
 	}
-	if (tmpi1=OptLag(tmpi)) {
+	if (OptLabelInAsm(tmpi->ic_data))
+	  tmpi1=NULL;
+	else
+	  tmpi1=OptLag(tmpi);
+	if (tmpi1) {
 	  if (tmpi1->ic_code==IC_JMP) {
 	    lb1=tmpi1->ic_data;
 	    while (lb1->fwd)
@@ -1134,7 +1138,7 @@ args.
 	      tmpi->ic_flags|=tmpi1->ic_flags;
 	      OptSetNOP1(tmpi1);
 	    }
-	  } else if (tmpi1->ic_code==IC_LABEL) {
+	  } else if (tmpi1->ic_code==IC_LABEL && !OptLabelInAsm(tmpi1->ic_data)) {
 	    lb1=tmpi1->ic_data;
 	    if (!lb1->fwd)
 	      lb1->fwd=lb;

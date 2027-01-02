@@ -450,7 +450,7 @@ Bool ICJmpToNext(CIntermediateCode *tmpi,CCodeMisc *lb)
 {//Is there no code between this jump and its label?
   do {
     tmpi=tmpi->next;
-    if (tmpi->ic_code==IC_LABEL && OptLabelFwd(tmpi->ic_data)==lb)
+    if (tmpi->ic_code==IC_LABEL && OptLabelFwd(tmpi->ic_data)==lb && !OptLabelInAsm(lb))
       return TRUE;
   } while (tmpi->ic_code && !tmpi->ic_cnt);
   return FALSE;

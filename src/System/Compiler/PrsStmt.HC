@@ -858,6 +858,13 @@ U0 PrsNoWarn(CCmpCtrl *cc)
   }
 }
 
+U0 PrsAsmAdd(CCmpCtrl *cc,CAOT *tmpaot)
+{//asm in a function. Its size goes into ic_cnt, an I16.
+  if (tmpaot->aot_U8s>I16_MAX)
+    LexExcept(cc,"asm in a function has room for 32767 bytes at ");
+  ICAdd(cc,IC_ASM,tmpaot,0);
+}
+
 U0 PrsStreamBlk(CCmpCtrl *cc)
 {
   CLexHashTableContext *htc;
@@ -1012,7 +1019,7 @@ Bool PrsStmt(CCmpCtrl *cc,I64 try_cnt=0,
 		  case KW_ASM:
 		    if (cc->htc.fun) {
 		      if (tmpaot=CmpJoin(cc,CMPF_ASM_BLK))
-			ICAdd(cc,IC_ASM,tmpaot,0);
+			PrsAsmAdd(cc,tmpaot);
 		      Lex(cc); //Skip '}' of asm{}
 		    } else {
 		      if (cc->flags&CCF_AOT_COMPILE || cc->aot_depth) {
@@ -1248,7 +1255,7 @@ sm_not_keyword_afterall:
 		if (tmpex->type & (HTT_OPCODE|HTT_ASM_KEYWORD)) {
 		  if (cc->htc.fun) {
 		    if (tmpaot=CmpJoin(cc,CMPF_ASM_BLK|CMPF_ONE_ASM_INS))
-		      ICAdd(cc,IC_ASM,tmpaot,0);
+		      PrsAsmAdd(cc,tmpaot);
 		  } else
 		    LexExcept(cc,"Use Asm Blk at ");
 		  if (cc->token!=',') goto sm_done;
