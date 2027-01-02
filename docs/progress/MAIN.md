@@ -1,11 +1,11 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 12:25)
+## Now (2 Jan 2027, 12:45)
 
-**In short.** Build 14 of 0.1.4 is in main and on the HP and the MacBook. Build 15 passed its final series, 168 of 168 (two on the second try). It isn't on a real computer yet.
+**In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
 
 **Next**
-1. Build 15: every VirtualBox machine, then the MacBook, the HP and the laptop. Started at 12:23. Released when all of them pass
+1. The new loader on the HP, for one start at first, then on the MacBook. The updater doesn't replace it, and the new start menu needs it
 2. The build after it, one job at a time: old faults of the compiler, a BIOS start repair, unit tests as a fixed step, sound under load, small repairs, the Command Prompt, the new word list
 3. The Command Prompt (roadmap 16f), steps 6 and 7, **required for 0.1.5** (Steve, 2 January). Written, its tests wait for a place
 4. The HP's own starter, in tests in QEMU. Nothing of it is on the HP
@@ -22,6 +22,15 @@
 - A real game controller, and Steve's own Atari disk images
 
 ## Log
+
+**2 Jan, 12:45. Build 15 is released.**
+- *Result:* VirtualBox passed, and so did the HP, the MacBook and the laptop. On the laptop all its memory is in use (7880 MB, before 1700), its second disk is there and can be read, and the clock is right in both systems. Problems 126 to 128 are closed
+- *In it:* safer documents, pictures and songs, locks and files of ended programs, the Command Prompt steps 1 to 5, questions without the desktop, sleeping disks, the clock beside Linux
+- *Not in it yet:* the HP and the MacBook still have the old loader, so their start menu is the old one. Restarts weren't tested on the laptop, because after one it starts Linux
+- *Corrected:* this page and the version table said that seven VirtualBox machines passed. There are seven, but VirtualBox can't start one of them (BIOS from NVMe), so it was six each time
+- *Failure:* a virtual machine of one of our tests ran on the laptop for six and a half hours after its test was gone. It held up the laptop's start until it was ended by hand. The scheduler will look for such machines on every computer
+- *For the next build:* the dictionary is replaced by ten words of our own (note 67). The old files were 27 MB. They stay in the repository's history and in older images
+
 
 **2 Jan, 12:25. Build 15 passed its final series: 168 of 168.**
 - *Two steps passed only on the second try.* One was the test's own observer running out of memory while the test fills it on purpose: corrected for the next build, passed once since. The other looks like a fault of the test too, but that isn't proven yet

@@ -208,20 +208,6 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 - *Repaired for build 15:* the pieces are joined while they are read. 2 January, 04:58, on the laptop: 17 ranges, 7880 MB in use. All loader tests passed, and the new one fails with the old loader (43 pieces lost, as on the laptop)
 - *Open:* computers that have CalicOS already get the new loader only by a new installation or by hand; the updater doesn't replace it
 
-**126. Beside Linux, one of the two systems starts with the wrong time.** Medium.
-- *Seen:* 2 January, HP 17 laptop. CalicOS keeps local time in the computer's clock, Linux keeps UTC. Each corrects itself from the network after its start
-- *Until repaired:* `timedatectl set-local-rtc 1` in the Linux. Not needed any more from build 15 on
-- *Repaired for build 15:* CalicOS can keep UTC in the clock. The tool that installs it beside Linux sets that, and Date and Time shows it. Not tried on the laptop yet
-
-**127. The file check names 82 problems on a partition that install_beside_linux.py made.** Low.
-- *Seen:* 2 January, HP 17 laptop. Each folder's entry for itself holds 0 instead of its place. mtools wrote it so. Files aren't affected
-- *Repaired for build 15:* the tool writes the right place now. Not tried on the laptop yet
-
-**128. CalicOS shows only one of the HP 17 laptop's two disks.** Medium.
-- *Seen:* 2 January. Both hang on the same controller in RAID mode. The one with CalicOS is there, the small one with Linux isn't
-- *Cause, as far as we know:* the disk sleeps, and its port says "nothing here" until it is woken
-- *Repaired for build 15:* ports without a link are woken once at the start. Passed in QEMU; not tried on the laptop yet
-
 **130. A computer that starts by BIOS gives up the update record when one of its two copies can't be read.** Medium.
 - *Found:* 2 January, writing tests for BIOS start-up. The menu then starts the boot sector's own kernel, also when B is the active system and A is half overwritten
 - *Repaired on a branch, for the build after 15.* A new installation brings it; the updater doesn't replace the menu
@@ -366,4 +352,7 @@ Every fault we know of, in one list. How it works is in [RECORDS.md](RECORDS.md#
 | 137 | Saved with Ctrl-S, undone with Alt-Backspace, closed with Esc: the file kept what had been undone. On a branch | 2 Jan, a review by Codex | For build 15 | `esc_vm.py` |
 | 138 | The Command Prompt or the simple screen chosen while an update waited for its first try: the try was made without a desktop, and a good update was thrown away | 2 Jan, a review by Codex | For build 15. The try waits for a normal start | `efi_slot.py` and `bios_slot.py`, prompt |
 | 139 | Without a desktop, the power button set to "ask" switched off without a question, and one set to "restart" could switch off when the settings loaded late. On a branch | 2 Jan, a review by Codex | For build 15. Set to ask, nothing happens there. The late settings weren't tried | `shutdown_vm.py textonly` |
-| 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10, 12 and 13 passed on all seven machines |
+| 126 | Beside Linux, one of the two systems started with the wrong time | 2 Jan, HP 17 laptop | For build 15. CalicOS can keep UTC in the clock, and the tool that installs it beside Linux sets that. On the laptop both systems were right to the second | `rtc_utc_vm.py` |
+| 127 | The file check named 82 problems on a partition that install_beside_linux.py had made | 2 Jan, HP 17 laptop | For build 15. On the laptop: 0 problems | `hw_test.py`, storage |
+| 128 | CalicOS showed only one of the HP 17 laptop's two disks: the other one slept | 2 Jan, HP 17 laptop | For build 15. Ports without a link are woken once. On the laptop: 4 ports without a link, and the second disk came after the reset | `raid_mode_vm.py` |
+| 34 | No version from 0.1.0 on had been tried in VirtualBox | 31 Dec | Tried with every build since build 7 | Builds 10 and 12 to 15 passed on all six machines that VirtualBox can start |
