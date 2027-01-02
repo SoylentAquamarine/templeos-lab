@@ -67,3 +67,11 @@ This page adds the layer in between: how two paired computers talk. Sharing fold
 ## To think about later: finding each other
 
 Steve, 2 January 2027, when he said that pings stay unanswered: "I would like to make a customizable CalicOS discovery protocol. Aside from ping. But that's a future thinking project." Nothing is designed or started. He decides when.
+
+## Tentative: one computer gathers for all
+
+The idea, from the night to 2 January 2027: the CalicOS computers choose one among them, and it gathers everyone's logs and lists of shared files.
+
+Steve, 2 January 2027, asked whether it goes into the plan: "Tentative. We have to figure out details. Right now, it's a way that we're enhancing our development mode."
+
+So it is for development mode for now. The details are open and Steve works them out first. Don't build it yet.
