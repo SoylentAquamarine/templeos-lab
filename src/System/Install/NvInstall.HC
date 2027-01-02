@@ -468,6 +468,12 @@ I64 NvIStage2(U8 lc,I64 sc,I64 sd,I64 c0,I64 d0)
   *(m+(BMHD2_COUNT_OFF-BMHD2_START))(U16 *)=offset(CFAT32Boot.code)+(BHD_BLK_CNT-BHD_CODE);
   *(m+(BMHD2_LBA_OFF-BMHD2_START))(U16 *)=offset(CFAT32Boot.code)+(BHD_DAP_BLK-BHD_CODE);
   a=m+(BMHD2_BLK_ARRAY-BMHD2_START);
+  if (a[3] && !a[4]) {//A menu from before there were two safe modes. The text is BootMHDIns's
+    a[4]=a[3];
+    StrPrint(m+(BMHD2_BOOT_MSG-BMHD2_START),"\n\r\n\rCalicOS Boot Loader\n\r\n\r1. Start CalicOS\n\r"
+	  "2. Command Prompt: no desktop\n\r3. Safe mode with Command Prompt\n\r"
+	  "4. Safe mode with Calico C Shell\n\r\n\rSelection (1 in 5 s):");
+  }
   for (i=0;i<8;i++) {
     v=a[i];
     if (v) {
