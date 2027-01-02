@@ -47,7 +47,7 @@ public CMenuEntry *MenuEntryFind(CMenu *haystack_menu,U8 *needle_full_name)
 //Just 2 levels -- across top and down are valid, currently.
   U8 *st,*st2;
   CMenuEntry *tmpse;
-  if (!haystack_menu || !needle_full_name)
+  if (!haystack_menu || !needle_full_name || !*needle_full_name)	//"" gave the menu itself, which is no entry
     return NULL;
   st=StrNew(needle_full_name);
   st2=StrNew(needle_full_name);
