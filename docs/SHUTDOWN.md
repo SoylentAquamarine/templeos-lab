@@ -79,7 +79,7 @@ One note in the log says what the steps did, for example `Shutdown steps: 2 prog
 A short press sets a bit in one of those registers. The task "Power" reads and clears it five times a second. The bit's interrupt stays switched off at the interrupt controller, as the kernel leaves it, so nothing is raised that nobody handles.
 
 - On a computer where the firmware still looks after the power hardware (most that start by BIOS, and QEMU), CalicOS asks it at the start to hand over. Every system that uses ACPI does this. **Not tried on real hardware.** After it, the firmware no longer reacts to the button itself
-- Not in safe mode, not while the setting is "do nothing", and not before the settings are loaded (in the text-only start they never are): then ACPI is left alone until something is switched off. That is the way to keep CalicOS from the power hardware of a computer that doesn't take it well
+- Not in safe mode, not while the setting is "do nothing", and not before the settings are loaded (the Command Prompt without a desktop loads them too, so the button works there as set, from about 20 seconds after the start): then ACPI is left alone until something is switched off. That is the way to keep CalicOS from the power hardware of a computer that doesn't take it well
 - A computer whose button isn't of the simple kind (the tables say so) isn't watched, and neither is one where "off" wasn't understood. Control Panel > Power says which it is
 
 ## To check on the HP and the MacBook

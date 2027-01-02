@@ -1606,7 +1606,7 @@ U0 SdWatchTask(I64)
     try {
       //The power button. Safe mode leaves ACPI alone until something is switched off, and so
       //does the setting "do nothing": the way to keep CalicOS from the power hardware
-      //And nothing before the settings are loaded (never, in the text-only start): until
+      //And nothing before the settings are loaded (StartUp/CmdStart does it without a desktop): until
       //then nobody knows whether "do nothing" is set. They are there a moment after SetNum is
       if (!tried && sys_boot_blk!=3) {
 	if (SdFun("SetNum")) {
