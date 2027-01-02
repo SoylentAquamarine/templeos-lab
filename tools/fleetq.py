@@ -1193,6 +1193,8 @@ class Service:
         for h, st in self.states.values():
             if any(e["state"] == "waiting" and e["who"] != "standing" for e in st["entries"]):
                 return
+            if fleet.overloaded(st):
+                continue
             places = min(h.places, st["places"])
             free += max(0, places - fleet.places_used(st, h, [], places, "side"))
         # started and not yet on a sheet

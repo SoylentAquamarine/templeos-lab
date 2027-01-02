@@ -613,6 +613,12 @@ def rank(c):
     return (c["prio"] != "core", c["t0"], c["pid"])
 
 
+def overloaded(st):
+    """More to do than its processors can: no random tests there now. They would slow builds down, and make tests
+    that measure time fail by chance (2 January 2027)."""
+    return (st.get("load") or 0) > float(os.environ.get("FLEET_LOADMAX", 1.5)) * (st.get("cores") or 1)
+
+
 def choose(links, me, states):
     """links: the computers this job may use, here first. states: name -> status of those reached.
     -> (host name, free now) or (None, False). A free place: here if free, else the one with the most.
@@ -633,13 +639,14 @@ def choose(links, me, states):
         ahead = sum(c.get("weight", 1) for c in others if rank(c) < rank(me) and h.name not in c["bad"] and c["mem"] <= st["mem"] and
                     (c["state"] == "choosing" or (c["state"] == "queued" and c["host"] != h.name)))
         free = places - used - ahead
-        if st["mem"] < me["mem"]:
+        late = me.get("who") == "standing" and overloaded(st)
+        if st["mem"] < me["mem"] or late:
             free = 0
         if free >= min(me.get("weight", 1), places):
             key = (h.ssh is not None, -free / places, i)
             if best is None or key < best[0]:
                 best = (key, h.name)
-        key = ((max(0, used - places) + 1) / places, h.ssh is not None, i)
+        key = (late, (max(0, used - places) + 1) / places, h.ssh is not None, i)
         if queue is None or key < queue[0]:
             queue = (key, h.name)
     if best:

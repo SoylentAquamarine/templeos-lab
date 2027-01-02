@@ -372,6 +372,12 @@ class Choosing(unittest.TestCase):
     def test_here_first(self):
         self.assertEqual(self.choose(self.state(1), self.state(), self.state()), ("here", True))
 
+    def test_random_tests_spare_an_overloaded_computer(self):
+        busy, free = dict(self.state(), load=7.0, cores=4), dict(self.state(), load=3.0, cores=4)
+        self.assertEqual(self.choose(busy, free, None, who="standing"), ("box", True))
+        self.assertEqual(self.choose(busy, free, None, who="core job"), ("here", True))
+        self.assertEqual(self.choose(busy, None, None, who="standing"), ("here", False))
+
     def test_the_emptiest_of_the_others(self):
         self.assertEqual(self.choose(self.state(2), self.state(1), self.state(1)), ("big", True))
 
