@@ -517,27 +517,27 @@ def nostart(image):
 DEV = b"CalicOS development mode 1: on\n"
 DEV_TRY = r'''
     if (++g_told==10) {
-      U8 *f="C:/etc/Developer.TXT",*w="CalicOS development mode 1: on\n",*t;
+      U8 *dfile="C:/etc/Developer.TXT",*dline="CalicOS development mode 1: on\n",*dbad;
       Bool (*dev)();
       Bool (*put)(Bool on);
       dev=HashFind("DevMode",adam_task->hash_table,HTT_FUN)(CHashFun *)->exe_addr;
       put=HashFind("DevModePut",adam_task->hash_table,HTT_FUN)(CHashFun *)->exe_addr;
       Say("dev as it was %d",(*dev)());
-      FileWrite(f,w,StrLen(w));
+      FileWrite(dfile,dline,StrLen(dline));
       Say("dev right %d",(*dev)());
-      FileWrite(f,w,StrLen(w)-1);
+      FileWrite(dfile,dline,StrLen(dline)-1);
       Say("dev short %d",(*dev)());
-      FileWrite(f,w,StrLen(w)+1);
+      FileWrite(dfile,dline,StrLen(dline)+1);
       Say("dev long %d",(*dev)());
-      t=StrNew(w);
-      t[3]='X';
-      FileWrite(f,t,StrLen(t));
+      dbad=StrNew(dline);
+      dbad[3]='X';
+      FileWrite(dfile,dbad,StrLen(dbad));
       Say("dev changed %d",(*dev)());
-      FileWrite(f,t,0);
+      FileWrite(dfile,dbad,0);
       Say("dev empty %d",(*dev)());
       Say("dev put on %d",(*put)(TRUE)*10+(*dev)());
       Say("dev put off %d",(*put)(FALSE)*10+(*dev)());
-      DirMk(f);
+      DirMk(dfile);
       Say("dev folder %d",(*dev)());
       Say("dev end");
     }
