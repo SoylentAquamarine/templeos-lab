@@ -553,13 +553,19 @@ def window(g, say):
     # Ctrl-C in the middle of a big copy
     g.ask(BIG_MAKE, seconds=200)
     free = g.num("DrvUnused('C')")
-    w.type("copy big.dat big2.dat\n")
-    g.monitor("sendkey ctrl-c 1500")
-    t = w.until(lambda t: t.endswith("C:\\Home>") and "copy big.dat" in t, 120)
-    time.sleep(3)
-    t = w.text()
-    stopped = "Stopped: 0 of 1 files were copied." in t.split("copy big.dat")[-1]
-    time.sleep(2)
+    for _ in range(4):  # the copy takes under a second on a quick computer: a key that comes late is tried again
+        w.type("cls\n")
+        w.until(lambda t: t == "C:\\Home>")
+        w.type("copy big.dat big2.dat")
+        g.key("ret", pause=0)
+        g.monitor("sendkey ctrl-c 800")
+        w.until(lambda t: t.endswith("C:\\Home>") and "copy big.dat" in t, 120)
+        time.sleep(3)
+        t = w.text()
+        if "1 file copied." not in t:
+            break
+        g.ask('Del("C:/Home/big2.dat");rb="";', seconds=60)
+    stopped = "Stopped: 0 of 1 files were copied." in t
     say(stopped and not there(g, "C:/Home/big2.dat") and g.num("DrvUnused('C')") == free,
         "Ctrl-C in the middle of one big file: stopped, said, and its room is free again", t[-400:])
 
