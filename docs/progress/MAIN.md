@@ -1,25 +1,27 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 15:40): build 17 passed its series, VirtualBox is next
+## Now (2 Jan 2027, 15:50): build 17 is in its last checks, a new session takes over
 
-**A new session has taken over,** at Steve's word: the core first, idle computers filled with side jobs, each on the cheapest model that can do it, questions in the roadmap.
-
-**In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
+**In short.** Build 15 of 0.1.4 is released: in main and on the HP. Build 16 is on the MacBook and the HP 17 laptop, all automatic tests passed (it calls itself "build 15" by mistake). Build 17 holds all of it and more, and passed its full series.
 
 **Next**
-1. Build 16: the full series (171), VirtualBox, the MacBook and the HP 17 laptop are done. The HP is left, after its trial starts. In it: the whole Command Prompt, the dictionary of our own, BIOS start repairs, small repairs. It is meant to become 0.1.5
-2. The HP's own starter: trial starts on the real HP. "For good" comes after a look at the results. Then the new loader on the MacBook
-3. Build 17: the full series (178 steps) is through, VirtualBox runs, then the computers. Suggested to Steve: this one becomes 0.1.5, and the HP skips build 16. In it: the compiler's old faults, sound under load, a processor's first task (problem 144), the login screen (off until somebody makes an account), the examples out, the installer's questions, unit tests as a fixed step
-4. Accounts (13): the login screen is in build 17, next are the answers to questions 1, 2 and 6, a guest, and locking after 10 minutes. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
-5. What only a person can hear or feel is listed as not tested (Steve, 2 January)
+1. Build 17: VirtualBox found that its new sound driver was silent there. Repaired and built; the sound tests and VirtualBox run again by themselves. If they pass: the MacBook, the laptop, then the records and main
+2. The HP's own starter: three trial starts, when Steve is near it (Q26). Then build 17 on the HP
+3. Suggested to Steve: build 17 becomes 0.1.5, and the HP skips build 16
+4. Accounts (13): the login screen is in build 17, off until somebody makes an account. Next: the answers to questions 1, 2 and 6, a guest, locking after 10 minutes
+5. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
+6. The compiler: `&&` and `||` as values. Sound: refilled from the timer
 
-**No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
+**In build 17:** the whole Command Prompt, our own dictionary, BIOS start repairs, the compiler's old faults (0.16), sound under load, a processor's first task (problem 144), the login screen, the examples out, the installer's questions, unit tests as a fixed step
 
-**Helpers with a model (note 66, full speed until Sunday, 7 pm):** on Opus: compiler, kernel and sound, the HP's starter, accounts (13), the IPv4 upgrade (15a), ring 3, the scheduler. On Sonnet: the Command Prompt, a part of the IPv4 upgrade, the word list (note 67). Codex reviews. Paused: RISC-V
-
-**Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
+**How we work:** the core first, idle computers filled with side jobs, the cheapest model that can do it ([TOKENS.md](../TOKENS.md)). Full speed until Sunday, 7 pm. Questions are in [the roadmap](../../ROADMAP.md#questions-for-steve). What only a person can hear or feel is listed as not tested
 
 ## Log
+
+**2 Jan, 15:50. VirtualBox stopped build 17: its sound card was silent.**
+- *Cause, measured:* VirtualBox moves the card's place in large steps, and the new driver took those for errors. Four machines failed, the two with the other kind of card passed, and so did every other check
+- *Repair:* the driver names its buffer to the card in 32 pieces, so the steps are small. With that set by hand, the sound played. The build with it is being tested
+- Build 17 isn't on any computer yet. The session hands over to a new one, the checks go on without it
 
 **2 Jan, 15:40. Build 17: 176 of 178 passed.**
 - The other two had faults of their own, and pass since they were corrected: the unit tests (334) and the login test
