@@ -596,6 +596,8 @@ Claude Code itself running on CalicOS is a separate, much larger goal. See [Main
 
 ## Later: a CalicOS keyboard computer
 
+**Newer, Steve, 2 January 2027: something that can be bought, not built.** A Raspberry Pi 400 or 500, polished as a showcase. See [RELEASE-TARGETS.md](docs/RELEASE-TARGETS.md#calicos-in-a-keyboard-the-showcase). Where the list below says otherwise, that wins.
+
 Steve's idea, 27 December 2026: a small PC board inside a keyboard, the size and shape of an Atari 600XL, that starts CalicOS. For when the system is stable.
 
 - [ ] It has to be an ordinary PC processor (x86-64). A Raspberry Pi is ARM, and CalicOS and its compiler only make x86 code
