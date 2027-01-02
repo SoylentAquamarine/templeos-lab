@@ -4,7 +4,9 @@
 
 #define CMDP_FG		LTGRAY
 
-CCmdp *cmdp_front=NULL;		//The one that was started last: CmdpScreenText
+CCmdp *cmdp_front=NULL;		//The one that was started last, and its task: CmdpScreenText
+CTask *cmdp_front_task=NULL;
+I64 cmdp_front_num;
 
 //================================ The picture
 
@@ -284,6 +286,8 @@ public U0 CmdPromptHere()
   Fs->user_data=c;
   Fs->draw_it=&CmdpDraw;
   cmdp_front=c;
+  cmdp_front_task=Fs;
+  cmdp_front_num=Fs->task_num;
   while (!c->quit) {
     try {
       CmdpNoScrollBar;
@@ -346,7 +350,8 @@ public U8 *CmdpScreenText()
 {//What the last started window holds. Free it
   U8 *res,*all,*in;
   CCmdp *c=cmdp_front;
-  if (!c) return StrNew("");
+  if (!c || !TaskValidate(cmdp_front_task) || cmdp_front_task->task_num!=cmdp_front_num)
+    return StrNew("");		//A window that was ended took its text with it
   all=CmdpTextGet(c);
   if (c->typing) in=MStrPrint("%s%s%s",all,c->pmt,c->in);
   else in=StrNew(all);

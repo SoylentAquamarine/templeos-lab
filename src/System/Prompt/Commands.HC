@@ -6,6 +6,15 @@
 
 //================================ Paths
 
+U8 *CmdpShort(U8 *path)
+{//The walled terminal's checks don't list a folder with a longer path: refuse it here, with a message
+  if (path && StrLen(path)>R3F_NAME_MAX) {
+    Free(path);
+    return NULL;
+  }
+  return path;
+}
+
 U8 *CmdpAbs(CCmdp *c,U8 *name)
 {//What a typed name means, whole, as C:/Home/a.TXT. NULL: it isn't for here. Nothing is said. Free it
   U8 *st,*s,*dir=NULL;
@@ -27,10 +36,10 @@ U8 *CmdpAbs(CCmdp *c,U8 *name)
 	s=StrNew(".");
       }
       Free(st);
-      return R3ShellAbs(c->w,s,dir);
+      return CmdpShort(R3ShellAbs(c->w,s,dir));
     }
   }
-  return R3ShellAbs(c->w,st);
+  return CmdpShort(R3ShellAbs(c->w,st));
 }
 
 U0 CmdpRefused(CCmdp *c,U8 *name)
@@ -38,7 +47,7 @@ U0 CmdpRefused(CCmdp *c,U8 *name)
   if (name[1]==':' && 'A'<=ToUpper(*name)<='Z' && !Let2Drv(ToUpper(*name),FALSE))
     CmdpPrint(c,"There is no drive %c:.\n",ToUpper(*name));
   else
-    CmdpPrint(c,"\"%s\" can't be used here.\nIt is not a name a file can have, or it is kept closed\n(keys, passwords, the log).\n",name);
+    CmdpPrint(c,"\"%s\" can't be used here.\nIt is not a name a file can have, or the path is too long, or it is\nkept closed (keys, passwords, the log).\n",name);
 }
 
 Bool CmdpIsDir(U8 *path)

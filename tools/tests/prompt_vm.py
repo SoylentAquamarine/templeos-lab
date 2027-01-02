@@ -196,6 +196,9 @@ def lang(g, say):
         and "Keys.HC  " not in r, "keys, passwords and the log stay closed however it is written", r)
     say(r.count("can't be used here") >= len(tries) - 3, "and it says so", r)
 
+    long = "/".join(["n" * 30] * 5)
+    r = run(g, f"cd {long}", f"dir {long}")
+    say(r.count("the path is too long") == 2, "a path longer than the checks take", r)
     r = run(g, "drives")
     say(re.search(r"^C: +\w+ +FAT32 +[\d,]+ bytes free", r, re.M) and re.search(r"^D: ", r, re.M), "drives", r)
     r = run(g, "ver", "date", "time", "mem")
@@ -429,6 +432,20 @@ def window(g, say):
     g.key("shift-esc")
     time.sleep(2)
     say(w.text() == "", "Shift-Esc closes it")
+    w.type("CmdPrompt;\n")
+    w.until(lambda t: t.endswith("C:\\Home>"), 30)
+    w.type("type big.txt /p\n")
+    t = w.until(lambda t: "Press a key to go on" in t)
+    g.key("ctrl-alt-c")
+    t = w.until(lambda t: t.endswith("C:\\Home>"))
+    say("^C" in t and t.endswith("C:\\Home>") and "line 0400" not in t, "Ctrl-Alt-C stops a command, and the window stays", t[-600:])
+    t = w.line("ver", "build")
+    say(t.endswith("C:\\Home>"), "and it goes on", t[-300:])
+    w.type("type big.txt /p\n")
+    w.until(lambda t: "Press a key to go on" in t)
+    g.key("shift-esc")
+    time.sleep(2)
+    say(w.text() == "", "Shift-Esc while a command waits closes it")
 
 
 PARTS = {"lang": lang, "fuzz": fuzz, "window": window}
