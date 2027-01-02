@@ -41,6 +41,16 @@ Everyone can read this file. No passwords, keys, or private things.
 - **When there is time, as a side job:** go through the source for what is made for only one of the two, and write down what you find. `tools/hp` is for our own work and may stay, as long as nothing in the image needs it
 - Nothing that runs now is stopped, and build 9 doesn't wait for this
 
+**68. A clean code base from start to finish, before the public release.** *Steve, 2 Jan 13:03* (Q19). A condition for the release, together with the new video (Q18). It includes the history on GitHub: the dictionary, Terry's essays, slurs, his address, phone number and e-mail, and whatever the last look finds.
+- **Write the plan now, do it once, shortly before the release,** and only after Steve has read the plan and named the day. Nothing is rewritten before
+- **The narrow place:** after a rewrite GitHub still keeps the old commits in pull requests, in copies by others and in its store, until its support removes them. So compare two ways: rewriting this repository, or **a new public one that starts clean,** with this one kept private as the full record. *The planning chat thinks the second is simpler and surer,* and it loses nothing that he wants to learn from
+- A complete copy with everything first, in two places, and tried out
+- Lists of searched words, and our own report `docs/TERMS_AUDIT.md`, which quotes the worst ones, don't belong in the public one either
+- Licences and credit to Terry stay as they must be
+- Checked at the end by searching every version of every file, not only the newest
+
+**69. The network icon beside the clock says more.** *Steve, 2 Jan 13:04:* "Needs to have an indicator of activity, of the link state. If the cable gets unplugged, it needs a red X." **GUI list, not now.** It blinks when data moves, shows a red X without a cable within a second or two, and says in words what is wrong when one points at it. Needs the link state from each network driver, also when it comes back.
+
 **67. The old dictionary goes out, ten words of ours come in.** *Steve, 2 Jan 10:51,* after he heard that the old Webster's has racial slurs as entries, and the word list for completing too: "Oh yeah, we have to fix that. ... What if we weeded the dictionary down to 10 samples? So that everything functioned, but they were nice generic samples."
 - **Both files,** `ACDefs.DATA` (26 MB) and `ACWords.DATA` (1.3 MB) in `System/Adam/AutoComplete`, are replaced by small ones in the same format, with **the same ten words** and meanings. Nothing is filtered out of the old ones: a filter would miss some
 - **The words and their meanings are written new,** friendly and everyday. *Suggestion:* apple, bridge, cat, garden, island, lantern, music, river, star, window. Not copied from a dictionary
@@ -78,6 +88,20 @@ Everyone can read this file. No passwords, keys, or private things.
 - **Be ready to stop at any moment:** everything committed and pushed after each step, and MAIN.md says where each job stands. When the quota is gone, tests and builds that need no model go on
 - One line in the log in the morning and in the evening: how much of the week is used
 - About 4 January the API key comes. Then the jobs for Haiku and Sonnet go to the API worker first ([API-WORKER.md](../API-WORKER.md))
+
+**More ways to save, from several sides.** *Steve, 2 Jan 13:08.* The first four cost nothing and can be done now, the others from Sunday, 7 pm.
+1. **The setting for Sonnet** as the usual model of helpers (Q24: yes)
+2. **Short files to start from.** MAIN.md has 187 KB, the roadmap 108 and these notes 76. A session or helper that reads all three has used something like 90,000 tokens before it begins. So: MAIN.md holds only what is now and the last two days, older days go into one file for each day. Notes that are done move to a file of their own. A helper gets its job and the few lines it needs, not "read the roadmap"
+3. **A new conversation for each big job,** with the state written down before. A conversation of several days is sent along again with each step
+4. **Codex gets more:** second looks, tests, tools, help pages. It has a quota of its own, and Steve wants it used first where it can do the job
+5. **The API credits** from about 4 January, on top of the plan: Haiku and Sonnet jobs
+6. **Lower effort** for Opus where the way is clear, high effort only for designs and faults nobody understands
+7. **Fewer, larger builds.** One a day with everything that is ready. Each round of a build costs reading, whether it has one change or twenty
+8. **One thorough look before a merge,** not several by different helpers. Two only for storage, memory, loader and security
+9. **Nothing new.** No side job outside the core until the week starts again
+10. The planning chat uses the same quota. It collects small changes and writes them together
+
+Write down after three days which of these saved something.
 
 **65. Everything Terry made goes into a Demos folder.** *Steve, 2 Jan 01:45:* "I want all of the games that used to be under the demo folder to get moved back to the demo folder because they're not really games." He was told that this includes real ones such as Tic-Tac-Toe and Flap Bat: "All of Terry's games put in the demos." *And at 01:47,* asked about the applications: "Yeah, everything Terry made, put in demos, and then under demos, sort by games and other stuff." This is about games, programs and examples, not about the system itself.
 

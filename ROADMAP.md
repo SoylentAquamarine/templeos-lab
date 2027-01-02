@@ -37,18 +37,18 @@ Steve, 2 January 2027: "put all questions in the roadmap and I will answer them.
 ### Releases and GitHub
 
 - **Q18. May the image of 0.1.5 be uploaded to GitHub's Releases page** when all its tests have passed? Nobody is told about it until you say so. *Suggestion:* yes, after the check for keys and private things. **Answer:** **No, not yet.** "I want to make it more of an official presence rather than limp into existence. I want to unveil a little bit, so let's stay private, prepare for that, but we have to prepare for a couple of things to be in place before we hit the go button." *So nothing is uploaded, not even quietly. Everything is made ready: the image and its check for private things, the download page, the change log. Before it: a new video with pictures from the screen and descriptions, which he makes with another session. He gives the word himself.*
-- **Q19. The old dictionary with the slurs is gone from the next build, but GitHub still has it in the history.** Taking it out means rewriting the whole history: every commit gets a new number, and every copy has to be fetched again. *Suggestion:* leave it. **Answer:**
+- **Q19. The old dictionary with the slurs is gone from the next build, but GitHub still has it in the history.** Taking it out means rewriting the whole history: every commit gets a new number, and every copy has to be fetched again. *Suggestion:* leave it. **Answer:** **Take it out, as the one exception to "never rewrite history".** "We have to have a sanitized code base, and that's one of the reasons I don't want to release until we're ready. That's one of the requirements for public release is to make sure that we have a start to finish sanitized code base." *How: note 68. Not before he has seen the plan and given the day.*
 
 ### Hardware
 
-- **Q20. The MacBook, sound and trackpad pointer:** this was "to be decided" on 31 December. Is anything still wrong with them? Just describe it. **Answer:**
-- **Q21. USB sticks: may Claude Code write a stick that is plugged in for CalicOS, without asking each time?** *Suggestion:* yes, if it is the stick you named, and after checking its name and size. **Answer:**
-- **Q22. The local AI model (Ajax): install the program Odysseus for it now?** *Suggestion:* wait for the computer with the Tesla card. **Answer:**
+- **Q20. The MacBook, sound and trackpad pointer:** this was "to be decided" on 31 December. Is anything still wrong with them? Just describe it. **Answer:** "No, the MacBook looks good." He wants more from the network icon beside the clock: note 69, on the GUI list.
+- **Q21. USB sticks: may Claude Code write a stick that is plugged in for CalicOS, without asking each time?** *Suggestion:* yes, if it is the stick you named, and after checking its name and size. **Answer:** "Just for the development machines, absolutely. Any thumbsticks I put into the development machines, it can go ahead and use at will." *He was told that this means thumb sticks, not external hard disks, and that what is on them gets erased.*
+- **Q22. The local AI model (Ajax): install the program Odysseus for it now?** *Suggestion:* wait for the computer with the Tesla card. **Answer:** Wait. "Let's just be in archival mode for now until we are able to run them for real." He keeps the model so that it can't be taken back, and wants to gather a few more. *So: keep the files safe with their licence and a checksum, install nothing for them until the computer with the Tesla card runs.*
 
 ### Claude Code itself
 
-- **Q23. May Claude Code use the CalicOS computers as tools of its own (MCP)?** It is ready and has to be switched on once. *Suggestion:* yes. **Answer:**
-- **Q24. May helpers use the cheaper model Sonnet by default?** It is one setting. Until then the model is named for each helper. *Suggestion:* yes. **Answer:**
+- **Q23. May Claude Code use the CalicOS computers as tools of its own (MCP)?** It is ready and has to be switched on once. *Suggestion:* yes. **Answer:** **Yes, switch it on.** "For developer mode, absolutely it needs to be on by default and use all the tools you can." And: "We need to have a control panel section to enable and disable that type of stuff." *So a part of the Control Panel for remote control, each kind with its own switch. Suggested: off for everybody who isn't in developer mode.*
+- **Q24. May helpers use the cheaper model Sonnet by default?** It is one setting. Until then the model is named for each helper. *Suggestion:* yes. **Answer:** **Yes.** "Save allowance, please. We're going to switch into a mode where we're going to run out of tokens, so we need multiple angles on how to save tokens." *The angles are in note 66.*
 
 ### Not questions: only you can do these, when it suits you
 
