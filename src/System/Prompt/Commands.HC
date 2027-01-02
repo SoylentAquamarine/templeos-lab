@@ -260,7 +260,10 @@ U0 CmdpDir(CCmdp *c,CCmdpLine *a)
     if (StrOcc(st,'*') || StrOcc(st,'?')) CmdpPut(c,"* and ? can only be in the last part of a name.\n");
     else if (!(dir=CmdpAbs(c,st))) CmdpRefused(c,name);
     else if (!CmdpIsDir(dir)) {
-      CmdpPrint(c,"There is no folder called %s.\n",st);
+      s=CmdpShow(st);
+      if (StrLen(s)>1 && s[StrLen(s)-1]=='\\') s[StrLen(s)-1]=0;
+      CmdpPrint(c,"There is no folder called %s.\n",s);
+      Free(s);
       Free(dir);
       dir=NULL;
     }

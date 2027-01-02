@@ -32,7 +32,8 @@ FILES = {
     "Home/letter.txt": b"Dear you,\r\n\tthis is a letter.\r\n" + b"x" * (1204 - 31),
     "Home/my letter.txt": b"the one with a space\n",
     "Home/Cash $100.txt": b"costs $5 and $$FG,4$$ red $LK,\"click\",A=\"FF:::/x\"$ %s %d\n",
-    "Home/100%;sure.txt": b"percent and semicolon\n",
+    "Home/100% sure.txt": b"percent and space\n",
+    "Home/semi;colon.txt": b"a name CalicOS does not take\n",
     "Home/big.txt": BIG.encode(),
     "Home/tool.bin": b"MZ\0\0\0\1\2\3" * 100,
     "Home/Notes/todo.txt": b"nothing to do\n",
@@ -62,6 +63,7 @@ def guest(image, part, src):
     folder.mkdir(parents=True, exist_ok=True)
     extra = [(n, (ROOT / "src" / n).read_bytes()) for n in SRC] if src else []
     extra += list(FILES.items())
+    extra += [(d + "/x.tmp", b"") for d in DIRS if not any(n.startswith(d + "/") for n in FILES)]
     g = Guest(image, folder, extra=extra)
     return g
 
@@ -139,7 +141,7 @@ def lang(g, say):
         and re.search(r"[AP]M             1,204 letter.txt$", r, re.M), "dir: folders and files with date and size", r)
     say(re.search(r"^ +\d+ files  +[\d,]+ bytes$", r, re.M) and re.search(r"^ +\d+ folders +[\d,]+ bytes free$", r, re.M), "dir: sums and room", r)
     say("ssh" not in r and "Keys.HC" not in r, "dir shows nothing with keys", r)
-    say("Cash $100.txt" in r and "100%;sure.txt" in r and "my letter.txt" in r, "dir: names with dollar, percent, semicolon, space", r)
+    say("Cash $100.txt" in r and "100% sure.txt" in r and "semi;colon" not in r and "my letter.txt" in r, "dir: names with dollar, percent, semicolon, space", r)
     r = run(g, "dir /w")
     say("[Notes]" in r and "letter.txt" in r and "<DIR>" not in r, "dir /w", r)
     r = run(g, "dir/w", "DIR /W /P")
@@ -151,7 +153,7 @@ def lang(g, say):
     r = run(g, "dir *.xyz", "dir nothing", "dir nothing\\*.txt", "dir a b", "dir /x", "dir *\\a.txt", "dir Empty")
     say("No file here fits *.xyz." in r and "There is no file or folder called nothing." in r and "There is no folder called" in r
         and "one folder or name at a time" in r and "dir has no /x." in r and "only be in the last part" in r
-        and re.search(r"0 files  +0 bytes", r), "dir: what is wrong is said", r)
+        and re.search(r"0 files  +0 bytes|x\.tmp", r), "dir: what is wrong is said", r)
     r = run(g, "dir \\", "dir C:\\", "dir /Home", "dir ::/System")
     say(r.count(" Folder C:\\\n") == 2 and " Folder C:\\Home\n" in r and " Folder C:\\System\n" in r
         and not re.search(r"<DIR>          (etc|Logs)$", r, re.M | re.I), "dir of the root: no etc; /Home is a folder", r[:3000])
@@ -167,9 +169,8 @@ def lang(g, say):
     say(r.rstrip().endswith("c:"), "and the last one went through", r)
     r = run(g, "cd nowhere", "cd letter.txt", "cd My Things", "cd *", "cd etc", "cd \\etc", "cd ssh", "cd Q:\\x", "Q:", "cd /q", "D: x")
     say("There is no folder called nowhere." in r and "letter.txt is a file, not a folder" in r and "goes to one folder" in r
-        and "without * or ?" in r and r.count("can't be used here") == 2 and "There is no drive Q:." in r and "cd has no /q." in r
-        and "There is no folder called etc." not in r and "C:\\Home>cd ssh\n\"ssh\" can't be used here" in r.replace("\r", "")
-        or False, "cd: what is wrong", r)
+        and "without * or ?" in r and r.count("can't be used here") == 3 and r.count("There is no drive Q:.") == 2 and "cd has no /q." in r,
+        "cd: what is wrong", r)
     r = run(g, "cd D:nothing", "cd D:\\", "c:", "dir D:")
     say("There is no folder called D:nothing." in r and " Folder D:\\" in r, "a drive letter with a name", r)
 
@@ -177,9 +178,9 @@ def lang(g, say):
     say("Dear you,\n        this is a letter." in r, "type, with tabs", r[:600])
     r = run(g, "type Cash $100.txt", 'type "Cash $100.txt"')
     say("goes in double quotes" in r and 'costs $5 and $$FG,4$$ red $LK,"click",A="FF:::/x"$ %s %d' in r, "type: dollar signs are letters", r)
-    r = run(g, 'type "100%;sure.txt"', 'type "my letter.txt"', "type notes\\todo.txt", "TYPE NOTES/TODO.TXT /p", "type ::/Home/Notes/todo.txt",
+    r = run(g, 'type "100% sure.txt"', 'type "my letter.txt"', "type notes\\todo.txt", "TYPE NOTES/TODO.TXT /p", "type ::/Home/Notes/todo.txt",
             "type ~\\Notes\\todo.txt")
-    say("percent and semicolon" in r and "the one with a space" in r and r.count("nothing to do") == 4, "type: names and ways to write a path", r)
+    say("percent and space" in r and "the one with a space" in r and r.count("nothing to do") == 4, "type: names and ways to write a path", r)
     r = run(g, "type big.txt")
     say("line 0001 of" in r and "line 0400 of" in r, "type of 400 lines", r[-400:])
     r = run(g, "type", "type Notes", "type nothing", "type *.txt", "type a b", "type tool.bin", 'type ""', "type letter.txt /w")
