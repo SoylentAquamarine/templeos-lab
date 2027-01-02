@@ -445,7 +445,7 @@ U0 CkVirtio()
 I64 ck_edge=0;	//So long the last edge took with the 32 steps on both sides of it, in the processor's steps
 U0 CkCount(I64)
 {//Counts the made-up counter over the edge. Every other time the upper half is late, then early.
-//Near the edge it counts in eights: HPET() waits there, 1000 tries at the most. A chip is past it after 5 or so, but 64
+//Near the edge it counts in sixteens: HPET() waits there, 1000 tries at the most. A chip is past it after 5 or so, but 64
 //single steps with their PAUSE take longer than 1000 tries on some computers
   I64 r,i,t;
   for (r=1;r<=2000;r++) {
@@ -455,8 +455,8 @@ U0 CkCount(I64)
       PAUSE
     }
     t=GetTSC;
-    for (i=0;i<4;i++) {	//To FFFFFFFF
-      ck_cell[0]+=8;
+    for (i=0;i<2;i++) {	//To FFFFFFFF
+      ck_cell[0]+=16;
       PAUSE
     }
     if (r&1) {
@@ -468,8 +468,8 @@ U0 CkCount(I64)
       PAUSE PAUSE PAUSE
       ck_cell[0]=0;
     }
-    for (i=0;i<4;i++) {
-      ck_cell[0]+=8;
+    for (i=0;i<2;i++) {
+      ck_cell[0]+=16;
       PAUSE
     }
     ck_edge=GetTSC-t;
@@ -525,7 +525,7 @@ U0 CkHalves()
     if (!which) *cnt=NULL;
     POPFD
     sum+=MinI64(ck_edge,wait);
-    if (!which && ck_edge>wait/2) {//HPET() may have given up: the host let the made-up clock stand there
+    if (!which && ck_edge>wait) {//HPET() may have given up, never sooner: the host let the made-up clock stand there
       stood++;
       if (n) stood_bad++;
     } else if (n) bad[which]++;
