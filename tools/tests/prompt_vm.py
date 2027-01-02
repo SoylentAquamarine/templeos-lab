@@ -101,7 +101,7 @@ class Check:
 
 def run(g, *lines, seconds=60):
     """What a new prompt shows after these lines."""
-    return g.ask(f"rb=CmdpRun({lit(chr(10).join(lines))});", seconds=seconds)
+    return g.ask(f"Free(rb);rb=CmdpRun({lit(chr(10).join(lines))});", seconds=seconds)
 
 
 def there(g, path):
