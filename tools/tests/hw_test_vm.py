@@ -153,6 +153,7 @@ def freeze(vm, still):
 
 
 def main():
+    signal.signal(signal.SIGINT, signal.default_int_handler)    # Started in the background it is ignored, also in "stop"
     args = [a for a in sys.argv[1:] if a[0] != "-"]
     image, cases = Path(args[0]).resolve(), args[1:] or ["all", "trial", "stop", "poor", "broken"]
     folder = ROOT / "build/hwtestvm"
