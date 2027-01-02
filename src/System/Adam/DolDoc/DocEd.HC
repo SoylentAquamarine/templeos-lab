@@ -115,6 +115,19 @@ U8 *EdDollarTypeCB(CDoc *,CDocEntry *doc_e,CTask *mem_task)
   return st;
 }
 
+#define DOF_BUTTON_ONLY 0x80
+
+Bool DocButtonView()
+{//A click sends Esc without a scan code. A physical Esc cancels.
+  I64 ch,sc;
+  while (TRUE) {
+    ch=GetKey(&sc);
+    if (ch==CH_ESC) return sc.u8[0]!=SC_ESC;
+    if (ch==CH_SHIFT_ESC) return FALSE;
+    if (ch==CH_SPACE || ch=='\n') PutKey(ch,sc);
+  }
+}
+
 public Bool DocEd(CDoc *doc,I64 dof_flags=0)
 {//Live for user interaction. End on <ESC> or <SHIFT-ESC>.
   CDoc *old_put_doc	  =DocPut,
@@ -208,7 +221,8 @@ public Bool DocEd(CDoc *doc,I64 dof_flags=0)
     if (doc->flags&DOCF_SIZE_MIN)
       Refresh(2,TRUE);
   }
-  res=View;
+  if (dof_flags&DOF_BUTTON_ONLY) res=DocButtonView;
+  else res=View;
 
   DocLock(doc);
   if (res) {

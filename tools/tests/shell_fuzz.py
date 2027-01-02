@@ -212,6 +212,7 @@ U0 FzMods()
   FileWrite("::/Home/MODS.TXT",good,StrLen(good));
 }
 CTask *fz_task=NULL;
+Bool fz_rest=FALSE,fz_rests=FALSE;	//While the memory is filled on purpose, the spy rests: it would get none either
 U0 FzSpy(I64)
 {//What every window says, for when it gets stuck
   CTask *t;
@@ -219,7 +220,11 @@ U0 FzSpy(I64)
   U8 *b;
   I64 z,bp;
   while (TRUE) {
-    Sleep(5000);
+    for (z=0;z<100;z++) {
+      Sleep(50);
+      while (fz_rest) {fz_rests=TRUE; Sleep(50);}
+      fz_rests=FALSE;
+    }
     if (TaskValidate(fz_task) && sys_focus_task!=fz_task) WinToTop(fz_task);	//Ctrl-Alt-C goes to the window in front
     o=DocNew;
     DocPrint(o,"%T, %d s\n",Now,cnts.jiffies/JIFFY_FREQ);
@@ -322,6 +327,8 @@ U0 FzFull(I64)
 {//Out of memory, by small requests and by large ones: an exception, and everything goes on
   I64 k,n,caught=0,**first,**m;
   U8 *more[20],*st=StrNew("caught 0",adam_task);	//Before it's full: what this task frees stays in pieces of 300
+  fz_rest=TRUE;
+  for (k=0;k<200 && !fz_rests;k++) Sleep(50);
   for (k=0;k<2;k++) {
     first=NULL;
     n=300;	//A size with the bit that is single-step in the flags
@@ -351,6 +358,7 @@ U0 FzFull(I64)
       first=m;
     }
   }
+  fz_rest=FALSE;
   st[7]='0'+caught;
   fz_full=st;
 }
