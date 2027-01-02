@@ -172,6 +172,39 @@ class Made(unittest.TestCase):
         self.assertIn("box exit 3, other exit 0", err)
         self.assertIsNone(p.poll())                                      # it didn't wait for "all" to end
 
+    def test_what_comes_back_stays_sparse_and_within_the_limit(self):
+        src, dst = self.t / "left", self.t / "back"
+        (src / "d").mkdir(parents=True)
+        with open(src / "d/disk.bin", "wb") as f:           # 1 GB long, 4 KB used
+            f.write(b"x")
+            f.truncate(1 << 30)
+        (src / "log").write_text("log")
+        (src / "big").write_bytes(b"y" * (3 << 20))
+        os.environ["FLEET_FETCH_MAX"] = "2"
+        try:
+            self.assertEqual(fleet.sparse_copy(src, dst), ["big"])
+        finally:
+            del os.environ["FLEET_FETCH_MAX"]
+        self.assertEqual((dst / "log").read_text(), "log")
+        self.assertEqual((dst / "d/disk.bin").stat().st_size, 1 << 30)
+        self.assertLess((dst / "d/disk.bin").stat().st_blocks * 512, 1 << 20)
+        self.assertFalse((dst / "big").exists())
+
+    def test_what_is_too_big_stays_on_the_other_computer(self):
+        (self.t / "work/big.py").write_text(
+            "import sys\nfrom pathlib import Path\nd = Path(__file__).parent / 'build/left'\n"
+            "d.mkdir(parents=True, exist_ok=True)\n(d / 'log').write_text('log')\n"
+            "(d / 'big').write_bytes(b'y' * (3 << 20))\n"
+            "sys.exit(Path.home().name == 'box')\n")
+        self.occupy(2)
+        p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", str(self.t / "work"),
+                            "build/i.raw", "big.py"], env=dict(self.env, FLEET_FETCH_MAX="2"), capture_output=True,
+                           text=True, timeout=60)
+        self.assertIn("left/big not brought back", p.stdout + p.stderr)
+        back = self.t / "work/build/left.on-box"
+        self.assertEqual(sorted(f.name for f in back.iterdir()), ["log"])
+        self.assertEqual(len(list((self.t / "fake/box/calicos/kept").glob("*/build/left/big"))), 1)
+
     def test_failing_on_both_computers_ends_there(self):
         self.hosts(box=1, other=1)
         p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", "40"], env=dict(self.env, VMSLOT_TRIAL="1"))
