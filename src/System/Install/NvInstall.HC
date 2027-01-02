@@ -411,11 +411,15 @@ Bool NvIBootRec(U8 l)
 
 I64 NvIStage2(U8 lc,I64 sc,I64 sd,I64 c0,I64 d0)
 {//The stick's boot menu (stage 2, copied to lc:) lists the stick's partitions by block.
-//Point each entry at the same partition on the NVMe, keeping the menu and its numbering.
+//Write the running system's menu in its place, with the same text and numbering, each entry
+//pointing at the same partition on the NVMe. The file on the stick may be of another size and
+//version: an update doesn't renew it. Its text and entries are at the same place in every
+//version, what comes behind the code is not, and NvIBootRec writes the running system's boot
+//records, which the menu must fit.
 //sc, sd: where the stick's C and D start. Returns where stage 2 now starts, 0 on failure.
   U8 name[64],old_name[64],new_name[64];
-  I64 size,i,v,*a,old_mbr,new_mbr;
-  U8 *b;
+  I64 size,new_size,i,v,*a,old_mbr,new_mbr,head;
+  U8 *b,*m;
   StrPrint(name,"%C:/" NVR_BOOT_DIR "/BootMHD2.BIN.C",lc);
   StrPrint(old_name,"C:/" NVR_BOOT_DIR "/OldMBR.BIN.C");
   StrPrint(new_name,"%C:/" NVR_BOOT_DIR "/OldMBR.BIN.C",lc);
@@ -423,12 +427,21 @@ I64 NvIStage2(U8 lc,I64 sc,I64 sd,I64 c0,I64 d0)
   new_mbr=NvIFileBlk(new_name);
   if (!(b=FileRead(name,&size)))
     return 0;
-  if (size!=BMHD2_END-BMHD2_START) {
+  head=BMHD2_BLK_ARRAY+8*sizeof(I64)-BMHD2_START;
+  if (size<head || MemCmp(b,BMHD2_START,16)) {	//Not our menu
     Free(b);
     return 0;
   }
-  *(b+(BMHD2_VOLUME_SIZE-BMHD2_START))(U32 *)=Let2Drv(lc)->size;
-  a=b+(BMHD2_BLK_ARRAY-BMHD2_START);
+  new_size=BMHD2_END-BMHD2_START;
+  m=MAlloc(new_size);
+  MemCpy(m,BMHD2_START,new_size);
+  i=BMHD2_BOOT_MSG-BMHD2_START;
+  MemCpy(m+i,b+i,head-i);		//Its text and its entries
+  Free(b);
+  *(m+(BMHD2_VOLUME_SIZE-BMHD2_START))(U32 *)=Let2Drv(lc)->size;
+  *(m+(BMHD2_COUNT_OFF-BMHD2_START))(U16 *)=offset(CFAT32Boot.code)+(BHD_BLK_CNT-BHD_CODE);
+  *(m+(BMHD2_LBA_OFF-BMHD2_START))(U16 *)=offset(CFAT32Boot.code)+(BHD_DAP_BLK-BHD_CODE);
+  a=m+(BMHD2_BLK_ARRAY-BMHD2_START);
   for (i=0;i<8;i++) {
     v=a[i];
     if (v) {
@@ -439,16 +452,16 @@ I64 NvIStage2(U8 lc,I64 sc,I64 sd,I64 c0,I64 d0)
       else if (old_mbr && v==old_mbr && new_mbr)
 	a[i]=new_mbr;
       else {
-	Free(b);
+	Free(m);
 	return 0;	//An entry we can't place: better no legacy boot than a wrong one
       }
     }
   }
-  if (!FileWrite(name,b,size)) {
-    Free(b);
+  if (!FileWrite(name,m,new_size)) {
+    Free(m);
     return 0;
   }
-  Free(b);
+  Free(m);
   return NvIFileBlk(name);
 }
 
