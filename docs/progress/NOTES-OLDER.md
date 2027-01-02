@@ -146,8 +146,6 @@ Don't read this file from end to end. `tools/notes.sh 31` shows one note.
 - **A thinking session of its own** makes the design. No code until Steve has read it and said yes
 - **`C:/Logs` moves to `C:/System/Logs`.** This settles what was on hold in note 29. It belongs to neither system: the rule that shows A or B under `C:/System` must leave `Logs` alone, as it does `Library` on a Mac, and an update never touches it. The move can go with the changeover in note 29
 
-**36. The Messages window is named Console.** *Steve, 31 Dec 11:31.* This replaces what stood here before, `dmesg` as the window's name (11:25). `dmesg` is the text you read; **Console** is the window: a terminal with everything since the start, live, and you can type in it. Part of the logging work, note 37. Ctrl-Alt-L stays.
-
 **35. Start > Programs is rearranged, all games in one place.** *Steve, 31 Dec 11:22:* "We need to rearrange everything, and there are a lot of games that are not under the games folder." And about Games in the menu: it "gives me a terminal window with all the games in it. I think we need a redesign a little bit." **Don't start yet.** He wants to talk about links (shortcuts) first, as part of the desktop design. A suggestion for the groups is in [CONTROL-PANEL.md](../CONTROL-PANEL.md#the-start-menu).
 - *Read in the source:* the menu is a fixed list in `Classic.HC` near line 612. Games is `Cd("::/Games");FileMgr;`. `C:/Games` holds 37 or so, and only Solitaire and Minesweeper are in the menu
 - *When you get to the desktop design:* bring Steve your proposal for links and for this menu together, before you build it
@@ -243,14 +241,6 @@ Don't read this file from end to end. `tools/notes.sh 31` shows one note.
 - An image made for a stick, started from an inside drive with another FAT32 stick plugged in, takes that stick as C and stops at "File not found: System". Better: only take a stick as C if it has a `System` folder. **This part is done, 31 Dec 01:40, in main**
 - The readers themselves need nothing from you: they are drawings, and nobody has built one
 
-**15. Now: update the MacBook and restart it.** *Steve's own words, 30 Dec 19:46, asked for you by name:* "The MacBook, the mouse is still frozen. Can you ask Claude Code to please update the MacBook and reboot it?" This is the answer MAIN.md was waiting for.
-- It covers today's main on the MacBook's own disk, and one restart. Only the MacBook, not the HP
-- The usual rules hold: check that it is the right disk, keep the version it runs now so it can go back, no USB control transfers over SSH
-- Save the log from before the restart: the pointer is stuck right now, and that shows why
-- *Suggested to look at afterwards:* does the pointer move (the trackpad repair), do the cats stay until the desktop (13), is the desktop clean (5, 7), is the date under the clock (8). What only he can see, ask him
-- If the rules here or something in the way mean you need to hear it from him directly, ask him at once instead of waiting
-- *State, 20:30:* updated 20:17, trackpad repaired 20:27. Steve: "mouse clicks ok i never saw splash screen". No cats because the MacBook still has the start-up loader of 28 Dec, from before there was a picture. The new loader has never run on Apple's firmware, so first a try from the stick; waiting for Steve's yes. Two-finger scrolling: next kernel tries three ways
-
 **18. Any standard virtual machine.** **VMware's free pointer is in main (21:06), tried in QEMU, not in VMware.** *Steve, 30 Dec 20:01:* all the VMware drivers, and "I want anybody to be able to plug this USB stick into any type of VM and have it function", with standard settings. Plan and order in [VIRTUAL-MACHINES.md](../VIRTUAL-MACHINES.md). ES1371 sound and the free mouse pointer are good side jobs: small, and QEMU can test the pointer. After the MacBook and the desktop work.
 
 **17. A development window with tabs.** *Steve, 30 Dec 19:57:* an IDE, "basic but usable", with the terminal as one of the tabs. Plan in [DEVELOPMENT.md](../DEVELOPMENT.md#first-version-one-window-with-tabs). Not now: it needs tabs in the standard window first. The chat program needs them too, so make them once.
@@ -291,6 +281,10 @@ Don't read this file from end to end. `tools/notes.sh 31` shows one note.
 - *State (23:15):* in main, seen in QEMU: DOS 2.0, 2.5 and MyDOS. Open an `.atr` in Files, copy one disk or all in the folder to Documents. Left: a try with Steve's own images, SpartaDOS, the Modules page
 
 ## Done, until 2 January 2027
+
+**36. The Messages window is named Console.** Done, in main with the logging work: a terminal with everything since the start, and you can type in it. Ctrl-Alt-L opens it.
+
+**15. Update the MacBook and restart it.** Done, 30 Dec 20:17, the trackpad 20:27. Since then it gets every tested version. What was left of it stands in notes 13 (the start) and 48 (the loader).
 
 **61. Shut down for the new disk, and carry on by itself.** Done, 1 Jan 13:40. Stopped and switched off at 12:53, the session opened by itself after the start. The Samsung SSD is `/ssd`, mounted by its UUID; the computer starts without it too. A full build takes 119 s on it and took 148 s before. The folders in use are moving there.
 

@@ -1,6 +1,6 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 14:30): build 16 is on two of three computers
+## Now (2 Jan 2027, 14:45): build 16 is on two of three computers, build 17 is in its tests
 
 **A new session has taken over,** at Steve's word: the core first, idle computers filled with side jobs, each on the cheapest model that can do it, questions in the roadmap.
 
@@ -9,8 +9,8 @@
 **Next**
 1. Build 16: the full series (171), VirtualBox, the MacBook and the HP 17 laptop are done. The HP is left, after its trial starts. In it: the whole Command Prompt, the dictionary of our own, BIOS start repairs, small repairs. It is meant to become 0.1.5
 2. The HP's own starter: trial starts on the real HP. "For good" comes after a look at the results. Then the new loader on the MacBook
-3. After build 16: the compiler's old faults, unit tests as a fixed step, sound under load
-4. Accounts (13): the login screen is in tests. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
+3. Build 17: the full series (178 steps) runs. In it: the compiler's old faults, sound under load, a processor's first task (problem 144), the login screen (off until somebody makes an account), the examples out, the installer's questions, unit tests as a fixed step. Then VirtualBox and the computers
+4. Accounts (13): the login screen is in build 17, next are the answers to questions 1, 2 and 6, a guest, and locking after 10 minutes. IPv4 upgrade (15a): TCP, UDP and ARP are translated, next they are connected to the drivers and the firewall
 5. What only a person can hear or feel is listed as not tested (Steve, 2 January)
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
@@ -20,6 +20,12 @@
 **Waiting for Steve, no hurry:** all questions are in [the roadmap](../../ROADMAP.md#questions-for-steve) since 2 January. Steve answers them there
 
 ## Log
+
+**2 Jan, 14:45. Build 17's full series runs, on all four computers.**
+- *Seven branches are in it.* Each passed its own tests. Three tests failed on the way through faults of their own (`login_vm` dev, `kern_vm` ownspawn, `efi_m7` oldmenu). Corrected, they pass
+- *The compiler, 0.16:* every difference in the code it makes was sorted by cause, and each belongs to a repair. The SQLite series passed whole
+- *Unit tests all at once* found three new tests that no series would have run. They are on the lists now
+- *Note 73:* the claude.ai connectors are off. The older notes were looked through by a helper (Haiku): two are done (15, 36), the others all have something left
 
 **2 Jan, 14:30. Build 16 passed everything except on the HP, where it isn't yet.**
 - *Full series:* 170 of 171 passed. The last one, the clock test, had a fault of its own. Corrected, it passed twice with the same image
@@ -36,7 +42,7 @@
 - *Probable cause:* a firmware that starts fast opens only the volume it starts from. The loader now asks for the other one itself, with a test that imitates this. Being built. Only the HP can show whether that was it
 - The HP went back to Arch by the old way, without anybody's hand, and runs tests again
 - *A test repaired:* the clock test read the log from a disk that had been cut off in the middle of a write. It failed now and then, in build 15 too
-- *Problem 141 (first called 144):* Codex's repairs are in, the branch is built and tested again
+- *Problem 144:* Codex's repairs are in, the branch is built and tested again
 - Note 71 is answered
 
 **2 Jan, 13:30. The hold is over.**
