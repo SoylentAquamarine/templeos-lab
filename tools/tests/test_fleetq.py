@@ -170,6 +170,7 @@ class Queue(unittest.TestCase):
     # ---- tests -------------------------------------------------------------------------------
 
     def test_job_build_tests_summary(self):
+        self.hosts(2, 0)                          # both tries here: a failure elsewhere would add a third run
         (self.repo / "ssh").mkdir()
         self.write("ssh/Keys.HC", "secret")
         out = self.fleet("add", "a job", str(self.repo), "--tests", f"t:{self.mark()},u:{self.mark('bad')} fail=1")
@@ -398,6 +399,18 @@ class Queue(unittest.TestCase):
         time.sleep(3)
         self.assertEqual(self.starts("side"), [])
         self.fleet("standing", "off")
+
+    def test_the_service_ends_a_machine_left_behind(self):
+        self.hosts(1, 1)
+        p = subprocess.Popen(["qemu-system-x86_64", "-c", "import time; time.sleep(60)",
+                              f"file={self.t}/fake/box/calicos/j/123-456/disk.raw"], executable=sys.executable)
+        self.serve(FLEET_REAP="1")
+        try:
+            self.assertEqual(p.wait(timeout=30), -9)
+        finally:
+            p.kill()
+        self.wait_for(lambda: "left behind on box" in self.news() + "".join(
+            f.read_text() for f in self.t.glob("home/news*")))
 
     def test_cancel(self):
         self.fleet("add", "a", str(self.repo), "--tests", f"t:{self.mark()} sleep=60")

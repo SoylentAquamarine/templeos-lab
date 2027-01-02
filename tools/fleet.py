@@ -544,6 +544,7 @@ def job(spec):
     env = dict(os.environ, VM_WHO=spec["who"], VM_PRIO=spec["prio"], PYTHONUNBUFFERED="1")
     env.pop("VMSLOT_HELD", None)
     env.pop("FLEET_WORK", None)
+    env["FLEET_RUN"] = spec["token"]              # everything the run starts carries it
     if work:
         env["FLEET_WORK"] = json.dumps(work)
     env["VM_SHOW"] = shlex.join(spec["argv"])
@@ -600,6 +601,9 @@ def job(spec):
         threading.Thread(target=measure, daemon=True).start()
     r = p.wait()
     over.set()
+    left = kill_left(spec["token"])
+    if left:
+        say(f"ended what the run left behind here: {', '.join(left)}")
     r = 128 - r if r < 0 else r
     if spec.get("build"):                    # nothing of it may stay and hold the build turn
         for left in of_folder(folder):
@@ -695,6 +699,56 @@ def end_build(out, pid):
     for p in [*below, pid, *of_folder(out.parent)]:
         with contextlib.suppress(OSError):
             os.kill(p, signal.SIGKILL)
+
+
+def kill_left(token):
+    """Ends what a run left behind: every process that inherited the run's mark. A test that dies without ending its
+    machine leaves it running, in no folder and on no sheet. -> names of those ended."""
+    mark, ended = f"FLEET_RUN={token}".encode(), []
+    for d in Path("/proc").glob("[0-9]*"):
+        with contextlib.suppress(OSError):
+            if int(d.name) != os.getpid() and mark in (d / "environ").read_bytes().split(b"\0"):
+                name = (d / "cmdline").read_bytes().split(b"\0")[0].decode(errors="replace")
+                os.kill(int(d.name), signal.SIGKILL)
+                ended.append(os.path.basename(name))
+    return ended
+
+
+def live_runs():
+    """The tokens of the runs that are looked after here: those with a living "_job" process."""
+    out = set()
+    for d in Path("/proc").glob("[0-9]*"):
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            argv = (d / "cmdline").read_bytes().split(b"\0")
+            if b"_job" in argv[:5]:
+                out.add(json.loads(base64.b64decode(argv[argv.index(b"_job") + 1]))["token"])
+    return out
+
+
+def reap(places):
+    """Machines of ours whose run is gone: a qemu-system whose command line names a job folder below one of places.
+    No other machine is touched. -> [(pid, token)] of those ended."""
+    pattern = re.compile("(?:%s)/(\\d+-\\d+)/" % "|".join(re.escape(str(p).rstrip("/")) for p in places))
+    found = []
+    for d in Path("/proc").glob("[0-9]*"):
+        with contextlib.suppress(OSError):
+            argv = (d / "cmdline").read_bytes().split(b"\0")
+            if os.path.basename(argv[0]).startswith(b"qemu-system"):
+                m = pattern.search(b" ".join(argv).decode(errors="replace"))
+                if m:
+                    found.append((int(d.name), m.group(1)))
+    live, ended = live_runs(), []                # looked up after: a run that just started is there by now
+    for pid, token in found:
+        if token not in live:
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+                ended.append((pid, token))
+    return ended
+
+
+def our_places(root, ram=""):
+    """Where job folders of ours are on a computer. root: its folder for jobs from elsewhere."""
+    return [root / "j", HOME / "work", "build/fleet"] + ([f"{ram}/jobs"] if ram else [])
 
 
 def build_turn_held(sheet):
@@ -1617,6 +1671,9 @@ def main(argv):
         return 0
     if cmd == "_forget":
         remote_forget(Path(rest[0]).resolve(), rest[1], rest[2])
+        return 0
+    if cmd == "_reap":
+        print(json.dumps(reap(our_places(Path(rest[0]).expanduser().resolve(), rest[1] if len(rest) > 1 else ""))))
         return 0
     if cmd == "_job":
         return job(json.loads(base64.b64decode(rest[0])))

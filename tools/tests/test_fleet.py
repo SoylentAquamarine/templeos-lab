@@ -326,6 +326,47 @@ class Made(unittest.TestCase):
                            capture_output=True, text=True, timeout=60)
         self.assertNotIn("Traceback", p.stderr)
 
+    def alive(self, pid):
+        try:
+            return Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1][0] != "Z"
+        except OSError:
+            return False
+
+    def test_what_a_run_leaves_behind_is_ended(self):
+        (self.t / "work/left.py").write_text(
+            "import subprocess, sys\n"
+            "p = subprocess.Popen(['sleep', '60'], start_new_session=True, stdin=subprocess.DEVNULL,\n"
+            "                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+            "open(sys.argv[2], 'w').write(str(p.pid))\n"
+            "raise RuntimeError('the test breaks and forgets its machine')\n")
+        for name, opts in (("here", ("--here",)), ("box", ())):
+            if name == "box":
+                self.occupy(15)
+            p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "run", "--mem", "1", *opts,
+                                str(self.t / "work"), "build/i.raw", "left.py", str(self.t / f"pid-{name}")],
+                               env=self.env, capture_output=True, text=True, timeout=90)
+            self.assertIn("ended what the run left behind here: sleep", p.stdout + p.stderr)
+            self.assertFalse(self.alive(int((self.t / f"pid-{name}").read_text())), name)
+
+    def test_only_our_machines_without_a_run_are_ended(self):
+        def machine(*args):
+            p = subprocess.Popen(["qemu-system-x86_64", "-c", "import time; time.sleep(60)", *args],
+                                 executable=sys.executable)
+            self.started.append(p)
+            return p
+        stray = machine(f"file={self.t}/fake/box/calicos/j/123-456/build/x/disk.raw")
+        looked_after = machine(f"file={self.t}/fake/box/calicos/j/77-88/build/x/disk.raw")
+        other = machine("file=/data/vms/windows/disk.qcow2", f"{self.t}/elsewhere/j/1-2/x")
+        job = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "_job",
+                                base64.b64encode(json.dumps({"token": "77-88"}).encode()).decode()])
+        self.started.append(job)
+        time.sleep(0.5)
+        ended = fleet.reap(fleet.our_places(self.t / "fake/box/calicos", "/dev/shm/calicos"))
+        self.assertEqual(ended, [(stray.pid, "123-456")])
+        self.assertEqual(stray.wait(timeout=10), -9)
+        self.assertIsNone(looked_after.poll())
+        self.assertIsNone(other.poll())
+
     def test_failing_on_both_computers_ends_there(self):
         self.hosts(box=1, other=1)
         p = subprocess.Popen(["bash", str(TOOLS / "vmslot.sh"), "all", "sleep", "40"], env=dict(self.env, VMSLOT_TRIAL="1"))

@@ -872,6 +872,22 @@ class Service:
             for line in st.get("removed", []):
                 self.once(f"removed {name} {line}", f"removed on {name} what a failed test left: {line}")
 
+    def strays(self):
+        """Every few minutes (FLEET_REAP): on each computer, end machines of ours whose run no longer exists."""
+        if time.time() - self.last.get("reap", 0) < env_num("FLEET_REAP", 240):
+            return
+        self.last["reap"] = time.time()
+        for name, (h, st) in self.states.items():
+            try:
+                if h.ssh:
+                    ended = json.loads(fleet.Link(h).call("_reap", h.root, str(h.ram or ""), timeout=60))
+                else:
+                    ended = fleet.reap(fleet.our_places(Path.home() / h.root, h.ram))
+            except (fleet.Gone, ValueError):
+                continue
+            for pid, token in ended:
+                news(f"ended a virtual machine left behind on {name}: pid {pid} of run {token}, which is gone")
+
     def busy_disks(self, work_waits):
         """A disk over 90 % busy for 5 minutes (FLEET_BUSY) while work waits: news, once."""
         span = env_num("FLEET_BUSY", 300)
@@ -1310,6 +1326,7 @@ class Service:
             self.busy_disks(bool(self.waiting_steps(all_jobs))
                             or any(c.get("state") in ("queued", "choosing") for c in fleet.claims()))
             self.removed()
+            self.strays()
             self.boxes()
             self.units()
             self.worker()
