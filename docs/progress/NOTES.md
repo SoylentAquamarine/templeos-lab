@@ -41,6 +41,16 @@ Everyone can read this file. No passwords, keys, or private things.
 - **When there is time, as a side job:** go through the source for what is made for only one of the two, and write down what you find. `tools/hp` is for our own work and may stay, as long as nothing in the image needs it
 - Nothing that runs now is stopped, and build 9 doesn't wait for this
 
+**67. The old dictionary goes out, ten words of ours come in.** *Steve, 2 Jan 10:51,* after he heard that the old Webster's has racial slurs as entries, and the word list for completing too: "Oh yeah, we have to fix that. ... What if we weeded the dictionary down to 10 samples? So that everything functioned, but they were nice generic samples."
+- **Both files,** `ACDefs.DATA` (26 MB) and `ACWords.DATA` (1.3 MB) in `System/Adam/AutoComplete`, are replaced by small ones in the same format, with **the same ten words** and meanings. Nothing is filtered out of the old ones: a filter would miss some
+- **The words and their meanings are written new,** friendly and everyday. *Suggestion:* apple, bridge, cat, garden, island, lantern, music, river, star, window. Not copied from a dictionary
+- **Everything that uses them still works:** word lookup, completing while typing, the Vocabulary quiz (four meanings of ten, never the same one twice in a question), and the three examples (WordSearch, PhoneNumWords, SuggestSpelling). A word that isn't there says so in plain words. Look for anything that expects a large file or a fixed place in it. `ACDictGen.HC` makes both files, so more words can come later
+- Names from Calico C are completed as before. They don't come from these files
+- **An update takes the old files away** on every computer, also unpacked or second copies
+- **Then look once more** through the whole source, the pictures' names and the finished image for slurs, and write down what was searched and found. The search words stay out of the repository
+- Help pages, About and licence notes that name the dictionary are corrected. Measure the image again: size, build time, start-up, memory
+- **When:** after build 15, in the next build. It is a small job, and has to be done before anybody else gets a copy. Git's history stays as it is
+
 **66. The week's quota: full speed until Sunday 7 pm, and every helper on the cheapest model that can do its job.** *Steve, 2 Jan 10:33:* 33% of the week was used after about 24 hours, and he sees ten background tasks. "Make sure that it understands. ... So it fires off those background tasks, and it's doing that at a higher level than it needs to." He doesn't want to lose quality. This makes note 58 exact and is a standing rule.
 
 **First look, then change.** `/usage` and then `d` shows how much went to helpers in the last day. Write in the log which of the ten tasks are only programs (a build or a test costs no quota while it runs) and which are helpers with a model, and which one.
