@@ -5,7 +5,8 @@ ask      a document from elsewhere: each kind of click that needs full rights as
 walls    what it can do without: pages, folders, programs behind walls. Nobody is asked
 file     what a file can't bring along: addresses, fields with a format, pieces of memory
 keep     the mark stays: the clipboard, Type, undo, plain text and back, a copy of the text
-system   the system's own documents, menus and help: as before, without a question
+system   the system's own documents, menus and help: as before, without a question. Also the programs and games that came
+         with it, which don't count as its own
 """
 import os
 import shutil
@@ -84,6 +85,25 @@ public U0 MvClose()
   }
   mv_win=NULL;
 }
+public U8 *mv_list=NULL;
+public U0 MvStrange(CDirEntry *de)
+{//Programs and games: the files, sources too, that hold a macro which didn't come with the system
+  CDoc *d;
+  CDocEntry *e;
+  U8 *st;
+  for (;de;de=de->next)
+    if (de->attr&RS_ATTR_DIR) MvStrange(de->sub);
+    else if (FilesFindMatch(de->full_name,"*.DD*;*.HC*")) {
+      d=DocRead(de->full_name);
+      for (e=d->head.next;e!=d;e=e->next)
+	if (Bt(&e->de_flags,62) && e->de_flags&(DOCEF_LEFT_MACRO|DOCEF_RIGHT_MACRO)) {
+	  st=MStrPrint("%s%s\n",mv_list,de->full_name);
+	  Free(mv_list);
+	  mv_list=st;
+	}
+      DocDel(d);
+    }
+}
 public I64 mv_docs=0,mv_marks=0,mv_errs=0,mv_starts=0;
 public U0 MvTree(CDirEntry *de)
 {
@@ -96,7 +116,7 @@ public U0 MvTree(CDirEntry *de)
       mv_docs++;
       for (e=d->head.next;e!=d;e=e->next) {
 	if (e->type_u8==DOCT_ERROR) mv_errs++;
-	if (Bt(&e->de_flags,62)) mv_marks++;
+	if (Bt(&e->de_flags,62) && e->de_flags&(DOCEF_LEFT_MACRO|DOCEF_RIGHT_MACRO)) mv_marks++;
 	if (e->de_flags&(DOCEF_LEFT_MACRO|DOCEF_RIGHT_MACRO)) mv_starts++;
       }
       DocDel(d);
@@ -201,6 +221,11 @@ class Test:
         self.no("Shift-F5: no")
         self.say(self.asks("Left", where="C:/System/../Home/M"), "a path through the system's folder: it asks")
         self.no("a path through the system's folder: no")
+        for folder in ("C:/Programs/Something", "C:/Games/Something", "C:/Games"):  # where people put what they got elsewhere
+            self.g.ask(f'DirMk("{folder}");Copy("C:/Home/MLeft.DD","{folder}/MvRead.DD");')
+            self.say(self.asks("Read", where=folder + "/Mv"), f"a stranger's document in {folder}: it asks")
+            self.no(f"a stranger's document in {folder}: no")
+            self.g.ask(f'MvClose;Del("{folder}/MvRead.DD");')
 
     def walls(self):
         for name, text in (("Folder", "Sound.DD"), ("Map", "Key"), ("Own", "walled 14"), ("Open", "Sound")):
@@ -209,6 +234,10 @@ class Test:
             self.say(self.wait(text, 25) and "Full rights|" not in self.front(), f"{name}: it opens, nobody is asked")
             time.sleep(1)
             self.g.shot("walls-" + name)
+        self.g.ask('DirMk("C:/Programs/Something");Copy("C:/Home/MOwn.DD","C:/Programs/Something/MvOwn.DD");')
+        self.open("Own", "C:/Programs/Something/Mv")
+        self.g.key("spc")
+        self.say(self.wait("walled 14", 25) and "It has ended" in self.front(), "a stranger's document in C:/Programs: it runs behind walls")
         self.g.ask('MvClose;mv_win=User("WinBorder(ON);Type(\\"C:/Home/MLine.DD\\");TermStart;\\n");Sleep(6000);'
                    'CDoc *d=DocPut(mv_win);CDocEntry *e;DocLock(d);if (e=MvFind(d)) {d->cur_entry=e;d->cur_col=e->min_col;}DocUnlock(d);')
         self.g.key("spc")
@@ -279,6 +308,18 @@ class Test:
               'de=FilesFind("C:/Games/*",FUF_RECURSE);MvTree(de);DirTreeDel(de);', 120)
         got = g.ask('rb=MStrPrint("%d documents, %d macros, %d marked, %d refused",mv_docs,mv_starts,mv_marks,mv_errs);')
         self.say(got.endswith(" 0 marked, 0 refused") and g.num("mv_docs") > 50 and g.num("mv_starts") > 20, "the system's documents: " + got)
+        g.ask('mv_list=StrNew("");CDirEntry *de=FilesFind("C:/Programs/*",FUF_RECURSE);MvStrange(de);DirTreeDel(de);'
+              'de=FilesFind("C:/Games/*",FUF_RECURSE);MvStrange(de);DirTreeDel(de);', 170)
+        got = g.ask('rb=StrNew(mv_list);').split()
+        # A new one that isn't the system's: see that it still works, as below, and name it here
+        self.say([x.removesuffix(".Z") for x in got] == ["C:/Games/Wenceslas.HC"], f"programs and games: macros that count as strange: {got}")
+        for name in got:
+            g.ask(f'MvClose;mv_win=User("WinBorder(ON);Ed(\\"{name}\\");\\n");Sleep(2500);')
+            g.ask('CDoc *d=DocPut(mv_win);CDocEntry *e=d->head.next;DocLock(d);'
+                  'while (e!=d && !(e->de_flags&DOCEF_LEFT_MACRO)) e=e->next;d->cur_entry=e;d->cur_col=e->min_col;DocUnlock(d);')
+            g.key("spc")
+            self.say(self.wait("Directory", 20) and "GrModels" in self.front() and "Full rights|" not in self.front(),
+                     f"{name}: its macro opens the folder, nobody is asked")
         got = g.ask('CDoc *d=DocRead("~/PersonalMenu.DD");rb=MStrPrint("%d %d",MvFind(d)!=NULL,MvMark(d));')
         self.say(got == "1 0", "the personal menu has no marks")
         g.ask('MvClose;mv_win=User("WinBorder(ON);Ed(\\"C:/System/Help/HelpIndex.DD\\",1<<10);\\n");Sleep(2500);')
