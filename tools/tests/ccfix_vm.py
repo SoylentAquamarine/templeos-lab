@@ -203,7 +203,7 @@ def main():
     compare("1 powers of ten", [f"1e{i}" for i in range(-308, 309)], work / "CfPow.BIN", report)
     shown = re.search(r"CFTEXT \[(.*?)\]", log)
     report("1 printed", bool(shown) and shown[1] == "365.25 122.1 -0.125 6.0221e23", shown and shown[1])
-    for part, source, least in (("", log, 100), ("2 ", got("CfA.TXT"), 30)):
+    for part, source, least in (("", log, 100), ("2 ", got("CfA.TXT"), 31)):
         lines = re.findall(r"CF (ok|BAD) ([^\n$]*)", source)
         for state, name in lines:
             report(part + name, state == "ok")

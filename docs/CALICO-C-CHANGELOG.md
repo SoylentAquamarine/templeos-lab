@@ -29,6 +29,8 @@ Older faults, all from TempleOS. They were found while `&&` and `||` were worked
 - **-0.0 is zero** in `if (f)`, `while (f)`, and for `!`, `&&`, `||` and `^^`. It counted as true, and `0.0*-1.5` is enough to get one.
   Test: [CcZero.HC](../tools/tests/ccfix/CcZero.HC). Not repaired: `==` and `!=` on F64 compare the bits, and `f<0.0` looks at the
   sign only ([known problem 143](KNOWN-PROBLEMS.md)).
+- **`asm` inside a function of a compiled file** left the list of its code wrong when read backwards. Nothing reads it that way yet.
+  Test: in [CcFixA.HC](../tools/tests/ccfix/CcFixA.HC).
 
 ## Calico C 0.15 (1 Jan 2027): bits, shifts, remainders and F64 results
 

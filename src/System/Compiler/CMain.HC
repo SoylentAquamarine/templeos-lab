@@ -1,7 +1,6 @@
 U8 *LexStmt2Bin(CCmpCtrl *cc,I64 *_type,I64 cmp_flags=0)
 {//Compile one cc stmt to bin code.
   I64 size,i,j,k,*res=INVALID_PTR;
-  CCodeCtrl *tmpcbh;
   if (_type) *_type=RT_I64;
   Btr(&cc->flags,CCf_PASS_TRACE_PRESENT);
   if (cc->aot_depth==2)
@@ -25,10 +24,8 @@ U8 *LexStmt2Bin(CCmpCtrl *cc,I64 *_type,I64 cmp_flags=0)
     } //TODO: else del misc?
   } else //TODO: too dangerous to del Misc?
     QueDel(&cc->coc.coc_head.next);
-  if (cc->aot_depth==2) {
-    tmpcbh=COCPopNoFree(cc);
-    COCAppend(cc,tmpcbh);
-  }
+  if (cc->aot_depth==2) //COCAppend of it to itself left the first entry's last at the end.
+    COCPop(cc);
   return res;
 }
 
