@@ -21,7 +21,36 @@ A target is one download, for one kind of processor and one age of computers. *T
 | **ARM, 64-bit** | 2016 until today: Raspberry Pi 3 to 5 and others | 1 GB and up | Roadmap 25 |
 | **RISC-V, 64-bit** | Today's boards | 1 GB and up | Roadmap 26 |
 
-**Each download says on one page:** which computers it is for, how to find out whether yours is one, the least memory and disk, what works, what doesn't, and **what it was tried on.** A target that only ran in an emulator says so and is called experimental. That page is made from HARDWARE.md, not written by hand.
+## A page for each age
+
+Steve, 11:00: "On that page, we describe the key features of that era. And what hardware support we have for it, and what we can offer. How we best fill that gap. The file system support and everything that era had going for it, and everything we're trying to do to cover the bases."
+
+Every target has one page with the same parts, in this order, in plain words:
+
+1. **Is this your computer?** Years, names, a picture of our own, and how to find out in one minute. The least memory and disk
+2. **What that time was like.** What people did with these computers and loved about them, and what was new then: sockets, sound, games, programs
+3. **What works.** Processor, screen, sound, network, disks, USB and the older sockets, each with one of four words: **works** (tried on a real one, with its name), **emulator only, experimental**, **planned**, **no**
+4. **Its disks and files.** Which disks from then CalicOS opens, and whether it can write on them: floppies, CDs, the Mac's and Linux's own. What it does with old documents, pictures and music
+5. **What it can do today that it couldn't any more.** The gap that we fill: a system that still gets repairs, a safe connection, a simple browser, music, old games, a use for a good case
+6. **What is missing,** said openly, and what comes next
+7. **How to try it** without touching what is on the disk, and how to send a report
+
+**Rules:** part 3 comes from [HARDWARE.md](HARDWARE.md) and part 4 from the list of file systems, by a script, so that they never promise more than was tried. History has its sources. No logos or pictures of the makers. A page is published only when Steve says so.
+
+**First notes for each,** *from general knowledge, to be checked when the page is written:*
+
+| Target | What that time had going for it | Disks to open | The gap we could fill |
+|---|---|---|---|
+| **PC, 64-bit** | USB everywhere, several cores, Wi-Fi, large disks | FAT32, exFAT, ext4, CDs and DVDs. NTFS is out of scope | Quick and quiet where a new Windows no longer installs |
+| **PC, 32-bit** | The great time of PC games, CD burners, MP3, the first home networks | Floppies (FAT12), FAT16, FAT32, ext2 and ext3, CDs | No common system gets new versions for them much longer. Old games, music, writing |
+| **Power Mac G5** | Film, music and design studios. FireWire, sound in and out by light, a case people still love | HFS+, CDs and DVDs, FAT32 sticks | Apple stopped long ago. A music or workshop computer that starts in seconds |
+| **PowerPC, 32-bit** | The colourful iMacs, the first iBooks, FireWire for cameras, Mac OS 9 and early OS X | HFS and HFS+, CDs, FAT32 sticks | The same, smaller |
+| **68000 family** | MIDI in the Atari ST, pictures and sound of the Amiga, the first Mac programs for printing | Their floppies: Atari's is close to FAT12, Amiga's and the early Mac's are their own | Reading people's old disks comes first, as in [OLD-COMPUTERS.md](OLD-COMPUTERS.md) |
+| **ARM, RISC-V** | Small, cheap, silent, with pins for your own circuits | FAT32 and ext4 on cards | An instant computer inside something: a keyboard, an instrument |
+
+So the page also shows what to build: an empty place in part 3 or 4 is the next job for that target. **HFS and HFS+ with writing, FAT12 and ext3 matter more for the old ones than for today's PC.**
+
+**The first page is for the 64-bit PC,** because it can be written from what is there. It shows whether the pattern works. It goes with the download page for 0.1.x (note 51), not before.
 
 ## One system, several starts
 
