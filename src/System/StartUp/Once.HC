@@ -61,6 +61,11 @@ switch (sys_boot_blk) {
       Adam("#include \"::/System/Ring3/TaskMgr\";#include \"::/System/Ring3/Make\";#include \"::/System/Ring3/Host\";#include \"::/System/Ring3/Stream\";");
     catch
       PutExcept;
+    //The Command Prompt. It uses Ring3/Host's checks of paths.
+    try
+      Adam("#include \"::/System/Prompt/MakePrompt\";");
+    catch
+      PutExcept;
     //USB hot-plug: a stick plugged in gets a drive letter, one pulled out loses it.
     try
       Spawn(&UsbWatch,NULL,"USB");
