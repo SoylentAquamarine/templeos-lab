@@ -1,6 +1,6 @@
 # The root of C: how it changes over
 
-Plan for notes 26, 29, 30 and 32, written by Claude Code on 31 December 2026. **Not built yet.** The layout itself is in [ROADMAP.md](../ROADMAP.md#the-layout), and how two systems take turns in [UPDATE-SWAP.md](UPDATE-SWAP.md).
+Plan for notes 26, 29, 30 and 32, written by Claude Code on 31 December 2026. **Not built yet.** The layout itself is in [ROADMAP.md](../docs/ROADMAP-BACKGROUND.md#the-layout), and how two systems take turns in [UPDATE-SWAP.md](UPDATE-SWAP.md).
 
 **The aim.** The root holds `Boot`, `EFI`, `System`, `etc`, `Programs`, `Games`, `Tools`, `Backups` and `Users`. Kernel files, start-up notes and backups no longer come and go there.
 

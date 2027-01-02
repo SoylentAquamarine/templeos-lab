@@ -1,6 +1,6 @@
 # A window for databases
 
-**State: asked for by Steve, 31 December 2026. Not started.** After the core system and the games, under [Programs to write](../ROADMAP.md#programs-to-write). It has no name yet.
+**State: asked for by Steve, 31 December 2026. Not started.** After the core system and the games, under [Programs to write](../docs/ROADMAP-BACKGROUND.md#programs-to-write). It has no name yet.
 
 ## What Steve wants
 

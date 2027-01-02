@@ -125,7 +125,7 @@ They are read as text and never run, and a value out of range is ignored. That s
 - [ ] One shared set of functions to read, check and write them. Applets never touch the files themselves
 - [ ] Write to a new file first, then swap, so a power cut can't leave half a file. Keep the last good one
 - [ ] A program is told when its setting changes, so nothing needs a restart
-- [ ] System-wide settings in `C:/etc`, personal ones in the user's `Config` folder. See [the layout](../ROADMAP.md#the-layout)
+- [ ] System-wide settings in `C:/etc`, personal ones in the user's `Config` folder. See [the layout](../docs/ROADMAP-BACKGROUND.md#the-layout)
 - [ ] Split `Settings.TXT` where a value is personal, once there are accounts. (The three files moved to `C:/etc` on 28 December 2026.) `VIDEO.TXT` stays where the loader looks for it
 
 ### Locking `C:/etc`
