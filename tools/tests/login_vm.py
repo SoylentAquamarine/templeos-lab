@@ -289,7 +289,7 @@ def login(image):
     m.keys("down")
     m.type("cat nap")
     check(m.until(lambda s: s["who"] == 2, 10), "Ann is in with hers")
-    check(m.until(lambda s: s["desk"] and not s["hold"], 60), "and the desktop comes")
+    check(m.until(lambda s: s["desk"] and s["hold"] == 2, 60), "and the desktop comes")    # 2: all keys but the debugger's
     time.sleep(7)
     m.picture("3-question")
     m.keys("right", wait=.5)
@@ -319,8 +319,12 @@ def login(image):
         time.sleep(1)
         log = m.read("Logs/Security.log") + m.read("Logs/System.log")
     check(b"Steve allowed" in log and b"cat nap" not in log, "the log names him, and no password")
-    m.keys("ctrl-alt-t", wait=2)
-    check(m.state().get("terms", 0) > 0, "Ctrl-Alt-T works again")
+    terms = m.state().get("terms")
+    m.keys("ctrl-alt-t", wait=2)     # The Calico C Shell has full rights, and she hasn't
+    check(m.state().get("asks") == 2, "Ctrl-Alt-T works again, and asks for an administrator")
+    m.keys("esc", wait=2)
+    s = m.state()
+    check(s.get("asks") == 0 and s.get("terms") == terms, f"Esc: no shell {terms} {s.get('terms')}")
     m.stop()
 
 
