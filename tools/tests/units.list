@@ -10,6 +10,7 @@ test_exfat
 test_fat_images
 test_fleet
 test_fleetq
+test_hc_vm
 test_help
 test_hfs
 test_hpflip

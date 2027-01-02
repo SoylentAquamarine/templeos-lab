@@ -35,6 +35,12 @@ Sleep(3000);
 ''' + "".join(f'HcOne("{name}");\n' for name in TESTS) + 'FileWrite("::/Home/HcDone.TXT","done",4);\n'
 
 
+def clear(raw):
+    """Take out what an earlier run left: an image can come from one, and its results would count."""
+    for name in (*TESTS, "HcDone"):
+        sv.run("mdel", "-i", f"{raw}@@{sv.C*512}", f"::/Home/{name}.TXT", ok=False)
+
+
 def verdicts(said):
     """-> {test: what is wrong, or None}"""
     bg, alias, rec = (said[name] for name in TESTS)
@@ -52,6 +58,7 @@ def main():
     folder.mkdir(parents=True)
     raw = folder / "disk.raw"
     sv.tagged(image, raw)
+    clear(raw)
     c = f"{raw}@@{sv.C*512}"
     once = sv.run("mtype", "-i", c, "::/System/StartUp/Once.HC")
     if once.count(sv.MARK) != 1:
