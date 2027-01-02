@@ -178,8 +178,9 @@ def main():
         for line in p.stdout:
             print("     " + line, end="", flush=True)
             text += line
-            if ctrl_c and line.rstrip().endswith(" storage"):
+            if ctrl_c and "it runs there now" in line:      # Not by the time since its start: it got too fast for that
                 threading.Timer(ctrl_c, p.send_signal, [signal.SIGINT]).start()
+                ctrl_c = 0
             if hang and "it runs there now" in line:
                 threading.Thread(target=freeze, args=hang, daemon=True).start()
                 hang = None
@@ -232,7 +233,7 @@ def main():
                     say(code == 0 and v and (v["active"], v["runs"], v["state"]) == ("B", "B", "settled"), f"trial: ended with {code}, {v}")
                     say(sv.state(raw) == ("B", "settled"), f"trial: the disk says {sv.state(raw)}")
                 elif case == "stop":
-                    code, _, data = tool(out, "--watchdog", "--only", "storage", "sqlite", ctrl_c=12)
+                    code, _, data = tool(out, "--watchdog", "--only", "storage", "sqlite", ctrl_c=1)
                     say(code == 1 and data["tests"]["storage"]["why"] == "it was stopped by hand", f"stop: ended with {code}")
                     say(dog() == ["arm", "stop"], f"stop: watchdog {' '.join(dog())}")
                     left(case)
@@ -245,7 +246,7 @@ def main():
                         say(t["result"] == "not tested" and t["why"], f"poor: {name} {t['result']}, because {t['why']}")
                     code2, _, data = tool(out, "--watchdog", "--only", "cpu", "clock")
                     t = data["tests"]
-                    say(code == 0 and "watchdog" in t["cpu"]["why"] and t["clock"]["result"] == "pass",
+                    say(code == 0 and all(t[n]["result"] == "not tested" and "watchdog" in t[n]["why"] for n in ("cpu", "clock")),
                         f"poor: without its watchdog, cpu {t['cpu']['result']}, because {t['cpu']['why']}")
                 elif case == "broken":
                     code, _, data = tool(out, "--watchdog", "--only", "memory", "storage", "sqlite", hang=(vm, 15))
