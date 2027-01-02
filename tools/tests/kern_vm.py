@@ -2179,10 +2179,8 @@ U0 Main()
 PARTS["ownspawn"] = (60, OWN.replace("@@", r'''
 I64 Ask(I64 cpu)
 {
-  CTask *(*queue)(U8 *fp,U8 *data,U8 *name,I64 target,CTask *parent,I64 size,I64 flags);
-  queue=KVar("SpawnQue");
   g_new=Spawn(&Small,NULL,"Small",cpu);
-  if (queue) g_got[cpu]=(*queue)(&Small,NULL,"Queued",cpu,NULL,0,1<<JOBf_ADD_TO_QUE);
+  g_got[cpu]=SpawnQue(&Small,NULL,"Queued",cpu);
   return 0;
 }
 U0 Result(I64 cpu)
