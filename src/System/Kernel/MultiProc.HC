@@ -69,7 +69,7 @@ USE64
 }
 
 U0 TSSBusy(I64 tr,Bool val=OFF)
-{//See $LK,"::/Programs/Examples/Lectures/Ring3.HC"$.
+{
   LBEqu((&sys_gdt)(U8 *)+tr+4,9,val);
 }
 
@@ -267,7 +267,6 @@ CJob *JobQue(I64 (*fp_addr)(U8 *data),U8 *data=NULL,
        I64 job_code=JOBT_CALL,U8 *aux_str=NULL,I64 aux1=0,I64 aux2=0)
 {//Queue multicore jobs, handled by Seth tasks.
 //Set flags to zero if you wish to get the res.
-  //See $LK,"::/Programs/Examples/MultiCore/Lock.HC"$
   CJobCtrl *ctrl;
   CJob *tmpc;
   CTask *seth;

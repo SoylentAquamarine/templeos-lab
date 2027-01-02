@@ -24,7 +24,7 @@ CBlkDevGlbls	blkdev;
 CCntsGlbls	cnts={1,0,2676302000,2676302,2676302000,0,0,0,FALSE};
 CDbgGlbls	dbg;
 CDevGlbls	dev;
-CGridGlbls	ms_grid; //See $LK,"::/Programs/Examples/Graphics/Grid.HC"$.
+CGridGlbls	ms_grid;
 CMsStateGlbls	ms,ms_last;
 CKbdStateGlbls	kbd;
 CKeyDevGlbls	keydev;

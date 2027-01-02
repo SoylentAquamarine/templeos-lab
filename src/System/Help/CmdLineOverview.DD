@@ -39,7 +39,7 @@ If a file is not found, $FG,2$.Z$FG$ is added or removed and a search is done, a
 
 You can place macros in your $LK,"PersonalMenu",A="FI:~/PersonalMenu.DD"$ for $LK,"Cd",A="MN:Cd"$() commands.  $FG,2$<CTRL-m>$FG$ to access your menu.
 
->$FG,2$Find("needle","/Programs/Examples/*.HC.Z;*.DD.Z;");$FG$ See $LK,"File Utils",A="FI:::/System/Help/FileUtils.DD"$.
+>$FG,2$Find("needle","/Programs/*.HC.Z;*.DD.Z;");$FG$ See $LK,"File Utils",A="FI:::/System/Help/FileUtils.DD"$.
 
 $LK,"Cmd Line Routines",A="HI:Cmd Line (Typically)"$
 

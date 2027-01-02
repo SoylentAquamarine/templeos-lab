@@ -253,7 +253,7 @@ U0 ArcCtrlDel(CArcCtrl *c)
 }
 
 U8 *ExpandBuf(CArcCompress *arc,CTask *mem_task=NULL)
-{//See $LK,"::/Programs/Examples/Dsk/SerializeTree.HC"$.
+{
 //Throws 'Compress' if it is damaged. Who knows how long the buffer is compares it with compressed_size first.
   CArcCtrl *c;
   U8 *res;
@@ -293,7 +293,7 @@ U8 *ExpandBuf(CArcCompress *arc,CTask *mem_task=NULL)
 }
 
 CArcCompress *CompressBuf(U8 *src,I64 size,CTask *mem_task=NULL)
-{//See $LK,"::/Programs/Examples/Dsk/SerializeTree.HC"$.
+{
   CArcCompress *arc;
   I64 size_out,compression_type=ArcDetermineCompressionType(src,size);
   CArcCtrl *c=ArcCtrlNew(FALSE,compression_type);

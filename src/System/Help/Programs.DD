@@ -24,7 +24,7 @@ A whole drive, the settings, the system's own folders or keys.
 
 $FG,5$What still runs with full access$FG$
 
-The system itself, what you type in a $LK,"Calico C Shell with full rights",A="FI:::/System/Help/Terminal.DD"$, what SSH runs, and the examples in C:/Programs/Examples. They can read and change everything.
+The system itself, what you type in a $LK,"Calico C Shell with full rights",A="FI:::/System/Help/Terminal.DD"$, what SSH runs, and what is in C:/Programs/Examples. They can read and change everything.
 
 With F5, your own program runs apart from the system. If it needs more than that, a window asks whether to run it with full rights. Say yes only if you trust it.
 

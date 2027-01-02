@@ -375,7 +375,7 @@ U0 LeftClickViewAngles(CCtrl *c,I64 x,I64 y,Bool)
 }
 
 public CCtrl *ViewAnglesNew(CTask *task=NULL)
-{//Create view angle ctrl. See $LK,"::/Programs/Examples/Graphics/Shading.HC"$.
+{//Create view angle ctrl.
   CCtrl *c;
   CViewAngles *s;
   if (!task) task=Fs;

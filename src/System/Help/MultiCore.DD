@@ -1,6 +1,6 @@
 $WW,1$CalicOS does master-slave multicore instead of SMP.  $FG,2$Core0$FG$ is the master.  The master core's applications explicitly assign computational jobs to other cores and the CalicOS scheduler does not move tasks between cores.
 
-There are multicore safe locks for file access and heap allocations, however, so CalicOS is symmetrical in some sense.  See $LK,"::/Programs/Examples/MultiCore/LoadTest.HC"$.
+There are multicore safe locks for file access and heap allocations, however, so CalicOS is symmetrical in some sense.
 
 Only tasks on $FG,2$Core0$FG$ can have windows, but other cores can help render them.
 
@@ -8,7 +8,6 @@ Each core has an executive $LK,"Seth Task",A="FF:::/System/Help/Glossary.DD,Seth
 
 You give a job to a $LK,"Seth Task",A="FF:::/System/Help/Glossary.DD,Seth Tasks"$ with $LK,"JobQue",A="MN:JobQue"$() and get the result with $LK,"JobResGet",A="MN:JobResGet"$().  You spawn a task on any core with $LK,"Spawn",A="MN:Spawn"$().
 
-Note: You must use the $FG,2$LOCK$FG$ asm prefix when changing shared structures in a multicore environment.  The $LK,"LBts",A="MN:LBts"$(), $LK,"LBtr",A="MN:LBtr"$() and $LK,"LBtc",A="MN:LBtc"$() insts have $FG,2$LOCK$FG$ prefixes.  The compiler has a $FG,2$lock{}$FG$ feature but it doesn't work well.  See $LK,"::/Programs/Examples/MultiCore/Lock.HC"$.
+Note: You must use the $FG,2$LOCK$FG$ asm prefix when changing shared structures in a multicore environment.  The $LK,"LBts",A="MN:LBts"$(), $LK,"LBtr",A="MN:LBtr"$() and $LK,"LBtc",A="MN:LBtc"$() insts have $FG,2$LOCK$FG$ prefixes.  The compiler has a $FG,2$lock{}$FG$ feature but it doesn't work well.
 
-See $LK,"::/Programs/Examples/Graphics/Transform.HC"$.
 See $LK,"::/System/Kernel/MultiProc.HC"$.
