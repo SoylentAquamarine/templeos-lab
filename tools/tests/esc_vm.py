@@ -83,8 +83,7 @@ def main():
         sv.run("mcopy", "-s", "-Q", "-n", "-i", c, "::/System/Help", top)
         return {str(f.relative_to(top)): f.read_bytes() for f in top.rglob("*") if f.is_file()}
     before = pages()
-    vm = sv.start(raw, folder, 420, lambda: bool(get("::/Home/OUT/END.TXT")))
-    del vm
+    sv.start(raw, folder, 420, lambda *_: bool(get("::/Home/OUT/END.TXT")))
     failed = 0
 
     def check(what, good, more=""):

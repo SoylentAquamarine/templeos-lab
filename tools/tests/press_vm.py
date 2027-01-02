@@ -38,6 +38,7 @@ rec[1]=8;
 for (i=1;i<14;i++) R3Sys(R3S_FILE,i%4,half[i],rec);
 R3Sys(R3S_FILE,1,"$$TR,\\\"mine\\\"$$",rec);
 for (i=0;i<7;i++) if (!R3Sys(R3S_WIN,R3W_MENU,menus[i+@HALF@])) good++;
+R3Sys(R3S_WIN,R3W_MENU,"Good {\n\tUp(,,SC_CURSOR_UP|SCF_SHIFT);Cmd( MSG_CMD , 0x10+2, -1 ); Sub {Letter(,'\\n');}}Last(,CH_ESC);");
 U8 *st=MStrPrint("%d\n",good);
 FileWrite("good.TXT",st,StrLen(st));
 '''
@@ -99,6 +100,13 @@ U0 PvJump(U8 *f,U8 *to)
   *(f+2)(I64 *)=to;
   *(f+10)(U16 *)=0xE0FF;
 }
+U0 PvGood(CMenuEntry *e)
+{
+  CMenuEntry *up=e->sub,*cmd=up->next,*sub=cmd->next,*last=e->next;
+  if (e->dir && up->msg_code==MSG_KEY_DOWN_UP && !up->arg1 && up->arg2==SC_CURSOR_UP|SCF_SHIFT && cmd->msg_code==MSG_CMD &&
+	cmd->arg1==0x12 && cmd->arg2==-1 && sub->dir && sub->sub->arg1=='\n' && !sub->next && last->arg1==CH_ESC && !last->next)
+    PvNote("GOOD","menu");
+}
 I64 (*pv_old)(CR3Proc *p,I64 *f);
 I64 PvSys(CR3Proc *p,I64 *f)
 {
@@ -133,7 +141,10 @@ I64 PvSys(CR3Proc *p,I64 *f)
       PvNote("SAID",e->tag);
       DocClear(pv_doc);
     }
-    if (!res) PvNote("MENU","taken");
+    if (!res) {
+      if (e=MenuEntryFind(Fs->cur_menu,"Good")) PvGood(e);
+      else PvNote("MENU","taken");
+    }
   }
   return res;
 }
@@ -302,6 +313,7 @@ def main():
     typed = {x[3].strip('"') for x in parts.get("end", []) if x[0] == "TYPED"}
     check("In and InStr type what ring 0 prints", {"1", "2", "3"} <= typed, str(typed))
     check("and not what a program prints", not typed & {"50", "51"} and bool(get("::/Home/Ring3/Files/Press2/ran.TXT")), str(typed))
+    check("a real menu is one, with its numbers", bool(show("real", "GOOD") and show("all", "GOOD")))
     keys = {(x[1], x[2]) for x in parts.get("keys", []) if x[0] == "PRESSED"}
     missing = [(k, c) for k in range(16) for c in range(2) if (str(k), str(c)) not in keys]
     check("a key presses what it did before", not missing, f"not: {missing}")
