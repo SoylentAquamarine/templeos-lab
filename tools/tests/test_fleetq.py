@@ -346,6 +346,25 @@ class Queue(unittest.TestCase):
         self.assertNotIn("FAILED standing", self.news())
         self.fleet("standing", "off")
 
+    def test_standing_tests_go_on_while_another_test_copies(self):
+        self.hosts(2, 1)
+        self.write("image", "x")
+        self.commit()
+        (self.t / "img.raw").write_text("IMAGE")
+        self.fleet("standing", str(self.repo), str(self.t / "img.raw"))
+        s = json.loads((self.t / "home/standing/state.json").read_text())
+        s["tests"] = [["tools/tests/t.py", ["sleep=60", self.mark("side")]]]
+        (self.t / "home/standing/state.json").write_text(json.dumps(s))
+        (self.t / "home/jobs").mkdir(exist_ok=True)
+        (self.t / f"home/jobs/{os.getpid()}.json").write_text(json.dumps(
+            {"pid": os.getpid(), "prio": "side", "mem": 100, "t0": time.time(), "state": "copying", "host": "box",
+             "bad": [], "signed": 0, "who": "other", "test": "x"}))
+        self.serve()
+        self.wait_for(lambda: len(self.starts("side")) >= 2)
+        time.sleep(3)
+        self.assertEqual(len(self.starts("side")), 2)                           # the third place is the other's
+        self.fleet("standing", "off")
+
     def test_no_standing_tests_on_an_overloaded_computer(self):
         self.hosts(2, 1)
         self.write("image", "x")
