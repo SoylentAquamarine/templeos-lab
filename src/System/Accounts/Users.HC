@@ -68,20 +68,22 @@ CAcctNew *AcctNewAsk(U8 *text)
   return NULL;
 }
 
-U0 AcctNameRun(U8 *text,U8 **_res)
-{
+U0 AcctNameRun(U8 *text,U8 *buf)
+{//buf: 64 bytes of whoever asks. What GetStr gives goes away with this window
+  U8 *st;
   "\n %s\n 1 to 20 letters or digits, no spaces. Enter alone: no.\n\n",text;
-  *_res=GetStr(" Name: ");
+  st=GetStr(" Name: ");
+  if (StrLen(st)<64) StrCpy(buf,st);
+  else StrCpy(buf,"?");	//Too long: refused like any other wrong name
+  Free(st);
 }
 
 U8 *AcctNameAsk(U8 *text)
 {//NULL: no. Free it
-  U8 *st=NULL,*res=NULL;
-  PopUpPrint("WinTallNew;WinTitle(\"Name\");DocPut->flags|=DOCF_SIZE_MIN;AcctNameRun(0x%X,0x%X);",text,&st);
-  if (st) {
-    if (*st) res=StrNew(st);
-    Free(st);
-  }
+  U8 *buf=CAlloc(64),*res=NULL;
+  PopUpPrint("WinTallNew;WinTitle(\"Name\");DocPut->flags|=DOCF_SIZE_MIN;AcctNameRun(0x%X,0x%X);",text,buf);
+  if (*buf) res=StrNew(buf);
+  Free(buf);
   return res;
 }
 

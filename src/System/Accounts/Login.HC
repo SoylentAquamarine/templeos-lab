@@ -30,6 +30,7 @@ public U0 AcctLogin()
   *wm_hold=1;	//As since the start: Once.HC
   while (!acct_who) {
     try {
+      AutoComplete;	//Its window has menus. The desktop closes it too
       acct_login_seen=FALSE;
       t=User("WinBorder(OFF);WinHorz(0,TEXT_COLS-1);WinVert(0,TEXT_ROWS-1);AcctLoginWin;Exit;\n");
       num=t->task_num;
@@ -39,6 +40,7 @@ public U0 AcctLogin()
       if (acct_login_seen) desktop_drawn=TRUE;	//For SlotWatch: this start is good, whether anybody comes or not
       BootDesktopReady;
       while (!acct_who && TaskValidate(t) && t->task_num==num) {
+	if (TaskValidate(ac.task)) AutoComplete;
 	if (sys_focus_task!=t && !wmTopDraw) WinToTop(t);	//Not while the shutdown shows its box
 	Sleep(50);
       }

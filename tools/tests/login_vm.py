@@ -182,7 +182,7 @@ class Machine:
             time.sleep(wait)
 
     def type(self, text):
-        self.keys(*({" ": "spc"}.get(ch, ch) for ch in text), "ret")
+        self.keys(*({" ": "spc"}.get(ch, "shift-" + ch.lower() if ch.isupper() else ch) for ch in text), "ret")
 
     def picture(self, name):
         self.say(f"screendump {self.dir}/{name}.ppm")

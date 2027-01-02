@@ -142,7 +142,7 @@ public I64 AcctFormRun(CAcctForm *f)
 	  if (sc.u8[0]==SC_CURSOR_DOWN && f->n) f->pick=(f->pick+1)%f->n;
 	  if (f->kind==ACCTF_LOGIN && sc.u8[0]==SC_F2) ShutDown(SD_RESTART|SDF_PERSON,,"the login screen");
 	  if (f->kind==ACCTF_LOGIN && sc.u8[0]==SC_F3) ShutDown(SD_OFF|SDF_PERSON,,"the login screen");
-	} else if (CH_SPACE<=ch<=255 && ch!=127 && n<ACCT_PASS_MAX) {
+	} else if (CH_SPACE<=ch<=255 && ch!=127 && n<ACCT_PASS_MAX && f->n) {
 	  f->pass[n]=ch;
 	  f->say=NULL;
 	}
@@ -164,8 +164,8 @@ CAcctForm *AcctFormNew(I64 kind,U8 *text)
 }
 
 U0 AcctFormDel(CAcctForm *f)
-{
-  AcctFree(f->list);
+{//In a pop-up the list was that window's, and went with it
+  if (f->kind==ACCTF_LOGIN) AcctFree(f->list);
   MemSet(f,0,sizeof(CAcctForm));
   Free(f);
 }

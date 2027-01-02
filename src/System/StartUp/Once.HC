@@ -61,6 +61,7 @@ U0 OnceLogin()
     return;
   }
   Adam("slot_bad=TRUE;");
+  AutoComplete;	//Its window has menus
   BootDesktopReady;
   "$$RED$$\nThis computer has accounts, but what asks for the password couldn't be loaded.$$FG$$\n"
 	"Start it from a CalicOS stick to repair it.\n";
