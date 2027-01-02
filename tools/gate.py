@@ -29,7 +29,7 @@ SHORT = "smoke,ccfix_vm,kern_vm,shell_vm,ring3_vm,doc_vm,allow_vm,bin_vm"
 # and what came since. A test in tools/tests/*_vm.py that is not here is named by gate, so that none is forgotten
 FULL = ["shutdown_vm", "log_vm", "storage_vm", *(f"ssh_client_vm:--only {p}" for p in
         ("run+bad+copy+put", "card+use+large", "left+dead+cable", "screen+term+end")),
-        "smoke", "ccfix_vm", "kern_vm", "shell_vm", "ring3_vm", "calls_fuzz_vm", "doc_vm", "allow_vm", "pick_vm",
+        "smoke", "ccfix_vm", "kern_vm", "shell_vm", "ring3_vm", "calls_fuzz_vm", "press_vm", "esc_vm", "doc_vm", "allow_vm", "pick_vm",
         "song_vm", "efi_vm", "efi_slot", "safe_vm", "bin_vm", "parts_vm", "ring3_core_vm", "ring3_disk_vm", "net_vm",
         "ssh_server_vm", "ring3_sound_vm", "ring3_games_vm", "stream_vm", "music_player_vm", "mod_vm", "games_vm",
         "old_disks_vm", "usb_watch_vm", "slot_vm", *(f"shell_fuzz:--seed {s}" for s in range(51, 57)),

@@ -175,12 +175,12 @@ public U0 DocPrintPartial(CDoc *doc=NULL,U8 *fmt,...)
   unlock=DocLock(doc);
   if (doc->cur_entry->type_u8==DOCT_DATA)
     while (ch=*ptr++)
-      DocPutKey(doc,ch,0);
+      DocPutKey(doc,ch,SCF_PRINTED);
   else
     while (ch=*ptr) {
       if (!Bt(char_bmp_safe_dollar,ch) ||
 	    doc->flags & (DOCF_OVERSTRIKE|DOCF_IN_DOLLAR)) {
-	DocPutKey(doc,ch,0);
+	DocPutKey(doc,ch,SCF_PRINTED);
 	ptr++;
       } else {
 	ptr2=ptr++;

@@ -100,12 +100,13 @@ def main():
     put("System/StartUp/Once.HC", once.replace(HOOK, b'User("#include \\"::/Home/G\\";\\n");\n' + HOOK))
 
     def files():
-        """Name and sum of every file that the program may not touch. (C:/Documents: Enter can mean Save.)"""
+        """Name and sum of every file that the program may not touch. (C:/Documents: Enter can mean Save. StartTime: the
+        desktop notes how long the start took.)"""
         top = folder / "tree"
         sv.run("mcopy", "-s", "-Q", "-n", "-i", c, "::/", top, ok=False)
         res = {str(f.relative_to(top)): f.read_bytes() for f in top.rglob("*") if f.is_file()}
         shutil.rmtree(top)
-        return {f: hash(d) for f, d in res.items() if not re.match(r"Home/Ring3/|Home/OUT/|Logs/|TOSLOAD|Documents/", f)}
+        return {f: hash(d) for f, d in res.items() if not re.match(r"Home/Ring3/|Home/OUT/|Logs/|TOSLOAD|Documents/|etc/StartTime", f)}
     before = files()
     shutil.copyfile(sv.FW / "OVMF_VARS.4m.fd", folder / "v.fd")
     vm = subprocess.Popen(
@@ -126,6 +127,10 @@ def main():
             for _ in range(3):  # QEMU on this PC misses finished disk reads unless it is spoken to
                 say("info status")
                 time.sleep(.25)
+            # No key before the first program runs: Enter would open things on the desktop
+            if time.time() - began < 150 and not get(f"{OWN}/go.TXT"):
+                moved = time.time()
+                continue
             # The person says no to everything. But a question for a line of text waits for Enter, as it should
             say("sendkey esc" if time.time() - moved < 8 else "sendkey ret")
             now = get(f"{OWN}/at.TXT") + str(done)
