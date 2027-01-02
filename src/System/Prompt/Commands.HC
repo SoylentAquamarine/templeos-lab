@@ -191,7 +191,7 @@ U0 CmdpDirLong(CCmdp *c,CDirEntry **a,I64 n,U8 *dir)
       CmdpPut(c,"    <DIR>          ");
       folders++;
     } else {
-      CmdpPrint(c,"%,18d ",a[i]->size);
+      CmdpPrint(c,"%18,d ",a[i]->size);
       files++;
       bytes+=a[i]->size;
     }
@@ -201,11 +201,11 @@ U0 CmdpDirLong(CCmdp *c,CDirEntry **a,I64 n,U8 *dir)
   if (c->stop) return;
   free=-1;
   if (dv=Let2Drv(*dir,FALSE)) free=CmdpFree(dv);
-  if (files==1) CmdpPrint(c,"%15d file   %,14d bytes\n",files,bytes);
-  else CmdpPrint(c,"%15d files  %,14d bytes\n",files,bytes);
+  if (files==1) CmdpPrint(c,"%15d file   %14,d bytes\n",files,bytes);
+  else CmdpPrint(c,"%15d files  %14,d bytes\n",files,bytes);
   if (folders==1) CmdpPrint(c,"%15d folder ",folders);
   else CmdpPrint(c,"%15d folders",folders);
-  if (free>=0) CmdpPrint(c," %,14d bytes free",free);
+  if (free>=0) CmdpPrint(c," %14,d bytes free",free);
   CmdpPut(c,"\n");
 }
 
@@ -374,7 +374,7 @@ U0 CmdpDrives(CCmdp *c,CCmdpLine *a)
     } catch
       Fs->catch_except=TRUE;
     CmdpPrint(c,"%c:     %-6s %-8s",l,kind,fs);
-    if (free>=0) CmdpPrint(c,"%,20d bytes free",free);
+    if (free>=0) CmdpPrint(c,"%20,d bytes free",free);
     else CmdpPrint(c,"%31s","");
     if (model) CmdpPrint(c,"  %s",model);
     CmdpPut(c,"\n");
