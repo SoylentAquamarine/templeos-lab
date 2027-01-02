@@ -13,7 +13,7 @@
 
 **No longer part of the core** (Steve, 1 January, 23:00): the live USB and the installer. They are used as tools for the rest
 
-**Helpers with a model, two beside the main work (note 66):** the Command Prompt, steps 6 and 7 (Sonnet); sound that loses pieces on a loaded computer (Opus). **Parked until one of them is done:** the HP's own starter, `&&` and `||` stopping early everywhere, RISC-V. Everything else that runs is only programs
+**Helpers with a model (note 66, full speed until Sunday, 7 pm):** the Command Prompt, steps 6 and 7 (Sonnet); on Opus: sound that loses pieces on a loaded computer, the HP's own starter, `&&` and `||` stopping early everywhere, then the designs for accounts (13) and the IPv4 upgrade (15a). Paused: RISC-V
 
 **Waiting for Steve, no hurry**
 - Which things in the root of C should be hidden?
@@ -23,9 +23,9 @@
 
 ## Log
 
-**2 Jan, 10:40. Fewer helpers, the same tests (note 66).**
+**2 Jan, 10:40. No model waits for a test any more (note 66).**
 - *Looked at first:* six helpers were at work or waiting for their tests. Three on Opus (loader, compiler, kernel), three on Sonnet (Command Prompt, tools, scheduler). Builds and tests are programs and cost no quota
-- *Changed:* two helpers stay, the others finish their step and hand back. The check every 5 minutes is gone. A script without a model waits and wakes the main session when a step fails, a job ends, a computer stands idle or memory gets short, and there is one check an hour
+- *Changed:* four helpers were told to finish their step and hand back. With the note's new version of 10:36 (full speed until Sunday, 7 pm) the jobs on Opus start again. The check every 5 minutes is gone. A script without a model waits and wakes the main session when a step fails, a job ends, a computer stands idle or memory gets short, and there is one check an hour
 - *Not done:* the share of each helper in `/usage`, which only a person at the keyboard can open; and the suggested setting for the model of helpers
 - *Result:* tests work in memory now. The ThinkStation's SSD gets about 12 GB an hour instead of 98. On the ASUS nothing of a new test is written to its disk any more
 - *Failure:* that change broke one repeat in the running series, because older runs were still waiting when it was merged. Repaired, with a test
