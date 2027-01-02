@@ -56,7 +56,7 @@ I64 Terms()
   CTask *t=adam_task->next_task;
   I64 n=0;
   while (t!=adam_task) {
-    if (StrMatch("erminal",t->task_title) || StrMatch("Help",t->task_title) || StrMatch("Cmd",t->task_name)) n++;
+    if (StrMatch("erminal",t->task_title) || StrMatch("C Shell",t->task_title) || StrMatch("Help",t->task_title) || StrMatch("Cmd",t->task_name)) n++;
     t=t->next_task;
   }
   return n;
