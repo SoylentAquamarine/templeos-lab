@@ -1,6 +1,6 @@
 # Progress: main roadmap work
 
-## Now (2 Jan 2027, 12:45)
+## Now (2 Jan 2027, 12:38)
 
 **In short.** Build 15 of 0.1.4 is released: in main, and on the HP, the MacBook and the HP 17 laptop. It passed the full series (168), VirtualBox (123 checks) and all automatic hardware tests.
 
@@ -23,7 +23,7 @@
 
 ## Log
 
-**2 Jan, 12:45. Build 15 is released.**
+**2 Jan, 12:38. Build 15 is released.**
 - *Result:* VirtualBox passed, and so did the HP, the MacBook and the laptop. On the laptop all its memory is in use (7880 MB, before 1700), its second disk is there and can be read, and the clock is right in both systems. Problems 126 to 128 are closed
 - *In it:* safer documents, pictures and songs, locks and files of ended programs, the Command Prompt steps 1 to 5, questions without the desktop, sleeping disks, the clock beside Linux
 - *Not in it yet:* the HP and the MacBook still have the old loader, so their start menu is the old one. Restarts weren't tested on the laptop, because after one it starts Linux
