@@ -12,9 +12,9 @@ Steve, 2 January 2027: "put all questions in the roadmap and I will answer them.
 
 ### Network (15a)
 
-- **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:** **Not answered yet.** He asked for a further explanation. The planning chat gives it and comes back.
+- **Q11. May a person's own programs ask to see the network's traffic later,** as the Packet viewer does? *Suggestion:* yes, with a question that says plainly what they would see, and No as the usual answer. **Answer:** Yes, but only an administrator can approve it. Steve, 2 January 2027: "I think they have to be administrative." The plain question and No as the usual answer stay as suggested.
 
-- **Q25. May we tell the makers of lwIP about the faults we found in it?** Our new network core is translated from it. *Suggestion:* yes, privately first, as they ask for it. Nothing has been sent. **Answer:**
+- **Q25. May we tell the makers of lwIP about the faults we found in it?** Our new network core is translated from it. *Suggestion:* yes, privately first, as they ask for it. Nothing has been sent. **Answer:** Yes. Steve, 2 January 2027: "Yes, we should follow standard protocol." So privately first, through the channel lwIP names for it (look it up, don't guess). This repository is public: no details of the faults in here until lwIP has dealt with them.
 
 ### Not questions: only you can do these, when it suits you
 

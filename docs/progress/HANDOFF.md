@@ -28,7 +28,7 @@ Written on 2 January 2027, 13:15, by the planning chat that ran from 27 December
 
 ## Open with Steve
 
-1. **Q11,** the last of his 24 questions in the roadmap. It was explained to him at 13:12 and isn't answered: may a program that somebody writes ask to watch the network's traffic, as the Packet viewer does? Suggestion: yes, after a plain question with No as the usual answer
+1. **His roadmap questions are all answered** (Q11 and Q25 on 2 January, 13:20). Claude Code carries them over when it pulls
 2. **Computers that choose one among them** to gather everyone's logs and lists of shared files. He talked about it in the night to 2 January and was asked whether it should go into the plan. No answer yet. It would belong in [PARTNERS.md](../PARTNERS.md), which is paused
 3. The plan for the clean history (note 68), when Claude Code has written it: he reads it and names the day
 4. The network icon (note 69), and where Terry's old menu goes (F12 now): GUI time
