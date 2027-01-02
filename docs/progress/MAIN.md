@@ -21,6 +21,15 @@
 
 ## Log
 
+**2 Jan, 13:55. First real trial of the HP's own starter: half of it works.**
+- *Works:* the new loader starts CalicOS on the HP, and CalicOS says that the start was good
+- *Doesn't yet:* from CalicOS into Arch (`BootOnce`). The loader found no volume that fits and started CalicOS again, as it should then. Still 0 of 3
+- *Probable cause:* a firmware that starts fast opens only the volume it starts from. The loader now asks for the other one itself, with a test that imitates this. Being built. Only the HP can show whether that was it
+- The HP went back to Arch by the old way, without anybody's hand, and runs tests again
+- *A test repaired:* the clock test read the log from a disk that had been cut off in the middle of a write. It failed now and then, in build 15 too
+- *Problem 144:* Codex's repairs are in, the branch is built and tested again
+- Note 71 is answered
+
 **2 Jan, 13:30. The hold is over.**
 - The full series of build 16 goes on, 31 of 171 passed, none failed. The steps that were called "stuck" during the hold had no computer; they start again by themselves
 - *Side jobs without a model:* builds and tests of accounts (the login screen's newest state), sound under load and the repaired installer, and the comparison of the compiler's repairs with the old one

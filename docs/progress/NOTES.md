@@ -16,12 +16,6 @@ Everyone can read this file. No passwords, keys, or private things.
 
 ## Open
 
-**71. Explain the faults in lwIP to the planning chat, before anything is reported (Q25).** *Steve, 2 Jan 13:24:* "Leave a note asking for explanation, and we're going to pick up the reporting. We need the details, though." And at 13:25: the explanation is for the planning chat, not for him, and the answer comes in this file. The planning chat looked in this repository and found only the question itself.
-- **Answer here, under Done,** that the explanation is ready, with how many faults there are and where the text is. **The details themselves go in `handoff/lwip-faults.md` in Steve's private repository AI-HQ,** which the planning chat can read. *That split is the planning chat's, because this file is public and Steve wants the standard way of reporting, privately first.* So no details in here, in logs, commits, comments in the source or pushed branches until lwIP has dealt with them. If you can't push to AI-HQ, say so here
-- **Begin with a few plain sentences:** what goes wrong, how bad it is, whether somebody could use it from outside, and whether CalicOS is affected
-- **Then for each fault:** the exact lwIP version, the file and function, what sets it off, the smallest way to show it, and a repair if you have one. Say what was measured and what was only read in the source. Check whether lwIP's newest version still has it, and whether it is known already
-- **Don't send anything to lwIP.** Steve and the planning chat take up the reporting when they have the details
-
 **72. A new code chat with each version.** *Steve, 2 Jan 13:23:* "As we hit a new version, I should close out the code chat and start a new one." So when a version is finished (0.1.5, 0.1.6 and so on), commit everything, bring "Now" in [MAIN.md](MAIN.md) up to date so that a new session can go on from it, and tell him that it is a good moment to change. He closes the chat and starts the new one himself.
 
 **47. Only the core system for now.** *Steve, 31 Dec 15:04:* "Put them on pause. I only want core OS working. For now, everything else can wait." This goes before the other notes here.
@@ -458,6 +452,8 @@ Write down after three days which of these saved something.
 - *State (23:15):* in main, seen in QEMU: DOS 2.0, 2.5 and MyDOS. Open an `.atr` in Files, copy one disk or all in the folder to Documents. Left: a try with Steve's own images, SpartaDOS, the Modules page
 
 ## Done
+
+**71. Explain the faults in lwIP.** Done, 2 Jan 13:55. The explanation is ready in `handoff/lwip-faults.md` in Steve's private repository AI-HQ: 12 faults, each with version, place, cause, a program that shows it and a repair, an order for reporting, and the way lwIP takes private reports. All 12 were run again today on the last release and on the newest source. Nothing has been sent to lwIP. No released CalicOS contains lwIP.
 
 **61. Shut down for the new disk, and carry on by itself.** Done, 1 Jan 13:40. Stopped and switched off at 12:53, the session opened by itself after the start. The Samsung SSD is `/ssd`, mounted by its UUID; the computer starts without it too. A full build takes 119 s on it and took 148 s before. The folders in use are moving there.
 
