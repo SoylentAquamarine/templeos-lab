@@ -264,13 +264,16 @@ I64 JobResGet(CJob *rqst=NULL)
 {//See $LK,"::/Programs/Examples/MultiCore/Lock.HC"$
   I64 res;
   CJob *tmpc1;
+  Bool ran;
   if (!rqst) {
     tmpc1=&Fs->srv_ctrl.next_done;
     while (tmpc1==tmpc1->next) {
-      if (Fs==Gs->seth_task)
-	if (JobRunMine(NULL)) continue;
-      LBts(&Fs->task_flags,TASKf_IDLE);
-      Yield;
+      ran=FALSE;
+      if (Fs==Gs->seth_task) ran=JobRunMine(NULL);
+      if (!ran) {
+	LBts(&Fs->task_flags,TASKf_IDLE);
+	Yield;
+      }
     }
   } else {
     if (!Bt(&rqst->flags,JOBf_DONE)) JobRunMine(rqst);
