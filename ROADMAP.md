@@ -18,6 +18,7 @@ This page has the order. The details are in these documents. Before starting an 
 | [Searching files and logs with SQLite](docs/SEARCH-INDEX.md) | 16e | Plan, 2 January 2027. After 0.1.5 |
 | [CalicOS tools for Claude, and the API worker](docs/API-WORKER.md) | 19 | Plan, 2 January 2027. To be ready before the API key comes |
 | [The Command Prompt](docs/COMMAND-PROMPT.md) | 16f | Plan, 2 January 2027. Not started |
+| [Which CalicOS for which computer](docs/RELEASE-TARGETS.md) | 26a | Idea, 2 January 2027 |
 | [Update manager](docs/UPDATES.md) | 9b | Design. The kernel's try-once and the HP's watchdog work already |
 | [Drive encryption, TPM, key backup](docs/ENCRYPTION.md) | 13a | First design. Not started |
 | [More drivers, experimental drivers, hardware report](docs/drivers/COVERAGE.md) | Alongside | Plan. Not started |
@@ -193,6 +194,16 @@ Suspend unrelated feature development until this acceptance gate passes. TempleO
 
 25. [ ] **ARM64, all the way.** Started and parked, see [its progress](docs/progress/ARM64.md) and [separating the processor-specific parts](docs/ARCHITECTURE-SEPARATION.md). Finished means: the desktop, disk, network and sound, on a real ARM computer. New shared code should avoid x86 assumptions from now on.
 26. [ ] **RISC-V, the third processor** (Steve, 30 December 2026). **Only after ARM64 is finished:** one from start to finish, then the other, so that what ARM64 teaches makes this one faster. An open design that anyone may build. The same order as ARM64: the compiler first, compared with x86-64, then the start-up in QEMU, then a real board.
+26a. [ ] **A CalicOS for each age of computer** (Steve, 2 January 2027). One download for each kind and time, so that a person with an old computer knows which to take and what to expect. **The Power Mac G5 is one of them, with support all the way.** Only an idea with a direction until ARM64 and RISC-V are done. See [docs/RELEASE-TARGETS.md](docs/RELEASE-TARGETS.md)
+27. [ ] **Autocomplete of our own** (Steve, 2 January 2027: "put that on the list, but way at the bottom, all the way at the bottom"). **The last item. Don't start it before the rest.** As you type, a few words are offered, and one key takes the one you want. Off when it's in the way
+   - Words from a small list, the names in Calico C and in the open document, and what a person often types. That stays on the computer, can be cleared, and never comes from passwords
+   - It needs a word list of its own, free to use and looked through for slurs. Terry's old dictionary and its list go out before that, and ten words of ours take their place (Steve, 2 January 2027, note 67)
+
+### Dream list
+
+For much later, or never. Nothing here is planned, and nothing waits for it. An idea leaves this list only when Steve says so.
+
+- [ ] **A picture on the television without a cable** (Steve, 2 January 2027: "that's on the dream list for much later"). Switch the computer on, press a key combination without seeing anything, and it connects to the TV. That means Miracast or something like it: a Wi-Fi driver with direct connections, and packing the screen as video while it is used. A rough guess of 20,000 to 40,000 lines, most of it Wi-Fi. Until then an HDMI cable
 
 ## Networking tools and security applications (29 December 2026)
 
@@ -584,6 +595,8 @@ Needs TLS, the right time and the memory protection design. The API is [ordinary
 Claude Code itself running on CalicOS is a separate, much larger goal. See [Main OS goal](#main-os-goal).
 
 ## Later: a CalicOS keyboard computer
+
+**Newer, Steve, 2 January 2027: something that can be bought, not built.** A Raspberry Pi 400 or 500, polished as a showcase. See [RELEASE-TARGETS.md](docs/RELEASE-TARGETS.md#calicos-in-a-keyboard-the-showcase). Where the list below says otherwise, that wins.
 
 Steve's idea, 27 December 2026: a small PC board inside a keyboard, the size and shape of an Atari 600XL, that starts CalicOS. For when the system is stable.
 
