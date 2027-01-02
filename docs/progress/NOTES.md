@@ -41,7 +41,7 @@ Everyone can read this file. No passwords, keys, or private things.
 - **When there is time, as a side job:** go through the source for what is made for only one of the two, and write down what you find. `tools/hp` is for our own work and may stay, as long as nothing in the image needs it
 - Nothing that runs now is stopped, and build 9 doesn't wait for this
 
-**66. The week's quota: every helper on the cheapest model that can do its job. Begin with the next helper that you start.** *Steve, 2 Jan 10:33:* 33% of the week was used after about 24 hours, and he sees ten background tasks. "Make sure that it understands. ... So it fires off those background tasks, and it's doing that at a higher level than it needs to." He doesn't want to lose quality. This makes note 58 exact and is a standing rule.
+**66. The week's quota: full speed until Sunday 7 pm, and every helper on the cheapest model that can do its job.** *Steve, 2 Jan 10:33:* 33% of the week was used after about 24 hours, and he sees ten background tasks. "Make sure that it understands. ... So it fires off those background tasks, and it's doing that at a higher level than it needs to." He doesn't want to lose quality. This makes note 58 exact and is a standing rule.
 
 **First look, then change.** `/usage` and then `d` shows how much went to helpers in the last day. Write in the log which of the ten tasks are only programs (a build or a test costs no quota while it runs) and which are helpers with a model, and which one.
 
@@ -59,14 +59,15 @@ Everyone can read this file. No passwords, keys, or private things.
 - **Computers never idle, helpers only when needed.** Steve's word that no computer stands still is about processors and memory. Tests, random programs and builds can run day and night there without a model. It isn't a reason to start one more helper
 - **Your own session costs too:** each message sends the whole conversation again. So no looking every few minutes whether something is done, long output into a file with the end of it shown, and a fresh start or `/compact` between two big jobs, with the state in MAIN.md first
 
-**The budget, as the planning chat worked it out:**
-- Until **Sunday, 3 January, 7 pm** (4 pm Pacific) usage counts half. After that the same work costs twice as much
-- At today's pace the week is empty in the night to Monday. It starts again on Friday at about 11 am
-- So the expensive thinking goes **before Sunday evening**: build 15, 0.1.5, the designs for accounts (13) and the IPv4 upgrade (15a). *Suggested:* at most 70% used by then, and after it about 7% a day
-- Compare with `/usage` in the morning and in the evening, one line in the log. Above the plan: fewer helpers, not worse tests. The main work always keeps enough
+**Full speed until Sunday, 3 January, 7 pm.** *Steve, 2 Jan 10:36:* "My plan is to use tokens as hard as I can until the end of the promo, and then I will moderate token usage until I run out, and then I will upgrade to the 200 a month plan." This replaces the budget that stood here (at most 70% by Sunday). Usage counts half until then (4 pm Pacific). After that the same work costs twice as much.
+- **Until then no limit on side jobs,** in place of note 53's two. As many as the five-hour limit and your own overview can carry. That limit is the narrow place now: spread the work so that the main work never stands still
+- **The table above still holds.** A cheap model for routine work leaves more of the five hours for the work that needs Opus
+- **What to do with it, in this order:** build 15 and 0.1.5. Then accounts (13) and the IPv4 upgrade (15a) **side by side,** on separate branches and machines: designs and code as far as they go. Then the settings files (12) and the rest of the walls (16a). Then the designs for what comes after the core. What changes what a person sees or decides is asked of Steve before it is built
+- Side jobs work ahead on their branches and needn't merge (note 53). The same tests and the same last look
+- **From Sunday, 7 pm: moderate.** Two side jobs at most again, and only what moves the core. No stop on purpose: he expects to run out, and then upgrades himself
+- **Be ready to stop at any moment:** everything committed and pushed after each step, and MAIN.md says where each job stands. When the quota is gone, tests and builds that need no model go on
+- One line in the log in the morning and in the evening: how much of the week is used
 - About 4 January the API key comes. Then the jobs for Haiku and Sonnet go to the API worker first ([API-WORKER.md](../API-WORKER.md))
-
-**After 0.1.5: accounts and the IPv4 upgrade side by side,** on separate branches and machines, because they hardly touch the same files. *Proposed to Steve as the way to save days; he was told that it uses the quota faster.* So only as far as the budget above allows, and one after the other if it doesn't.
 
 **65. Everything Terry made goes into a Demos folder.** *Steve, 2 Jan 01:45:* "I want all of the games that used to be under the demo folder to get moved back to the demo folder because they're not really games." He was told that this includes real ones such as Tic-Tac-Toe and Flap Bat: "All of Terry's games put in the demos." *And at 01:47,* asked about the applications: "Yeah, everything Terry made, put in demos, and then under demos, sort by games and other stuff." This is about games, programs and examples, not about the system itself.
 
