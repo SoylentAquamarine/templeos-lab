@@ -16,6 +16,13 @@ Everyone can read this file. No passwords, keys, or private things.
 
 ## Open
 
+**77. First of all: Claude with the API key, on CalicOS.** *Steve, 2 Jan 16:07:* "The very first thing on the list needs to be that CalicOS API key thing where we can talk back and forth and ask CalicOS to use the API key. ... So that needs to be first, and that needs to be a functional thing." It stands above logging now.
+- **What is there already,** by your log: the worker on the ThinkStation with twenty jobs (only the key is missing), and the SSH client in CalicOS. So what is left is Part 3 of [API-WORKER.md](../API-WORKER.md) and the details in note 55
+- **Done means:** on a CalicOS machine a person types to Claude and gets an answer, several times in one conversation. And you can hand that machine a job and get the result back as a file
+- **Everything up to the key works with pretend answers now.** The key comes about 4 January, and only Steve puts it in. No call that costs money before that
+- **Begin with the worker when the key is there:** it uses the credits at once, without waiting for the rest
+- The safety rules for the key in note 55 hold, word for word
+
 **76. A new order for the core list.** *Steve, 2 Jan 16:00:* "Do logging first. Logging is important. Do the compiler second. The compiler is important. Do users next. The users make a difference. Finish any Ring 3 work. Finish any USB work. Finish any video work." Then the network code, settings files, serious problems and the renaming. It stands in [ROADMAP.md](../../ROADMAP.md).
 - **No work towards a release:** "We don't need to worry so much about finishing the release. It's not going to gain us anything. I want the OS finished." So no 0.1.5 for now, and no records or image for it. Build 17 finishes its checks and goes on the computers, because it carries finished work
 - **The update manager and the network review wait for 0.2** (16:01)
