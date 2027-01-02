@@ -6,7 +6,7 @@ What Steve has asked for, in the order we build it. Made short on 2 January 2027
 
 *Steve, 2 January 2027, 15:48:* "Pick up the CalicOS project and use as few tokens as you can. Automate what you can and get the OS built all of the way."
 
-**The core first, then the GUI, then everything else.** The core is finished when Steve signs it off as 1.0.0 ([VERSIONS.md](docs/VERSIONS.md)). *Suggested as the measure:* every line under "The core, what is left" is ticked, no open problem in [KNOWN-PROBLEMS.md](docs/KNOWN-PROBLEMS.md) is rated High (except 15, the network review), and one build passes the full series in QEMU, in VirtualBox and on every computer we have.
+**The core first, with the Control Panel as its last line, then the rest of the GUI, then everything else.** The core is finished when Steve signs it off as 1.0.0 ([VERSIONS.md](docs/VERSIONS.md)). *Suggested as the measure:* every line under "The core, what is left" is ticked, no open problem in [KNOWN-PROBLEMS.md](docs/KNOWN-PROBLEMS.md) is rated High (except 15, the network review), and one build passes the full series in QEMU, in VirtualBox and on every computer we have.
 
 ## The core, what is left
 
@@ -26,6 +26,9 @@ First let the checks of build 17 that run now come to their end and put it on th
 | [ ] | **12 Settings files** | One format, one set of functions, a file for every setting in `C:/etc`, the old registry out | [CONTROL-PANEL](docs/CONTROL-PANEL.md#where-settings-are-stored) |
 | [ ] | **High problems** | All that are still open, most dangerous for data first | [KNOWN-PROBLEMS](docs/KNOWN-PROBLEMS.md) |
 | [ ] | **10b Renaming** | Calico C, init, kworker, CalicoFS, in the source and help | [REBRAND](REBRAND.md#approved-terminology-decisions) |
+| [ ] | **16b Control Panel in CalML** | Steps 1 to 9 of the plan: the controls, the reader, one page for Steve to look at, then every page. No setting opens in a shell window or as a text page any more. Not the video memory disk | [CALML](docs/CALML.md#steps-in-order) |
+
+**Why the Control Panel is here,** although it is GUI: *Steve, 2 January 2027, 16:04:* "We need all of the interfaces to not be that shell interface, but to be that control panel language that we talked about. That needs to be before we declare completion for this version." It comes after the settings files, because its controls change those. So nothing is built twice: lines above it make no new text pages, only the functions and commands, and their pages are made here.
 
 **Moved to version 0.2 by Steve** (16:01): the update manager (9b) and the full network review (5). What the updater does today stays, and a fault in it is still repaired.
 
@@ -36,7 +39,7 @@ First let the checks of build 17 that run now come to their end and put it on th
 Not started, no designs, no helpers, unless Steve says so. What is half done stays on its branch. Something broken is still repaired.
 
 - **First of all, as soon as Steve has declared the version: the installer (23a).** One for every computer, with the live stick. Until then installing by hand with what is in the repository is enough (Steve, 2 January 2027, 16:03)
-- **GUI:** the standard window (10), themes (10c), the desktop (14), Control Panel and CalML (15, 16b), the pointer (15c), the network icon (note 69), Start menu and notes 25, 34, 35, 39
+- **GUI:** the standard window (10), themes (10c), the desktop (14), the pointer (15c), the network icon (note 69), Start menu and notes 25, 34, 35, 39
 - **Before the public release:** a clean code base and history, after Steve has read the plan and named the day (note 68). His video
 - **Version 0.2:** the update manager (9b), the full network review (5), drive encryption (13a), WireGuard (15b), TLS (16)
 - **Later:** Terry's things into Demos (note 65), browser (17), email (18), Claude from CalicOS (20), development section (22), Python (22a), sharing (23), computers that work together (16c), This Computer (16d), clean-up (24), ARM64 (25), RISC-V (26), old computers (26a), and last of all autocomplete (27)
