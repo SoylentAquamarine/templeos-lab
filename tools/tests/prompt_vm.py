@@ -944,6 +944,19 @@ def review(g, say):
     say(read(g, home + "StaleTo/b.q") == "made meanwhile" and "appeared" in t,
         "a file that appears while the question waits is not replaced", t[-400:])
 
+    rows, cols = g.num("cmdp_front->rows"), g.num("cmdp_front->cols")
+    put("wrap.txt", "TOP-MARK\n" + "s\n" * (rows - 3) + "z" * (3 * cols) + "\nEND-MARK\n")
+    w.type("cls\n")
+    w.until(lambda t: t == "C:\\Home>")
+    w.type("type wrap.txt /p\n")
+    t = w.until(lambda t: "Press a key to go on" in t)
+    shown = sum(max(1, (len(x) + cols - 1) // cols) for x in t[t.find("TOP-MARK"):].rstrip("\n").split("\n"))
+    w.shot("wrap")
+    say("TOP-MARK" in t and shown <= rows, f"/p: {shown} rows up to the pause in a window of {rows}", t[-300:])
+    g.key("spc")
+    t = w.until(lambda t: t.endswith("C:\\Home>"))
+    say(t.count("z") == 3 * cols and "END-MARK" in t, "and the rest follows, all of it", t[-300:])
+
 
 PARTS = {"attack": attack, "lang": lang, "fuzz": fuzz, "window": window, "change": change, "stick": stick,
          "review": review}
