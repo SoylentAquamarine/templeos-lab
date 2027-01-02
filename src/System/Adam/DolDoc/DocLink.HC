@@ -55,6 +55,11 @@ public U8 *DocEntryLink(CDoc *doc,CDocEntry *doc_e)
   return NULL;
 }
 
+Bool DocLinkMem(U8 *st)
+{//Does this link lead to a document in memory, by its address? A file can't know one
+  return StrLen(st)>3 && st[2]==':' && ToUpper(*st)=='A' && StrOcc("IAFL",ToUpper(st[1]));
+}
+
 extern I64 PopUp2(U8 *b1,I64 n1,U8 *b2,I64 n2,U8 *header=NULL,U8 *footer=NULL);
 
 Bool DocUnsaved(CDoc *doc)
@@ -179,7 +184,7 @@ dfe_again:
 	if (DocEd(doc,edf_dof_flags|DOF_DONT_HOME)) {
 	  DocLock(doc);
 	  doc_e=doc->cur_entry;
-	  if (doc_e!=doc)
+	  if (doc_e!=doc && DocChosen(doc,doc_e))
 	    DocEntryRun(doc,doc_e,TRUE);
 	  DocUnlock(doc);
 	  if (!(LK_DOC<=_type<=LK_DOC_LINE)) {

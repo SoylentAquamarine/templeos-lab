@@ -1,5 +1,8 @@
 #help_index "DolDoc"
 extern Bool DocWalled(U8 *name);
+extern Bool FullRightsText(U8 *what,U8 *text);
+extern Bool ProgSystem(U8 *filename);
+extern Bool Unattended(U8 *what);
 extern Bool DocEd(CDoc *doc,I64 dof_flags=0);
 extern I64 DocEntryRun(CDoc *doc,CDocEntry *doc_e,
 	Bool exited,I64 *_has_action=NULL);

@@ -865,6 +865,7 @@
   "System/Ring3/Host.HC": {"what": "Gives a program in ring 3 its window, mouse and keys"},
   "System/Ring3/Lib.HC": {"what": "Gives programs in ring 3 the usual functions"},
   "System/Ring3/LibSys.HC": {"what": "Gives programs in ring 3 the variables they expect"},
+  "System/Ring3/Macro.HC": {"what": "Runs what you click in a document behind walls, or asks first"},
   "System/Ring3/Make.HC": {"what": "Compiles a program to run in ring 3"},
   "System/Ring3/NetLib.HC": {"what": "Gives allowed programs in ring 3 the network"},
   "System/Ring3/Parts.HC": {"what": "Lets a program take in more sources while it runs"},

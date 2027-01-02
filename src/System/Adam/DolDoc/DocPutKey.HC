@@ -315,8 +315,11 @@ public U0 DocPutKey(CDoc *doc,I64 ch=0,I64 sc=0)
 			  Free(st2);
 		      }
 		      if (st) {
-			if (sc&SCF_SHIFT)
-			  AdamFile(st);
+			if (sc&SCF_SHIFT) {
+			  st2=MStrPrint("Load into the system: %s",st);
+			  if (ProgSystem(st) || FullRightsAsk(st2)) AdamFile(st);
+			  Free(st2);
+			}
 			else if (!wt_run_fp || !(*wt_run_fp)(st))
 			  PopUpFile(st);
 			Free(st);

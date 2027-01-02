@@ -218,7 +218,7 @@ U8 *Doc2PlainText(CDoc *doc,CDocEntry *doc_e)
 Bool DocCmdOk(U8 *st)
 {//A command in a document from a file, without its $$. Behind the commas, a document takes Calico C
 //and runs it at once, in ring 0. From a file only a number, a text in quotes or a color may be there.
-//No addresses of data (D is only a text), and no types for them (RT, U)
+//No addresses of data (D is only a text), and no types for them (RT, U). HX shows memory: never from a file
   U8 word[16];
   I64 i;
   Bool data;
@@ -227,6 +227,7 @@ Bool DocCmdOk(U8 *st)
   if (DefineMatch(word,"ST_DOC_CMDS",LMF_EXACT)<0) {
     if (DefineMatch(word,"ST_COLORS",LMF_EXACT)<0) return FALSE;
   }
+  if (!StrCmp(word,"HX")) return FALSE;
   while (*st=='+' || *st=='-') {
     st++;
     while ('A'<=*st<='Z' || '0'<=*st<='9') st++;
@@ -267,6 +268,40 @@ dc_next:
   return !*st;
 }
 
+#define DOCEG_STARTS	(DOCEF_LINK|DOCEF_LEFT_MACRO|DOCEF_RIGHT_MACRO)	//A click on it starts something
+U0 DocEntrySafe(CDoc *doc,CDocEntry *doc_e,Bool strange)
+{//An entry that was read walled. What only a program can set, an address of a function or of data, can't come from
+//a file. strange: not the system's own, so a click on it is looked at first
+  I64 i;
+  doc_e->de_flags&=~(DOCEF_LEFT_CB|DOCEF_RIGHT_CB|DOCEF_TAG_CB|DOCEF_REMALLOC_DATA);
+  if (doc_e->type_u8==DOCT_DATA) {//A field without data: only its name is shown
+    doc_e->de_flags=doc_e->de_flags&~DOCEF_LST|DOCEF_DEREF_DATA;
+    if (!(0<=doc_e->len<=0x1000)) doc_e->len=DOCE_LEN_DFT;
+    Free(doc_e->tag);	//A length that came behind it didn't count
+    doc_e->tag=MAlloc(doc_e->len+doc_e->min_col+2,doc->mem_task);
+    for (i=0;i<doc_e->min_col;i++) doc_e->tag[i]=doc_e->aux_str[i];
+    doc_e->tag[i]=0;
+    doc_e->max_col=i;
+  }
+  if (strange && doc_e->de_flags&DOCEG_STARTS) doc_e->de_flags|=DOCEF_STRANGE;
+}
+
+Bool DocHasStrange(CDoc *doc)
+{
+  CDocEntry *doc_e;
+  if (doc->flags&DOCF_STRANGE) return TRUE;
+  for (doc_e=doc->head.next;doc_e!=doc;doc_e=doc_e->next)
+    if (doc_e->de_flags&DOCEF_STRANGE) return TRUE;
+  return FALSE;
+}
+
+U0 DocStrangeAll(CDoc *doc)
+{//It was text for a moment, and which of them were strange is lost: all are
+  CDocEntry *doc_e;
+  for (doc_e=doc->head.next;doc_e!=doc;doc_e=doc_e->next)
+    if (doc_e->de_flags&DOCEG_STARTS) doc_e->de_flags|=DOCEF_STRANGE;
+}
+
 CDocEntry *PrsDollarCmd(CDoc *doc,U8 *st)
 {//Uses $LK-UL,"Lex",A="MN:Lex"$() to parse a string and make Doc entries.
   I64 i,j,de_flags,processed_flags,attr=DOC_DFT;
@@ -275,9 +310,10 @@ CDocEntry *PrsDollarCmd(CDoc *doc,U8 *st)
   CHashGeneric *tmph;
   CCmpCtrl *cc=CmpCtrlNew(st,CCF_DONT_FREE_BUF);
   CHashTable *old_hash_table_lst=cc->htc.hash_table_lst;
+  Bool said=Bt(&Fs->display_flags,DISPLAYf_WALLED),walled=doc->flags&DOCF_WALLED || said;
   try {
     cc->htc.hash_table_lst=NULL;
-    if (doc->flags&DOCF_WALLED || Bt(&Fs->display_flags,DISPLAYf_WALLED)) {
+    if (walled) {
       if (!DocCmdOk(st)) goto pd_err;	//Before Lex: even that can run something
     }
     if (Lex(cc)==TK_IDENT) {
@@ -527,6 +563,7 @@ pd_err:
       doc_e->type=DOCT_ERROR;
       doc_e->de_flags=0;
     }
+    if (walled) DocEntrySafe(doc,doc_e,said || doc->flags&DOCF_STRANGE);
     if (doc_e->de_flags&DOCEF_LST && (doc_e->de_flags&DOCEF_REMALLOC_DATA ||
 	  !(doc_e->de_flags&DOCEF_DEREF_DATA))) {
       DocDataScan(doc,doc_e);
@@ -543,15 +580,50 @@ pd_err:
   return doc_e;
 }
 
-Bool DocStrange(CDoc *doc)
-{//Is this text from a program in ring 3: its file, or what it wrote in its window? A key that makes commands of it
-//must not run them. FALSE if doc is walled anyway
-  return !(doc->flags&DOCF_WALLED) && (Fs->r3_proc || DocWalled(doc->filename.name));
+#define DCO_NO		0	//They are not to be made commands now
+#define DCO_WALLED	1
+#define DCO_FULL	2	//The person wants the system to work them out
+I64 DocCmdsOk(CDoc *doc,U8 *st)
+{//A key makes commands of the text st, which may come from anyone. Most only hold numbers and texts. With anything
+//else in them Calico C has to work them out, in ring 0: the person sees those, and says yes or no. Not for what a
+//program in ring 3 wrote
+  U8 *end,*cmd,*list,*st2;
+  Bool ok=TRUE;
+  I64 res=DCO_WALLED;
+  if (doc->flags&DOCF_WALLED || Fs->r3_proc || DocWalled(doc->filename.name)) return DCO_WALLED;
+  list=StrNew("");
+  while (*st) {
+    if (*st++=='$$') {
+      for (end=st;*end && *end!='$$';end++);
+      if (!*end) break;
+      if (end!=st) {
+	cmd=MAlloc(end-st+1);
+	MemCpy(cmd,st,end-st);
+	cmd[end-st]=0;
+	StrUtil(cmd,SUF_REM_CTRL_CHARS);	//The cursor is in it as one
+	if (!DocCmdOk(cmd)) {
+	  ok=FALSE;
+	  st2=MStrPrint("%s%s\n",list,cmd);
+	  Free(list);
+	  list=st2;
+	}
+	Free(cmd);
+      }
+      st=end+1;
+    }
+  }
+  if (!ok) {
+    if (FullRightsText("Work out these commands of the document",list)) res=DCO_FULL;
+    else res=DCO_NO;
+  }
+  Free(list);
+  return res;
 }
 
 U0 DocEntryToggle(CDoc *doc)
 {
   Bool unlock=DocLock(doc),old_color_names,walled;
+  I64 how=DCO_FULL;
   CDocEntry *doc_ce=doc->cur_entry,*cl1,*doc_ce2;
   U8 ch,*st,*st2;
   I64 i,j,k;
@@ -622,23 +694,28 @@ U0 DocEntryToggle(CDoc *doc)
 	doc_ce->tag[j+1]=0;
 	st=StrNew(doc_ce->tag+i);
 	doc_ce->tag[j+1]=ch;
-	StrCpy(doc_ce->tag+i,doc_ce->tag+j+1);
-	doc->cur_col=i;
-	st2=MStrPrint("%q",st);
-	walled=DocStrange(doc);
-	if (walled) doc->flags|=DOCF_WALLED;
-	doc_ce=DocPrint(doc,"%s",st2);
-	if (walled) doc->flags&=~DOCF_WALLED;
-	if (doc_ce) {
-	  doc->cur_entry=doc_ce;
-	  doc->cur_col=doc_ce->min_col;
+	st2=MStrPrint("%q",st);	//What is in quotes was written with \ in it
+	if (doc->flags&DOCF_STRANGE || Fs->r3_proc || DocWalled(doc->filename.name)) how=DocCmdsOk(doc,st2);
+	if (how!=DCO_NO) {
+	  StrCpy(doc_ce->tag+i,doc_ce->tag+j+1);
+	  doc->cur_col=i;
+	  walled=how==DCO_WALLED && !(doc->flags&DOCF_WALLED);
+	  if (walled) doc->flags|=DOCF_WALLED;
+	  doc_ce=DocPrint(doc,"%s",st2);
+	  if (walled) doc->flags&=~DOCF_WALLED;
+	  if (doc_ce) {
+	    if (doc->flags&DOCF_STRANGE && doc_ce->de_flags&DOCEG_STARTS) doc_ce->de_flags|=DOCEF_STRANGE;
+	    doc->cur_entry=doc_ce;
+	    doc->cur_col=doc_ce->min_col;
+	  }
 	}
-	Free(st);
 	Free(st2);
+	Free(st);
       }
     } else {
       old_color_names=LBts(&doc->flags,DOCf_COLOR_NAMES);
       st=Doc2PlainText(doc,doc_ce);
+      if (doc_ce->de_flags&DOCEF_STRANGE) doc->flags|=DOCF_STRANGE;	//Also when it is a command again
       LBEqu(&doc->flags,DOCf_COLOR_NAMES,old_color_names);
       DocEntryDel(doc,doc_ce);
       DocPrint(doc,"$$$$%$$Q$$$$",st);
@@ -651,13 +728,28 @@ U0 DocEntryToggle(CDoc *doc)
 
 U0 DocFlagsToggle(CDoc *doc,I64 tog_flags)
 {
-  Bool	unlock=DocLock(doc),walled=DocStrange(doc);
-  I64 size,flags=doc->flags^tog_flags;
+  Bool	unlock=DocLock(doc),walled;
+  I64 size,flags,old_flags,how=DCO_FULL;
   U8 *st;
   CDocUndo *u_next,*u_last;
 
+  if (DocHasStrange(doc)) doc->flags|=DOCF_STRANGE;
+  old_flags=doc->flags;
+  flags=doc->flags^tog_flags;
   doc->flags=doc->flags&~DOCF_NO_CURSOR|DOCF_COLOR_NAMES;
   st=DocSave(doc,&size);
+  if (flags&DOCF_STRANGE || Fs->r3_proc || DocWalled(doc->filename.name)) {
+    how=DCO_WALLED;
+    if (!(flags&(DOCF_PLAIN_TEXT|DOCF_PLAIN_TEXT_TABS))) how=DocCmdsOk(doc,st);
+  }
+  if (how==DCO_NO) {//It stays as it is
+    doc->flags=old_flags;
+    Free(st);
+    if (unlock)
+      DocUnlock(doc);
+    return;
+  }
+  walled=how==DCO_WALLED && !(doc->flags&DOCF_WALLED);
 
   u_next=doc->undo_head.next;
   u_last=doc->undo_head.last;
@@ -668,9 +760,10 @@ U0 DocFlagsToggle(CDoc *doc,I64 tog_flags)
   doc->undo_head.last=u_last;
   DocUndoCntSet(doc);
   doc->flags=flags&~(DOCF_NO_CURSOR|DOCG_BL_IV_UL|DOCF_WORD_WRAP);
-  if (walled) doc->flags|=DOCF_WALLED;	//Plain text that a program in ring 3 wrote: its commands don't run because of a key
+  if (walled) doc->flags|=DOCF_WALLED;	//Plain text that anyone may have written: its commands don't run because of a key
   DocLoad(doc,st,size);
   if (walled) doc->flags&=~DOCF_WALLED;
+  if (doc->flags&DOCF_STRANGE) DocStrangeAll(doc);
   doc->flags|=flags&DOCF_NO_CURSOR;
   DocCenter(doc);
   if (unlock)
