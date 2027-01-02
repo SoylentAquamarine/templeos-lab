@@ -62,10 +62,14 @@ U0 LdrPutAscii(U8 *s)
 {
   CHAR16 b[64];
   U64i i;
-  for (i=0;i<63 && s[i];i++)
-    b[i]=s[i];
-  b[i]=0;
-  LdrPuts(b);
+  while (*s) {
+    for (i=0;i<63 && *s;i++) {
+      b[i]=*s;
+      s++;
+    }
+    b[i]=0;
+    LdrPuts(b);
+  }
 }
 
 U0 LdrReveal()

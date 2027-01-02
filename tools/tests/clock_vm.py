@@ -442,18 +442,23 @@ U0 CkVirtio()
     SmSerial("DISK|virtio writes|%d\nDISK|virtio flushes|%d\nDISK|virtio dead|%d\n",n,ok,b->dead);
   }
 }
-I64 ck_edge=0;	//So long the last edge took, in the processor's steps
+I64 ck_edge=0;	//So long the last edge took with the 32 steps on both sides of it, in the processor's steps
 U0 CkCount(I64)
 {//Counts the made-up counter over the edge. Every other time the upper half is late, then early.
-//If the host lets this processor stand between the two halves, no reader can be right. A chip doesn't stand there
+//Near the edge it counts in eights: HPET() waits there, 1000 tries at the most. A chip is past it after 5 or so, but 64
+//single steps with their PAUSE take longer than 1000 tries on some computers
   I64 r,i,t;
   for (r=1;r<=2000;r++) {
     while (ck_go!=r) PAUSE
-    for (i=0;i<0x60;i++) {
+    for (i=0;i<0x40;i++) {
       ck_cell[0]++;
       PAUSE
     }
     t=GetTSC;
+    for (i=0;i<4;i++) {	//To FFFFFFFF
+      ck_cell[0]+=8;
+      PAUSE
+    }
     if (r&1) {
       ck_cell[0]=0;
       PAUSE PAUSE PAUSE
@@ -463,8 +468,12 @@ U0 CkCount(I64)
       PAUSE PAUSE PAUSE
       ck_cell[0]=0;
     }
+    for (i=0;i<4;i++) {
+      ck_cell[0]+=8;
+      PAUSE
+    }
     ck_edge=GetTSC-t;
-    for (i=0;i<0x60;i++) {
+    for (i=0;i<0x40;i++) {
       ck_cell[0]++;
       PAUSE
     }
@@ -473,10 +482,24 @@ U0 CkCount(I64)
 }
 U0 CkHalves()
 {
-  I64 r,v,last,n,bad[2],reads[2],which,stood=0,stood_bad=0,lo=0xFFFFFF9F;
+  I64 r,v,last,n,bad[2],reads[2],which,stood=0,stood_bad=0,lo=0xFFFFFF9F,wait=I64_MAX,sum=0;
   U32 **cnt=CkSym("hpet_cnt");
   bad[0]=bad[1]=reads[0]=reads[1]=0;
   ck_cell=CAllocAligned(64,64);
+  if (cnt) {	//How long does HPET() wait for a counter that stands at the edge?
+    ck_cell[0]=0xFFFFFFF0;
+    for (r=0;r<50;r++) {
+      PUSHFD
+      CLI
+      *cnt=ck_cell;
+      v=GetTSC;
+      HPET;
+      v=GetTSC-v;
+      *cnt=NULL;
+      POPFD
+      wait=MinI64(wait,v);
+    }
+  }
   Spawn(&CkCount,NULL,"ClockCount",mp_cnt-1);
   for (r=1;r<=2000;r++) {
     which=r>>1&1;	//0: HPET(), 1: all 64 bits at once
@@ -501,14 +524,16 @@ U0 CkHalves()
     }
     if (!which) *cnt=NULL;
     POPFD
-    if (!which && ck_edge>5000) {//It takes some 500. HPET() gives up after 1000 tries: about 10000 here, far longer with a chip
+    sum+=MinI64(ck_edge,wait);
+    if (!which && ck_edge>wait/2) {//HPET() may have given up: the host let the made-up clock stand there
       stood++;
       if (n) stood_bad++;
     } else if (n) bad[which]++;
     if (!(r&15)) Yield;
   }
   SmSerial("DISK|halves|%d\nDISK|times wrong|%d\nDISK|reads|%d\nDISK|times wrong at once|%d\nDISK|reads at once|%d\n"
-	"DISK|edges that stood|%d\nDISK|wrong in those|%d\n",cnt!=NULL,bad[0],reads[0],bad[1],reads[1],stood,stood_bad);
+	"DISK|edges that stood|%d\nDISK|wrong in those|%d\nDISK|edge steps|%d\nDISK|gives up after|%d\n",
+	cnt!=NULL,bad[0],reads[0],bad[1],reads[1],stood,stood_bad,sum/2000,wait);
 }
 U0 CkPit()
 {
