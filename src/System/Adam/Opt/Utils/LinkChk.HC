@@ -33,13 +33,13 @@ I64 LinkChkDoc(CDoc *doc,I64 *_fuf_flags,CLinkChkCounts *counts)
 	counts->checked++;
       if (type<0 && !found) {
 	counts->bad++;
-	PutFileLink(doc->filename.name,,doc_e->y);
-	"$$RED$$ %04d:%Q\n$$FG$$",doc_e->y,st;
+	PutFileLink(doc->filename.name,,doc_e->y+1);
+	"$$RED$$ %04d:%Q\n$$FG$$",doc_e->y+1,st;
 	res++;
       }
       Free(st);
     } else if (doc_e->type_u8==DOCT_ERROR) {
-      PutFileLink(doc->filename.name,,doc_e->y);
+      PutFileLink(doc->filename.name,,doc_e->y+1);
       "$$RED$$ Doc Error\n$$FG$$";
       res++;
     }
