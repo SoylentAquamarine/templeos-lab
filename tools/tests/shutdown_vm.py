@@ -1912,7 +1912,7 @@ def textonly(image):
         if not vm.wait(60, lambda: loader_menu(vm)):
             return ["the loader's menu didn't come: no test"]
         vm.say("sendkey 2")
-        if not vm.wait_log(r"Start \d+: CalicOS .*command line", 120):
+        if not vm.wait_log(r"Start \d+: CalicOS .*command prompt", 120):
             return ["no text-only start: no test"]
         vm.wait(10)
         vm.say("system_powerdown")

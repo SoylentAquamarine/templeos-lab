@@ -233,7 +233,7 @@ def clock(image, sizes, src):
 def modes(image, sizes, src):
     from tools.tests import safe_vm
     bad = 0
-    for digit, want in (("2", "command line"), ("3", "safe mode")):
+    for digit, mode, want in (("2", "2", "command prompt"), ("4", "3", "safe mode")):
         vm = safe_vm.Safe(image, "uefi-sata-plain")
         try:
             got = ""
@@ -244,9 +244,12 @@ def modes(image, sizes, src):
                         vm.say("sendkey " + digit)
                         vm.until(lambda: not vm.menu(), 1)
                 time.sleep(15)
+                if digit == "2":  # The prompt takes no Calico C: leave it for the shell behind it
+                    vm.type("exit\n")
+                    time.sleep(3)
                 got = vm.typed('U8 *t=MStrPrint("%d,%d,%X,%s",sys_boot_blk,efi_wc,FwPatGet,fw_why);FileWrite("/W.TXT",t,StrLen(t));', "W.TXT", 90)
             vm.picture("mode" + digit)
-            fine = got.startswith(digit + ",0,7040600070406,") and not vm.wrote("etc/ScrnWc.TXT")
+            fine = got.startswith(mode + ",0,7040600070406,") and not vm.wrote("etc/ScrnWc.TXT")
             print("ok  " if fine else "FAIL", f"{digit}, {want}: {got!r}", flush=True)
             bad += not fine
         finally:
