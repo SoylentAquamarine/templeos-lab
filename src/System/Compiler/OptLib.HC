@@ -100,7 +100,7 @@ I64 CmpOffset2Reg(I64 offset,COptReg *reg_offsets)
 #define FBO1_F64	2
 
 U0 OptMinusZero(CIntermediateCode *tmpi)
-{//A constant -0.0 that is only asked for zero or not
+{//A constant -0.0 that is only asked for zero, or for equal
   if (tmpi->ic_code==IC_IMM_F64 && !(tmpi->ic_data<<1))
     tmpi->ic_data=0;
 }
@@ -109,7 +109,6 @@ Bool OptFixupBinaryOp1(CIntermediateCode *tmpi,
      CIntermediateCode *tmpi1,CIntermediateCode *tmpi2,
      Bool *is_unsigned)
 {
-  CIntermediateCode *tmpii;
   CHashClass *tmpc=tmpi->ic_class,*tmpc1,*tmpc2;
 
   if (tmpi1->ic_flags&ICF_RES_TO_INT)
@@ -150,35 +149,14 @@ Bool OptFixupBinaryOp1(CIntermediateCode *tmpi,
     } else
       if (tmpc2->raw_type!=RT_F64)
 	tmpi2->ic_flags|=ICF_RES_TO_F64;
-    if (IC_LESS<=tmpi->ic_code<=IC_GREATER_EQU && (tmpii=OptLead1(tmpi)) &&
-	  tmpii->ic_code!=IC_PUSH_CMP && tmpii->ic_code!=IC_AND_AND) {
-//We are looking for float comparisons to zero to convert to int.
-      if (tmpi1->ic_code==IC_IMM_F64 && !tmpi1->ic_data &&
-	    tmpi2->ic_code==IC_DEREF && tmpc2==cmp.internal_types[RT_F64]) {
-	tmpi1->ic_code==IC_IMM_I64;
-	goto fb_here1;
-      } else if (tmpi2->ic_code==IC_IMM_F64 && !tmpi2->ic_data &&
-	    tmpi1->ic_code==IC_DEREF && tmpc1==cmp.internal_types[RT_F64]) {
-	tmpi2->ic_code==IC_IMM_I64;
-fb_here1:
-	tmpi1->ic_flags&=~ICF_RES_TO_F64;
-	tmpi->ic_class=tmpi1->ic_class=tmpi2->ic_class=
-	      cmp.internal_types[RT_I64];
-	*is_unsigned=FALSE;
-	return FBO1_NOT_CONST;
-      }
-      goto fb_here2;
-    } else {
-fb_here2:
-      if (tmpi1->ic_code==IC_IMM_F64 && tmpi2->ic_code==IC_IMM_F64 &&
-	    !(tmpi->ic_flags&(ICF_PUSH_CMP|ICF_POP_CMP))) {
-	tmpi->ic_flags|=tmpi1->ic_flags|tmpi2->ic_flags;
-	OptSetNOP1(tmpi1);
-	OptSetNOP1(tmpi2);
-	return FBO1_F64;
-      } else
-	return FBO1_NOT_CONST;
-    }
+    if (tmpi1->ic_code==IC_IMM_F64 && tmpi2->ic_code==IC_IMM_F64 &&
+	  !(tmpi->ic_flags&(ICF_PUSH_CMP|ICF_POP_CMP))) {
+      tmpi->ic_flags|=tmpi1->ic_flags|tmpi2->ic_flags;
+      OptSetNOP1(tmpi1);
+      OptSetNOP1(tmpi2);
+      return FBO1_F64;
+    } else
+      return FBO1_NOT_CONST;
   }
   *is_unsigned=tmpc1->raw_type&RTF_UNSIGNED || tmpc2->raw_type&RTF_UNSIGNED;
   if (tmpi1->ic_code==IC_IMM_I64 && tmpi2->ic_code==IC_IMM_I64 &&

@@ -111,9 +111,34 @@ U0 ICXorXor(CIntermediateCode *tmpi,I64 rip)
 	MDF_REG+RT_I64,REG_RAX,0,rip);
 }
 
+Bool ICFEqu(CIntermediateCode *tmpi,Bool value,I64 rip)
+{//== and != of two F64: the same bits, or both zero. Sets the zero flag, and RAX to 0 for a value.
+//Leaves arg2 in RCX. FALSE if the bits alone are enough: no F64, or a constant that isn't zero.
+  CICArg *arg1=&tmpi->arg1,*arg2=&tmpi->arg2;
+  if (!(tmpi->ic_flags&ICF_USE_F64) || tmpi->ic_flags&(ICF_PUSH_CMP|ICF_POP_CMP) ||
+	arg1->type&MDF_IMM && arg1->disp<<1 || arg2->type&MDF_IMM && arg2->disp<<1)
+    return FALSE;
+  ICMov(tmpi,MDF_REG+RT_I64,REG_RCX,0,arg2->type,arg2->reg,arg2->disp,rip);
+  ICMov(tmpi,MDF_REG+RT_I64,REG_RDX,0,arg1->type,arg1->reg,arg1->disp,rip);
+  if (value)
+    ICZero(tmpi,REG_RAX);
+  ICU24(tmpi,0xD13B48);	//CMP RDX,RCX
+  ICU16(tmpi,0x0674);	//JE over the next two
+  ICU24(tmpi,0xD10B48);	//OR  RDX,RCX
+  ICU24(tmpi,0xD20348);	//ADD RDX,RDX
+  return TRUE;
+}
+
 U0 ICCmp(CIntermediateCode *tmpi,I64 us,I64 is,I64 rip)
 {
   I64 r1,d1,r2,i=0x48,j=tmpi->arg2.disp,op;
+  if ((is==0x74 || is==0x75) && ICFEqu(tmpi,TRUE,rip)) {
+    ICU16(tmpi,0x300+is);
+    ICU24(tmpi,0xC0FF48);
+    ICMov(tmpi,tmpi->res.type,tmpi->res.reg,tmpi->res.disp,
+	  MDF_REG+RT_I64,REG_RAX,0,rip);
+    return;
+  }
   if (tmpi->arg2.type&MDF_IMM && I32_MIN<=j<=I32_MAX) {
     if (!(tmpi->ic_flags&(ICF_POP_CMP|ICF_PUSH_CMP)) &&
 	  tmpi->arg1.type&MDF_DISP && //TODO
@@ -541,7 +566,9 @@ U0 ICCmpAndBranch(CIntermediateCode *tmpi,Bool has_res,I64 rip,
     is=us;
 
   j=arg2->disp;
-  if (arg2->type&MDF_IMM && I32_MIN<=j<=I32_MAX) {
+  if (!has_res && (is.u8[2]==0x74 || is.u8[2]==0x75) && ICFEqu(tmpi,FALSE,rip2)) {
+    //The zero flag is set
+  } else if (arg2->type&MDF_IMM && I32_MIN<=j<=I32_MAX) {
 //In memory it is compared in its own size, so the constant has to fit
     if (!has_res && (arg1->type&MDF_REG || arg1->type&MDG_DISP_SIB_RIP &&
 	  ICConstFits(arg1->type.raw_type,j))) {

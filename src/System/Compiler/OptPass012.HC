@@ -736,6 +736,8 @@ args.
 	break;
       start:
 	case IC_EQU_EQU:
+	  OptMinusZero(tmpi1);
+	  OptMinusZero(tmpi2);
 	  if (OptFixupBinaryOp1(tmpi,tmpi1,tmpi2,&is_unsigned)) {
 	    tmpi->ic_data=tmpi1->ic_data==tmpi2->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
@@ -744,6 +746,8 @@ args.
 	      tmpi->ic_flags|=ICF_USE_F64;
 	  break;
 	case IC_NOT_EQU:
+	  OptMinusZero(tmpi1);
+	  OptMinusZero(tmpi2);
 	  if (OptFixupBinaryOp1(tmpi,tmpi1,tmpi2,&is_unsigned)) {
 	    tmpi->ic_data=tmpi1->ic_data!=tmpi2->ic_data;
 	    tmpi->ic_code=IC_IMM_I64;
