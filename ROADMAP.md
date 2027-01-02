@@ -28,7 +28,7 @@ Top to bottom. The state is what the log said on 2 January, 15:50. **Before you 
 | [ ] | **10b Renaming** | Calico C, init, kworker, CalicoFS, in the source and help | [REBRAND](REBRAND.md#approved-terminology-decisions) |
 | [ ] | **5 Network review** | The full security look, once 15a is connected | [SECURITY](docs/network/SECURITY.md) |
 
-**Beside it, when it costs the core nothing:** the API worker and the tools (19, [API-WORKER](docs/API-WORKER.md), notes 55, 56 and 63), ready before the key comes about 4 January. Searching logs and files (16e, [SEARCH-INDEX](docs/SEARCH-INDEX.md), note 64), after 0.1.5.
+**Nothing runs beside it.** The API worker (19, [API-WORKER](docs/API-WORKER.md), notes 55, 56 and 63) and searching logs and files (16e, [SEARCH-INDEX](docs/SEARCH-INDEX.md), note 64) wait for their turn after the core, or for Steve's word.
 
 ## After the core
 
@@ -70,7 +70,7 @@ Every open question is here, never only in a log. He writes or says the answer, 
 
 How tokens are saved is in [TOKENS.md](docs/TOKENS.md). The notes named here are read with `tools/notes.sh NUMBER`.
 
-- **One main job at a time, from the top of the list.** While a build or a test runs, go on with the next core line. A side job only when it is on this page's core list, on its own branch, in files nobody else touches (note 53)
+- **One thing at a time** (Steve, 2 January, 15:54; note 75). Take the top line, work it through to the end, tested and in main, then the next. No side jobs and no second line beside it. One helper at most, and only for a piece of that same line
 - **The HP and the MacBook** are yours to use, their internal disks too, without asking. Only these two: not the ThinkStation, his laptops, or a stick or disk of his (note 60). The watchdog before new code on the HP, no USB control transfers over SSH on the Mac
 - **Ask Steve first** for anything public, keys, spending money, other disks, and what a person would see or decide
 - **With each version** tell him that it is time for a new session (note 72)

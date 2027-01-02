@@ -1,6 +1,6 @@
 # Spending few tokens
 
-For the overseeing Claude Code session, and for Steve. Written by the planning chat on 2 January 2027. *Steve, 14:28:* "design a system that works for the ideal token usage over time." It takes the place of the rules in notes 53, 58 and 66 about models and saving. What is urgent this week stays in note 66. What helpers need is in AGENTS.md, so they don't read this page.
+For the overseeing Claude Code session, and for Steve. Written by the planning chat on 2 January 2027. *Steve, 14:28:* "design a system that works for the ideal token usage over time." It takes the place of the rules in notes 53, 58 and 66 about models and saving. Notes 66 and 75 come first. What helpers need is in AGENTS.md, so they don't read this page.
 
 ## Where the tokens go
 
@@ -54,7 +54,7 @@ Then the plan of the one line it works on, and there only the part it needs.
 
 What a cheaper one gets wrong twice goes one step up, with what was found. **Quality stays:** the same tests, the same last look.
 
-**Computers never idle, helpers only when needed.** Steve's word that no computer stands still is about processors and memory. Tests and builds can run day and night without a model.
+**Computers never idle, helpers only when needed.** Steve's word that no computer stands still is about processors and memory. Tests and builds can run day and night without a model. For helpers the rule is **one thing at a time** (note 75): each one begins by loading about 30,000 tokens of its own, and what several bring back has to be read and merged.
 
 **6. Fewer rounds.** Each round of a build costs reading, whether it has one change or twenty: one a day with everything that is ready. One thorough look before a merge, two only for storage, memory, loader and security. No looking every few minutes whether something is done. High effort only for designs and faults nobody understands.
 
