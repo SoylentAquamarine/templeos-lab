@@ -67,6 +67,7 @@ CASES = {
     "reverse-started": case(e.step(e.REVERSE, sr.START), "B", sr.FAIL),
     # Number 3 of the menu starts D, without looking at the record or writing it
     "safe": case(e.WANT, "D", key="3"),
+    "prompt": case(e.WANT, "A", key="2"),       # no desktop, so no try: it waits for a normal start
     "safe-started": case(e.START, "D", key="3"),
     "pending-a": case(e.REVERSE, "D", key="3", missing=True),
     "a-bad-safe": case(e.A_KNOWN_B, "D", key="3", bad_a=True),

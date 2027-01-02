@@ -59,7 +59,7 @@ class Case:
     kernel: str
     message: str
     action: int = 0
-    key: str = "2"
+    key: str = "1"
     missing: bool = False
     trynew: bool = False
     marker: bytes | None = None
@@ -125,7 +125,9 @@ CASES = {
     "missing": Case(B, "A", "falling back to A", missing=True),
     "missing-trial": Case(WANT, "A", "trial kernel unavailable", missing=True),
     "readonly": Case(WANT, "A", "START not verified"),
-    "safe": Case(WANT, "A", "try pending in safe mode", key="3", trynew=True),
+    "safe": Case(WANT, "A", "try pending, not a normal start", key="3", trynew=True),
+    # Without a desktop SlotWatch would call the new system bad: the try waits for a normal start
+    "prompt": Case(WANT, "A", "try pending, not a normal start", key="2", trynew=True),
     "two": Case(WANT, "B", "START verified", sr.START),
     "gpt": Case(WANT, "B", "START verified", sr.START),
     "reverse": Case(REVERSE, "A", "START verified", sr.START, trynew=True),

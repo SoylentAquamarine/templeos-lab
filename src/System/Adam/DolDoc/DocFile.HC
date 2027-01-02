@@ -385,6 +385,7 @@ U0 DocUndoRestore(CDoc *doc)
 {
   Bool unlock=DocLock(doc);
   CDocUndo *u=doc->undo_head.last,*u_next,*u_last;
+  I64 written=doc->flags&DOCF_WRITTEN;	//About the file, not the text: undo doesn't take it back (DocSame)
   if (u!=&doc->undo_head) {
     QueRem(u);
     u_next=doc->undo_head.next;
@@ -393,7 +394,7 @@ U0 DocUndoRestore(CDoc *doc)
     DocRst(doc,TRUE);
     doc->flags=u->doc_flags&~DOCF_NO_CURSOR;
     DocLoad(doc,u->body,u->size);
-    doc->flags=u->doc_flags;
+    doc->flags=u->doc_flags&~DOCF_WRITTEN|written;
     if (doc->flags&DOCF_STRANGE) DocStrangeAll(doc);
     DocUndoDel(doc,u);
     doc->undo_head.next=u_next;

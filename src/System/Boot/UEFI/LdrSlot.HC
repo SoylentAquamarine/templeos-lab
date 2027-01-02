@@ -217,10 +217,10 @@ U64i LdrSlotLoad(U64i mode)
       if (plan&SR_MARK) {
         busy=1;
         slot=p[SR_OFF_ACTIVE];
-        why=L"try pending in safe mode";
+        why=L"try pending, not a normal start";
         if (l->no_trials)
           why=L"try pending, layout error";
-        else if (mode==1 || mode==2) {
+        else if (mode==1) { //The Command Prompt has no desktop, and SlotWatch would call the new system bad
           trial=plan&~SR_MARK;
           f=LdrKernelOpen(0,trial==SR_B,1);
           why=L"trial kernel unavailable";

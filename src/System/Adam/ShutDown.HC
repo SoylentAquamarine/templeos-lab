@@ -1577,22 +1577,6 @@ U0 SdFinal(CDC *dc)
   if (sd_old_final) (*sd_old_final)(dc);
 }
 
-U0 SdButton()
-{//A short press of the power button, by the setting "power_button": 0 off, 1 restart, 2 ask, 3 nothing
-  I64 what=SdSet("power_button",0,0,3);
-  Bool *ask=SdVar("cdShut");
-  I64 *sel=SdVar("sdSel");
-  LogPut(LP_START,LL_DETAIL,"The power button was pressed");
-  if (what==3) return;
-  if (what==2 && ask && sel && SdDesk) {	//The Start menu's own question
-    *sel=0;
-    *ask=TRUE;
-    return;
-  }
-  if (what==1) ShutDown(SD_RESTART,-1,"the power button");
-  else ShutDown(SD_OFF,-1,"the power button");
-}
-
 I64 SdFileSet(U8 *name,I64 dft)
 {//A setting of one digit from the file itself, before Settings/Settings.HC is loaded
   U8 *txt=NULL,*s;
@@ -1610,6 +1594,26 @@ I64 SdFileSet(U8 *name,I64 dft)
     Fs->catch_except=TRUE;
   Free(txt);
   return res;
+}
+
+U0 SdButton()
+{//A short press of the power button, by the setting "power_button": 0 off, 1 restart, 2 ask, 3 nothing
+  I64 what=SdSet("power_button",SdFileSet("power_button",0),0,3);	//The settings may not be loaded yet
+  Bool *ask=SdVar("cdShut");
+  I64 *sel=SdVar("sdSel");
+  LogPut(LP_START,LL_DETAIL,"The power button was pressed");
+  if (what==3) return;
+  if (what==2 && ask && sel && SdDesk) {	//The Start menu's own question
+    *sel=0;
+    *ask=TRUE;
+    return;
+  }
+  if (what==2 && !SdDesk) {	//Nobody can be asked: then nothing is switched off either
+    LogPut(LP_START,LL_NOTE,"The power button is set to ask, and without a desktop there is no question: nothing done");
+    return;
+  }
+  if (what==1) ShutDown(SD_RESTART,-1,"the power button");
+  else ShutDown(SD_OFF,-1,"the power button");
 }
 
 U0 SdWatchTask(I64)

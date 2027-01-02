@@ -48,6 +48,7 @@ U0 EvAll()
   EvOpen("::/Home/E/typed.TXT"); EvKey('X'); EvEsc;
   EvOpen("::/Home/E/back.TXT"); EvKey('X'); EvKey(CH_BACKSPACE,SC_BACKSPACE); EvEsc;
   EvOpen("::/Home/E/saved.TXT"); EvKey('X'); EvKey(CH_CTRLS,0x1F|SCF_CTRL); EvKey(CH_BACKSPACE,SC_BACKSPACE); EvEsc;
+  EvOpen("::/Home/E/undo.TXT"); EvKey('X'); EvKey(CH_CTRLS,0x1F|SCF_CTRL); EvKey(CH_CTRLZ,0x2C|SCF_CTRL); EvEsc;
   EvOpen("::/Home/E/new.TXT"); EvEsc;
   EvOpen("::/Home/E/new2.TXT"); EvKey('X'); EvEsc;
   EvOpen("::/Home/E/box.DD"); EvKey(CH_SPACE,0x39); EvEsc;
@@ -72,7 +73,7 @@ def main():
     once = sv.run("mtype", "-i", c, "::/System/StartUp/Once.HC")
     assert once.count(HOOK) == 1
     sv.run("mmd", "-i", c, "::/Home/E")
-    for n in ("read", "typed", "back", "saved"):
+    for n in ("read", "typed", "back", "saved", "undo"):
         put(f"Home/E/{n}.TXT", b"one\ntwo\n")
     put("Home/E/box.DD", TREE)
     put("Home/G.HC", GUEST.encode())
@@ -95,11 +96,12 @@ def main():
     after = pages()
     bad = [f for f in before if before[f] != after.get(f)]
     check(f"{len(before)} pages of the help, read and closed with Esc, are as they were", len(before) > 50 and not bad, str(bad[:12]))
-    text = {n: get(f"::/Home/E/{n}.TXT").replace("\x05", "").rstrip("\0") for n in ("read", "typed", "back", "saved", "new2")}
+    text = {n: get(f"::/Home/E/{n}.TXT").replace("\x05", "").rstrip("\0") for n in ("read", "typed", "back", "saved", "undo", "new2")}
     check("moved about in, not written", get("::/Home/E/read.TXT") == "one\ntwo\n", repr(get("::/Home/E/read.TXT")))
     check("a letter typed is saved", text["typed"] == "Xone\ntwo\n", repr(text["typed"]))
     check("typed and taken back", text["back"] == "one\ntwo\n", repr(text["back"]))
     check("saved with Ctrl-S, then taken back: that is saved too", text["saved"] == "one\ntwo\n", repr(text["saved"]))
+    check("saved with Ctrl-S, then undone with Ctrl-Z: that is saved too", text["undo"] == "one\ntwo\n", repr(text["undo"]))
     there = sv.run("mdir", "-b", "-i", c, "::/Home/E", ok=False).decode("latin-1")
     check("a new file is made, also an empty one", "new.TXT" in there and text["new2"].startswith("X"), repr(text["new2"]))
     box = get("::/Home/E/box.DD")
