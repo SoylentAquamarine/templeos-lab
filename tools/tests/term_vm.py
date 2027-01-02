@@ -272,8 +272,8 @@ def main():
             print(f"      {f.title!r} r3={f.r3} attr={f.attr} prompt={f.prompt}\n      " + f.text[-700:].replace("\n", "\n      "))
             vm.say(f"screendump {vm.folder}/fail{failed}.ppm")
 
-    usual = lambda f: f.title == "Terminal" and f.r3 and f.prompt  # noqa: E731
-    full = lambda f: f.title == "Terminal with full rights" and not f.r3 and f.attr == YELLOW_BLACK and f.prompt  # noqa: E731
+    usual = lambda f: f.title == "Calico C Shell" and f.r3 and f.prompt  # noqa: E731
+    full = lambda f: f.title == "Calico C Shell with full rights" and not f.r3 and f.attr == YELLOW_BLACK and f.prompt  # noqa: E731
     vm.start()
     try:
         if not vm.wait(120, lambda: vm.text("Home/UP.TXT")):
@@ -319,10 +319,17 @@ def main():
         vm.press("shift-esc")
         f = vm.until(lambda f: not full(f))
         say(not full(f), "Shift-Esc closes it", f)
-        # The Start menu. Up from nothing: the first line, then Shut Down, Terminal, Help, System
+        # The Start menu. Up from nothing: the first line, then Shut Down, Command Prompt, Help, System,
+        # Control Panel, Development
         vm.press("meta_l", "up", "up", "up", "ret")
+        f = vm.until(lambda f: f.title == "Command Prompt")
+        say(f.title == "Command Prompt", "Start > Command Prompt", f)
+        vm.wait(2)
+        vm.press("shift-esc")
+        vm.until(lambda f: f.title != "Command Prompt")
+        vm.press("meta_l", "up", "up", "up", "up", "up", "up", "up", "right", "down", "ret")
         f = menu = vm.until(lambda f: usual(f) and f.num != first.num)
-        say(usual(f) and f.num != first.num, "Start > Terminal: in ring 3", f)
+        say(usual(f) and f.num != first.num, "Start > Development > Calico C Shell: in ring 3", f)
         vm.line('Cd("Docs");', "=1")
         vm.do("tab")
         f = vm.until(lambda f: usual(f) and f.num != menu.num)
@@ -335,13 +342,13 @@ def main():
         say(f.num != menu.num, "Shift-Esc closes the usual one", f)
         vm.press("meta_l", "up", "up", "up", "up", "up", "right", "up", "ret")
         f = vm.until(lambda f: f.asks)
-        say(f.asks, "Start > System > Terminal with full rights asks", f)
+        say(f.asks, "Start > System > Calico C Shell, full rights, asks", f)
         vm.wait(1.5)
         vm.press("ret")
         f = vm.until(lambda f: not f.asks)
         vm.wait(2)
         f = vm.front()
-        say(f.title != "Terminal with full rights", "and no closes it", f)
+        say(f.title != "Calico C Shell with full rights", "and no closes it", f)
         if "--short" not in sys.argv:
             programs(vm, say, usual)
     finally:

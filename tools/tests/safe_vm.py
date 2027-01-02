@@ -175,7 +175,7 @@ def test(image, name):
         got = vm.typed('U8 *t=MStrPrint("%d,%s,%d",Fs->r3_proc!=NULL,Fs->task_title,mp_cnt);FileWrite("/S3.TXT",t,StrLen(t));', "S3.TXT", 30)
         vm.picture("terminal")
         print("    terminal:", got, flush=True)
-        if not got.startswith("0,Terminal with full rights,"):
+        if not got.startswith("0,Calico C Shell with full rights,"):
             bad.append("no terminal with full rights: " + repr(got))
         elif not got.endswith(",1"):
             bad.append("safe mode says it uses 1 processor: " + got)
