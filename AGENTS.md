@@ -22,6 +22,7 @@ Read docs/TEST-TOOLS.md before you run any of them. In short:
 - Find the place with `git grep -n`, then read those lines. Never read docs/progress/MAIN.md, NOTES-OLDER.md, docs/ROADMAP-ITEMS.md or docs/ROADMAP-BACKGROUND.md from end to end.
 - Helpers: work from your job's text. Don't read notes or the roadmap unless it names a place in them. Answer with the result in a few lines.
 - Don't wait for a build or a test by looking again and again. Let it wake you.
+- Test results: read only the short pass/fail summary from `fleet` or `gate`, never whole logs. When a test fails, look only at its own error lines (`grep`, `tail`), and read more only if they don't explain it.
 - The overseeing session starts with: the first 40 lines of docs/progress/MAIN.md, ROADMAP.md, `tools/notes.sh`, docs/TOKENS.md. Then it works.
 
 ## Notes
