@@ -536,7 +536,7 @@ def job(spec):
     if spec.get("ram"):                  # the folder is made inside the place: see work_folder
         remote = bool(spec.get("shared"))            # then the tree copy in dir is what the test's folder shadows
         work = {"ram": spec["ram"], "source": spec["dir"] if remote else spec["source"], "dir": spec["dir"],
-                "token": spec["token"], "key": spec["key"], "need": spec["need"], "pid": os.getpid(), "remote": remote,
+                "token": spec["token"], "key": spec["key"], "need": spec.get("need") or size_of(spec["key"]), "pid": os.getpid(), "remote": remote,
                 "ramkeep": spec.get("ramkeep"), "ramonly": spec.get("ramonly")}
         if not remote:
             folder.parent.mkdir(parents=True, exist_ok=True)

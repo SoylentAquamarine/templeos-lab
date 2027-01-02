@@ -1,6 +1,7 @@
 """test_fleet.py: tools/fleet.py with made-up computers. A fake ssh runs the "other computer" in a folder of its
 own, with its own sheet. No virtual machine is started, nothing leaves this computer.
 python3 -B -m unittest tools.tests.test_fleet     (about a minute)"""
+import base64
 import json
 import os
 import shutil
@@ -297,6 +298,18 @@ class Made(unittest.TestCase):
         self.assertIn("memory got short", p.stdout + p.stderr)
         self.assertIn("done: exit 0 on here", p.stdout + p.stderr)
         self.assertFalse((self.t / "ram").exists(), p.stderr)
+
+    def test_a_caller_started_before_an_update_still_gets_its_test_run(self):
+        """The file a job runs is read when it starts, the caller's when it began: keys may be missing."""
+        (self.t / "work/tools").mkdir(exist_ok=True)
+        (self.t / "sheet/places").write_text("1\n")
+        spec = {"token": "1-2", "who": "t", "prio": "core", "mem": 1, "nice": 0, "key": "t.py",
+                "ram": str(self.t / "ram"), "source": str(self.t / "work"), "dir": str(self.t / "home/work/1-2"),
+                "sheet": str(self.t / "sheet"), "argv": ["python3", "-c", "print('ran')"]}
+        p = subprocess.run([sys.executable, "-B", str(TOOLS / "fleet.py"), "_job",
+                            base64.b64encode(json.dumps(spec).encode()).decode()], env=self.env, input="",
+                           capture_output=True, text=True, timeout=60)
+        self.assertNotIn("Traceback", p.stderr)
 
     def test_failing_on_both_computers_ends_there(self):
         self.hosts(box=1, other=1)
